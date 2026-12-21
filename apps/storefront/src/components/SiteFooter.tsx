@@ -1,0 +1,90 @@
+import Link from 'next/link';
+import { BRAND_NAME, formatInr, type StoreSettingsRow } from '@alcamist/shared';
+
+export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
+  return (
+    <footer className="bg-[#0B0B0F] pb-[env(safe-area-inset-bottom)] text-white">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 sm:py-14 md:grid-cols-4">
+        <div className="md:col-span-2">
+          <p className="font-display text-4xl font-extrabold uppercase tracking-[-0.03em]">
+            {BRAND_NAME}
+          </p>
+          <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/75">
+            Bold mineral alum personal care built for everyday India. Free prepaid shipping above{' '}
+            {formatInr(settings.free_shipping_threshold_paise)}, otherwise{' '}
+            {formatInr(settings.flat_shipping_fee_paise)}.
+          </p>
+          <p className="mt-5 text-xs leading-relaxed text-white/60">
+            <strong className="text-white/85">Seller:</strong> {settings.seller_legal_name}
+            <br />
+            <strong className="text-white/85">Address:</strong> {settings.seller_address}
+            <br />
+            <strong className="text-white/85">Country of Origin:</strong>{' '}
+            {settings.country_of_origin_default}
+          </p>
+        </div>
+
+        <div>
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#B6F000]">
+            Explore
+          </h3>
+          <ul className="mt-4 space-y-2.5 text-sm font-medium text-white/85">
+            <li>
+              <Link href="/#shop" className="hover:text-[#B6F000]">
+                Shop All
+              </Link>
+            </li>
+            <li>
+              <Link href="/guides" className="hover:text-[#B6F000]">
+                Care Guides
+              </Link>
+            </li>
+            <li>
+              <Link href="/track-order" className="hover:text-[#B6F000]">
+                Track Order
+              </Link>
+            </li>
+            <li>
+              <Link href="/contact" className="hover:text-[#B6F000]">
+                Contact &amp; Grievance
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#B6F000]">
+            Policies (Drafts)
+          </h3>
+          <ul className="mt-4 space-y-2.5 text-sm font-medium text-white/85">
+            <li>
+              <Link href="/policies/privacy" className="hover:text-[#B6F000]">
+                Privacy Policy
+              </Link>
+            </li>
+            <li>
+              <Link href="/policies/terms" className="hover:text-[#B6F000]">
+                Terms of Service
+              </Link>
+            </li>
+            <li>
+              <Link href="/policies/refunds" className="hover:text-[#B6F000]">
+                Refund &amp; Return Policy
+              </Link>
+            </li>
+            <li>
+              <Link href="/policies/shipping" className="hover:text-[#B6F000]">
+                Shipping Policy
+              </Link>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div className="border-t border-white/10 px-4 py-4 text-center text-xs text-white/60">
+        © {new Date().getUTCFullYear()} {BRAND_NAME}. Prepaid orders only via Razorpay. Draft legal
+        policies marked for legal review.
+      </div>
+    </footer>
+  );
+}

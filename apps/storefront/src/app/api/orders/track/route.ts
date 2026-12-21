@@ -1,0 +1,93 @@
+import { NextResponse } from 'next/server';
+import { trackOrderLookupSchema } from '@alcamist/shared';
+import { enforceRateLimit, getClientIp } from '@/lib/rate-limit';
+import { createServiceSupabaseClient, hasServiceRoleEnv } from '@/lib/supabase/server';
+
+export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const limit = await enforceRateLimit(`track:${ip}`, 60, 15);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Too many tracking lookups. Please wait a minute and try again.' },
+      { status: 429 },
+    );
+  }
+
+  if (!hasServiceRoleEnv()) {
+    return NextResponse.json(
+      {
+        error:
+          'Live order tracking requires Supabase server credentials in apps/storefront/.env.local.',
+      },
+      { status: 503 },
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON request.' }, { status: 400 });
+  }
+
+  const parsed = trackOrderLookupSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Enter a valid order number and 10-digit Indian mobile number.' },
+      { status: 400 },
+    );
+  }
+
+  const supabase = createServiceSupabaseClient();
+
+  // Strictly match BOTH order_number and customer_phone server-side;
+  // return ONLY minimal safe fields (no street address, internal notes, or raw phone).
+  const { data: order, error } = await supabase
+    .from('orders')
+    .select(
+      'id, order_number, payment_status, fulfillment_status, awb_tracking_code, courier_name, shipping_city, shipping_state, subtotal_paise, discount_paise, shipping_paise, total_paise, created_at, paid_at, shipped_at, delivered_at',
+    )
+    .eq('order_number', parsed.data.orderNumber)
+    .eq('customer_phone', parsed.data.phone)
+    .maybeSingle();
+
+  if (error || !order) {
+    return NextResponse.json(
+      { error: 'No matching order found. Check your order number and mobile number.' },
+      { status: 404 },
+    );
+  }
+
+  const [{ data: items }, { data: events }] = await Promise.all([
+    supabase
+      .from('order_items')
+      .select('id, product_name_snapshot, variant_title_snapshot, quantity, line_total_paise')
+      .eq('order_id', order.id),
+    supabase
+      .from('order_events')
+      .select('id, event_type, status_to, message, courier_checkpoint, courier_location, occurred_at')
+      .eq('order_id', order.id)
+      .order('occurred_at', { ascending: true }),
+  ]);
+
+  return NextResponse.json({
+    order: {
+      orderNumber: order.order_number,
+      paymentStatus: order.payment_status,
+      fulfillmentStatus: order.fulfillment_status,
+      awbTrackingCode: order.awb_tracking_code,
+      courierName: order.courier_name,
+      destination: `${order.shipping_city}, ${order.shipping_state}`,
+      subtotalPaise: Number(order.subtotal_paise),
+      discountPaise: Number(order.discount_paise),
+      shippingPaise: Number(order.shipping_paise),
+      totalPaise: Number(order.total_paise),
+      createdAt: order.created_at,
+      paidAt: order.paid_at,
+      shippedAt: order.shipped_at,
+      deliveredAt: order.delivered_at,
+      items: items ?? [],
+      timeline: events ?? [],
+    },
+  });
+}

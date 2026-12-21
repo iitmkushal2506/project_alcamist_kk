@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #0B0B0F;
+  --color-pure: #FFFFFF;
+  --color-surface: #F4F5F7;
+  --color-border-strong: #17171D;
+  --color-border-light: #E2E4E9;
+  --color-lime: #B6F000;
+  --color-emerald: #00875A;
+  --color-tangerine: #FF8A00;
+  --color-electric: #1F5BFF;
+  --color-violet: #6B2BD9;
+  --color-coral: #FF4D5A;
+  --color-turquoise: #00C2B8;
+  --font-sans: var(--font-display-body), system-ui, sans-serif;
+  --font-display: var(--font-display-head), var(--font-display-body), system-ui, sans-serif;
+}
+
+html {
+  overflow-x: clip;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  background-color: #FFFFFF;
+  color: #0B0B0F;
+  overflow-x: clip;
+}
+
+/* Compact non-clipped hero layout for short phone landscape viewports */
+.hero-scroll-shell {
+  height: 138svh;
+}
+.hero-sticky-frame {
+  position: sticky;
+  top: 4rem;
+  min-height: calc(100svh - 4rem);
+}
+
+@media (max-width: 1023px) {
+  .hero-scroll-shell {
+    height: auto;
+  }
+  .hero-sticky-frame {
+    position: relative;
+    top: 0;
+    min-height: auto;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .hero-scroll-shell {
+    height: auto;
+  }
+  .hero-sticky-frame {
+    position: relative;
+    top: 0;
+    min-height: auto;
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
+}
+
+@keyframes alcamist-marquee {
+  from {
+    transform: translateX(0%);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.alcamist-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: alcamist-marquee 24s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alcamist-marquee-track {
+    animation: none;
+  }
+}

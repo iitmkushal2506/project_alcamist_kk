@@ -1,0 +1,29 @@
+{
+  "name": "alcamist-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev:storefront": "npm run dev --workspace=@alcamist/storefront",
+    "dev:admin": "npm run dev --workspace=@alcamist/admin",
+    "build": "npm run build --workspace=@alcamist/shared && npm run build --workspace=@alcamist/storefront && npm run build --workspace=@alcamist/admin",
+    "build:storefront": "npm run build --workspace=@alcamist/storefront",
+    "build:admin": "npm run build --workspace=@alcamist/admin",
+    "typecheck": "npm run typecheck --workspace=@alcamist/shared && npm run typecheck --workspace=@alcamist/storefront && npm run typecheck --workspace=@alcamist/admin",
+    "lint": "npm run lint --workspace=@alcamist/shared && npm run lint --workspace=@alcamist/storefront && npm run lint --workspace=@alcamist/admin",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepare:ingredients": "node scripts/prepare-ingredients.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

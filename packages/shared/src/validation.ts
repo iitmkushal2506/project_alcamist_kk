@@ -1,0 +1,171 @@
+import { z } from 'zod';
+
+/**
+ * Normalizes an Indian mobile number input (strips spaces, dashes, +91/91/leading 0)
+ * and returns a 10-digit string starting with 6-9.
+ */
+export function normalizeIndianPhone(input: string): string {
+  const digits = input.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits.slice(2);
+  }
+  if (digits.length === 11 && digits.startsWith('0')) {
+    return digits.slice(1);
+  }
+  return digits;
+}
+
+export const indianPhoneSchema = z
+  .string()
+  .trim()
+  .min(10, 'Enter a valid 10-digit Indian mobile number')
+  .transform(normalizeIndianPhone)
+  .refine((val) => /^[6-9]\d{9}$/.test(val), {
+    message: 'Enter a valid 10-digit Indian mobile number starting with 6-9',
+  });
+
+export const indianPincodeSchema = z
+  .string()
+  .trim()
+  .transform((val) => val.replace(/\s/g, ''))
+  .refine((val) => /^[1-9]\d{5}$/.test(val), {
+    message: 'Enter a valid 6-digit Indian PIN code',
+  });
+
+export const orderNumberSchema = z
+  .string()
+  .trim()
+  .min(6, 'Enter a valid order number')
+  .max(40, 'Order number is too long')
+  .transform((val) => val.toUpperCase())
+  .refine((val) => /^ALC-\d{8}-[A-Z0-9]{4,10}$/.test(val), {
+    message: 'Order number format should look like ALC-20261221-AB12CD',
+  });
+
+export const cartItemInputSchema = z.object({
+  variantId: z.string().uuid('Invalid product variant'),
+  quantity: z.number().int().min(1).max(20),
+});
+
+/**
+ * Guest checkout schema:
+ * - Phone number is required
+ * - Email is intentionally NOT collected for now
+ * - Client totals are NEVER accepted (recomputed server-side from DB)
+ */
+export const guestCheckoutSchema = z.object({
+  customerName: z.string().trim().min(2, 'Enter your full name').max(120),
+  customerPhone: indianPhoneSchema,
+  addressLine1: z.string().trim().min(5, 'Enter house/flat and street address').max(200),
+  addressLine2: z.string().trim().max(200).optional().default(''),
+  city: z.string().trim().min(2, 'Enter city').max(80),
+  state: z.string().trim().min(2, 'Select state').max(80),
+  pincode: indianPincodeSchema,
+  promoCode: z
+    .string()
+    .trim()
+    .max(32)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v.toUpperCase() : undefined)),
+  items: z.array(cartItemInputSchema).min(1, 'Your cart is empty').max(30),
+});
+
+export type GuestCheckoutInput = z.infer<typeof guestCheckoutSchema>;
+
+/**
+ * Public order tracking lookup uses order number + phone (no email for now).
+ */
+export const trackOrderLookupSchema = z.object({
+  orderNumber: orderNumberSchema,
+  phone: indianPhoneSchema,
+});
+
+export type TrackOrderLookupInput = z.infer<typeof trackOrderLookupSchema>;
+
+export const submitReviewSchema = z.object({
+  productId: z.string().uuid(),
+  authorName: z.string().trim().min(2).max(80),
+  authorCity: z.string().trim().max(60).optional().default(''),
+  rating: z.number().int().min(1).max(5),
+  title: z.string().trim().max(120).optional().default(''),
+  body: z.string().trim().min(10, 'Please share a few more words').max(1500),
+});
+
+export const adminStoreSettingsSchema = z.object({
+  freeShippingThresholdPaise: z.number().int().min(0).max(10_000_000),
+  flatShippingFeePaise: z.number().int().min(0).max(1_000_000),
+  taxEnabled: z.boolean(),
+  taxLabel: z.string().trim().max(32).nullable(),
+  taxRateBps: z.number().int().min(0).max(5000),
+  taxInclusive: z.boolean(),
+  sellerLegalName: z.string().trim().min(2).max(200),
+  sellerAddress: z.string().trim().min(5).max(500),
+  supportPhone: z.string().trim().min(5).max(80),
+  grievanceOfficerName: z.string().trim().min(2).max(120),
+  grievanceOfficerContact: z.string().trim().min(5).max(200),
+});
+
+export const adminBenefitPillSchema = z.object({
+  label: z.string().trim().min(2).max(60),
+  status: z.enum(['needs_verification', 'verified', 'draft']),
+  note: z.string().trim().max(240).optional(),
+});
+
+export const adminPromotionSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .max(32)
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v.toUpperCase() : null)),
+  title: z.string().trim().min(2).max(120),
+  announcementText: z.string().trim().max(180).nullable(),
+  discountType: z.enum(['percent', 'fixed_paise', 'info_only']),
+  discountValue: z.number().int().min(0),
+  minOrderPaise: z.number().int().min(0),
+  maxDiscountPaise: z.number().int().min(0).nullable(),
+  usageLimit: z.number().int().positive().nullable(),
+  showInAnnouncementBar: z.boolean(),
+  isActive: z.boolean(),
+  startsAt: z.string().datetime().nullable(),
+  endsAt: z.string().datetime().nullable(),
+});
+
+export const INDIAN_STATES_AND_UTS = [
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chhattisgarh',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+  'Andaman and Nicobar Islands',
+  'Chandigarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi',
+  'Jammu and Kashmir',
+  'Ladakh',
+  'Lakshadweep',
+  'Puducherry',
+] as const;

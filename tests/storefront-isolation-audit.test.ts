@@ -1,0 +1,64 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+function walkFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = path.join(dir, entry);
+    const stat = statSync(full);
+    if (stat.isDirectory()) {
+      out.push(...walkFiles(full));
+    } else if (/\.(ts|tsx|css|mjs)$/.test(entry)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+describe('Two-app isolation & business compliance audit', () => {
+  it('storefront has zero /admin routes, admin URL links, Shiprocket secrets, or GST wording', () => {
+    const sfSrc = path.resolve(process.cwd(), 'apps/storefront/src');
+    expect(existsSync(path.join(sfSrc, 'app/admin'))).toBe(false);
+    expect(existsSync(path.join(sfSrc, 'app/api/admin'))).toBe(false);
+    expect(existsSync(path.join(sfSrc, 'app/api/webhooks/shiprocket'))).toBe(false);
+
+    const files = walkFiles(sfSrc);
+    for (const file of files) {
+      const content = readFileSync(file, 'utf8');
+      const rel = path.relative(process.cwd(), file);
+      expect(content, `${rel} must not link to admin.alcamist.in`).not.toContain('admin.alcamist.in');
+      expect(content, `${rel} must not reference SHIPROCKET_PASSWORD`).not.toContain('SHIPROCKET_PASSWORD');
+      expect(content, `${rel} must not link to /admin route`).not.toMatch(/href=["']\/admin/);
+      expect(content, `${rel} must not mention GST on customer storefront`).not.toMatch(/\bGST\b/);
+    }
+  });
+
+  it('admin app blocks search indexing and keeps Razorpay secrets isolated out of admin', () => {
+    const adminSrc = path.resolve(process.cwd(), 'apps/admin/src');
+    expect(existsSync(path.join(adminSrc, 'app/robots.ts'))).toBe(true);
+    const robotsText = readFileSync(path.join(adminSrc, 'app/robots.ts'), 'utf8');
+    expect(robotsText).toContain("disallow: '/'");
+
+    const files = walkFiles(adminSrc);
+    for (const file of files) {
+      const content = readFileSync(file, 'utf8');
+      const rel = path.relative(process.cwd(), file);
+      expect(content, `${rel} must not contain RAZORPAY_KEY_SECRET`).not.toContain('RAZORPAY_KEY_SECRET');
+      expect(content, `${rel} must not contain RAZORPAY_WEBHOOK_SECRET`).not.toContain('RAZORPAY_WEBHOOK_SECRET');
+    }
+  });
+
+  it('no email input exists on customer checkout or order tracking UI', () => {
+    const checkout = readFileSync(
+      path.resolve(process.cwd(), 'apps/storefront/src/components/CheckoutClient.tsx'),
+      'utf8',
+    );
+    const tracker = readFileSync(
+      path.resolve(process.cwd(), 'apps/storefront/src/components/TrackOrderClient.tsx'),
+      'utf8',
+    );
+    expect(checkout).not.toContain('type="email"');
+    expect(tracker).not.toContain('type="email"');
+  });
+});

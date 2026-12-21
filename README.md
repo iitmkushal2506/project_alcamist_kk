@@ -1,0 +1,413 @@
+# Alcamist — Two-App DTC E-Commerce Monorepo
+
+Minimalist clean-beauty DTC e-commerce platform for **Alcamist** (alum / phitkari-based personal care for the Indian market), structured as an **npm workspaces monorepo** with two completely separated Next.js apps sharing one Supabase PostgreSQL database.
+
+## Architecture
+
+```
+alcamist/
+├── apps/
+│   ├── storefront/   # Customer site (alcamist.in) — catalog, cart, checkout, webhooks, /track-order
+│   └── admin/        # Operations app (admin.alcamist.in) — login, products, promotions, Shiprocket AWB/labels
+├── packages/
+│   └── shared/       # Shared DB types, Zod validation, money/shipping/status logic, provider interfaces
+└── supabase/
+    ├── migrations/   # PostgreSQL schema, constraints, triggers, RPCs, RLS & storage policies
+    └── seed.sql      # Clearly labelled placeholder catalog, promotions, reviews & guides
+```
+
+### App Separation Rules
+- `apps/storefront` has **no** admin pages, admin APIs, admin components, or links to the admin site.
+- `apps/admin` has its own auth login, layout, `noindex, nofollow` metadata, `robots.txt` disallowing all crawlers, and server-side admin role verification on every page and action.
+- Payment webhooks (`/api/webhooks/razorpay`), courier webhooks (`/api/webhooks/courier`), checkout, and `/track-order` live **only** in `apps/storefront`.
+- Shiprocket AWB generation, label creation, manual AWB sync, catalog/promotion management, and review moderation live **only** in `apps/admin`.
+- `packages/shared` separates browser-safe exports (`@alcamist/shared`) from server-only env helpers (`@alcamist/shared/server`) so server secrets are never bundled into browser code.
+
+---
+
+## Key Business & Technical Decisions
+- **Brand:** Alcamist (alum / phitkari-based personal care)
+- **Initial catalog (placeholder pricing/copy):**
+  - Crystal Roll-On Stick: Natural, Aloe Vera, Turmeric, Charcoal
+  - Alum Body Deo Bar: Single, Pack of 3
+  - Alum Mouth Paste: Single, Pack of 2
+- **Audience & aesthetic:** Urban Indian Gen Z & Millennials (20–40), ₹500–₹700 typical order value; warm earth & cream minimalist editorial design, bold serif + sans-serif typography, ingredient badges, subtle `transform`/`opacity` micro-animations.
+- **GST:** Not registered. Tax is **disabled** (`store_settings.tax_enabled = false`) and is not charged or mentioned on the storefront. Schema columns remain ready to switch on later.
+- **No email for now:** Guest checkout only; **phone number required**, email not collected. Tracking link is shown on the order success page and `/track-order` uses **order number + phone**. Optional Telegram alert is behind a `NotificationProvider` interface so email/SMS can be added later.
+- **Payments:** Razorpay only (test mode first), **prepaid only (no COD)**, behind a `PaymentGateway` interface so Cashfree can be added later.
+- **Shipping:** Free above ₹699 (`69900` paise), otherwise ₹60 (`6000` paise) — stored in `store_settings` and editable in the admin app.
+- **Claims & legal:** Product claims (natural, chemical-free, 24-hour protection, brightening, tan removal) are flagged `needs_verification` and must not be displayed as proven. Legal/business details are clearly labelled placeholders pending legal review.
+- **Money:** All monetary values are stored as integer paise (`BIGINT`).
+
+---
+
+## Prerequisites
+- Node.js `>= 22` (verified on `v24.14.1`)
+- npm `>= 10` (verified on `11.11.0`)
+- Supabase project (for live database, Auth, and Storage)
+- Razorpay account (test mode keys first)
+- Shiprocket account (for AWB/label generation in `apps/admin`)
+- Two Vercel projects (one per app)
+
+## Local Setup
+
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+
+2. **Configure environment variables (separate per app):**
+   - Copy `apps/storefront/.env.example` → `apps/storefront/.env.local`
+   - Copy `apps/admin/.env.example` → `apps/admin/.env.local`
+   - Never commit `.env.local` files or place server secrets under `NEXT_PUBLIC_*`.
+
+3. **Apply Supabase migrations & seed data:**
+   Run the SQL files in order in the Supabase SQL Editor (or via Supabase CLI if installed):
+   1. `supabase/migrations/20261221000001_initial_schema.sql`
+   2. `supabase/migrations/20261221000002_rls_and_storage.sql`
+   3. `supabase/seed.sql` (optional starter data — all placeholder entries are clearly marked)
+
+4. **Create the first Admin user (manual):**
+   1. In Supabase Dashboard → Authentication → Users, create your admin email + password account.
+   2. In SQL Editor, grant the `admin` role using that user's UUID:
+      ```sql
+      INSERT INTO public.user_roles (user_id, role)
+      VALUES ('<ADMIN_USER_UUID>', 'admin')
+      ON CONFLICT (user_id) DO UPDATE SET role = 'admin';
+      ```
+
+5. **Run apps locally:**
+   ```bash
+   npm run dev:storefront   # http://localhost:3000
+   npm run dev:admin        # http://localhost:3001
+   ```
+
+6. **Verify checks:**
+   ```bash
+   npm run typecheck
+   npm run lint
+   npm test
+   npm run build
+   ```
+
+## Separate Vercel Deployment
+Create **two** Vercel projects pointing to the same Git repository:
+
+| Project | Root Directory | Domain | Key Server Secrets |
+| --- | --- | --- | --- |
+| `alcamist-storefront` | `apps/storefront` | `alcamist.in` | `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `COURIER_WEBHOOK_TOKEN`, optional `TELEGRAM_*` |
+| `alcamist-admin` | `apps/admin` | `admin.alcamist.in` | `SUPABASE_SERVICE_ROLE_KEY`, `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`, `SHIPROCKET_PICKUP_LOCATION` |
+
+Configure webhooks after deployment:
+- **Razorpay Dashboard webhook URL:** `https://alcamist.in/api/webhooks/razorpay` (events: `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`)
+- **Shiprocket webhook URL:** `https://alcamist.in/api/webhooks/courier` (send shared token configured in `COURIER_WEBHOOK_TOKEN`)
+
+## Ingredient Photography — Download Checklist & Licences
+
+Real isolated transparent WebP photos for the hero could **not** be fetched automatically (`pexels.com` and `pixabay.com` returned `403 Forbidden`, and the 3 downloadable Unsplash photos inspected visually were dense full-frame piles/textures rather than isolated subjects). **The hero ingredient photo replacement is NOT yet complete.**
+
+To finish it in 2 minutes:
+1. Download high-resolution isolated photos (preferably on solid white or transparent backgrounds, free commercial license — avoid *Unsplash+* paid items) using the search links below:
+   - **Aloe Vera:** [Unsplash Aloe Vera](https://unsplash.com/s/photos/aloe-vera) · [Pexels Aloe Slice](https://www.pexels.com/search/aloe%20vera%20slice/) · [Pixabay Aloe](https://pixabay.com/images/search/aloe%20vera%20slice/)
+   - **Turmeric:** [Unsplash Turmeric](https://unsplash.com/s/photos/turmeric) · [Pexels Turmeric Root](https://www.pexels.com/search/turmeric%20root/) · [Pixabay Turmeric](https://pixabay.com/images/search/turmeric/)
+   - **Alum / White Crystals:** [Unsplash White Crystal](https://unsplash.com/s/photos/white-crystal) · [Pexels Alum Stone](https://www.pexels.com/search/alum%20stone/) · [Pixabay Crystal](https://pixabay.com/images/search/quartz%20crystal/)
+   - **Charcoal:** [Unsplash Charcoal](https://unsplash.com/s/photos/charcoal) · [Pexels Charcoal](https://www.pexels.com/search/black%20charcoal/) · [Pixabay Charcoal](https://pixabay.com/images/search/charcoal/)
+2. Save them into **`scripts/ingredients-raw/`** using these exact base names (`.png`, `.webp`, `.jpg`, or `.jpeg`):
+   - `aloe-leaf-a`, `aloe-leaf-b`, `aloe-slice`
+   - `turmeric-root`, `turmeric-slice`, `turmeric-powder`
+   - `crystal-shard-a`, `crystal-shard-b`
+   - `charcoal-chunk-a`, `charcoal-chunk-b`
+3. Run the optimizer (uses `sharp`, already installed):
+   - If files are **already transparent PNG/WebP cutouts:** `npm run prepare:ingredients`
+   - If files are **on a clean solid white background:** `npm run prepare:ingredients -- --cutout-white`
+   *(Outputs trimmed, edge-defringed, mobile-sized transparent WebP files into `apps/storefront/public/ingredients/` and automatically updates `apps/storefront/src/lib/ingredient-photos.ts`.)*
+4. Record each chosen photo's exact source URL and licence in the table below:
+
+| Slot | Output File | Source URL | Photographer | Licence (commercial OK?) |
+| --- | --- | --- | --- | --- |
+| `aloe-leaf-a` | `/ingredients/aloe-leaf-a.webp` | *Pending user download* | — | — |
+| `aloe-leaf-b` | `/ingredients/aloe-leaf-b.webp` | *Pending user download* | — | — |
+| `aloe-slice` | `/ingredients/aloe-slice.webp` | *Pending user download* | — | — |
+| `turmeric-root` | `/ingredients/turmeric-root.webp` | *Pending user download* | — | — |
+| `turmeric-slice` | `/ingredients/turmeric-slice.webp` | *Pending user download* | — | — |
+| `turmeric-powder` | `/ingredients/turmeric-powder.webp` | *Pending user download* | — | — |
+| `crystal-shard-a` | `/ingredients/crystal-shard-a.webp` | *Pending user download* | — | — |
+| `crystal-shard-b` | `/ingredients/crystal-shard-b.webp` | *Pending user download* | — | — |
+| `charcoal-chunk-a` | `/ingredients/charcoal-chunk-a.webp` | *Pending user download* | — | — |
+| `charcoal-chunk-b` | `/ingredients/charcoal-chunk-b.webp` | *Pending user download* | — | — |
+
+## Go-Live Checklist
+*(Will be expanded in Phase 5.)*
+- [ ] Replace all `[PLACEHOLDER]` legal/seller/grievance details in `store_settings` and policy pages (legal review required)
+- [ ] Verify or remove every product claim marked `needs_verification`
+- [ ] Replace placeholder product photography in `product-images` bucket
+- [ ] Remove/replace placeholder reviews and placeholder articles
+- [ ] Switch Razorpay from test keys to live keys and verify webhook HMAC signature
+- [ ] Configure Shiprocket pickup address, webhook token, and confirm live AWB creation
+- [ ] Verify `apps/admin` returns `noindex, nofollow` and blocks non-admin accounts
+- [ ] Verify RLS policies on the live Supabase project
+
+---
+
+## Build Log
+
+> Entries are strictly chronological (oldest first) and append-only. Earlier entries are never rewritten or deleted.
+
+### Step 1 — 2026-12-21 — Phase 1: Architecture decision & tooling check
+- **What was done:** Confirmed empty workspace, checked installed CLI versions, verified current stable npm package versions and Next.js 16 / Tailwind v4 conventions (`proxy.ts` replacing `middleware.ts`, async `params`/`cookies`/`headers`, `@import "tailwindcss";` with `@tailwindcss/postcss`). Recorded the approved business context and architectural change to a **two-app npm workspaces monorepo**.
+- **Files created or changed:** `README.md` (created).
+- **Commands run:**
+  - `Get-ChildItem -Force -Path "c:\Users\kusha\Desktop\ANTIGRAVITY\alcamist"` (confirmed empty)
+  - `node -v; npm -v; pnpm -v; supabase --version; docker --version` (Node `v24.14.1`, npm `11.11.0`, pnpm `11.9.0`; `supabase` and `docker` not installed locally)
+  - `npm view ...` for `next` (`16.5.3`), `react` (`19.3.1`), `tailwindcss` (`4.3.5`), `@supabase/supabase-js` (`2.120.1`), `@supabase/ssr` (`0.12.7`), `zod` (`4.6.7`), `vitest` (`5.1.2`), `@electric-sql/pglite` (`0.6.3`), `eslint` (`10.17.0`), `eslint-config-next@16.5.3` peerDeps (`typescript >=4.8.4 <6.1.0`), `typescript@5.9.3`, `framer-motion` (`15.0.3`), `zustand` (`5.1.0`), `lucide-react` (`1.94.0`).
+- **Decisions made and why:**
+  - Split into two separate apps (`apps/storefront` and `apps/admin`) with `packages/shared` and `supabase/` in one npm workspaces repo (no prior code existed, so no restructuring was required). This isolates admin attack surface, credentials, and SEO indexing from the customer storefront.
+  - Pin `typescript` to `~5.9.3` because `npm view` showed latest `typescript` is `7.1.2`, which violates `eslint-config-next@16.5.3` peer dependency `<6.1.0`.
+  - Use **PGlite** inside Vitest to execute real PostgreSQL migrations, triggers, transactional RPCs, and RLS policies locally since neither Docker nor Supabase CLI is installed.
+  - Disable GST (`tax_enabled = false`) while keeping tax columns in `store_settings`; remove email collection/sending for now (guest phone-only checkout, tracking link on success page, optional Telegram alert behind `NotificationProvider`).
+  - Prepaid Razorpay only (behind `PaymentGateway` interface); shipping free above ₹699, ₹60 below (editable in admin); all product claims marked `needs_verification`.
+- **Test, lint and build results:** Not yet run (project scaffolding pending).
+- **What you need to do manually:** Nothing yet for Step 1. (Later: create Supabase project, Razorpay test account, Shiprocket account, and two Vercel projects.)
+- **What comes next:** Create root monorepo config, Supabase migrations/RLS/seed SQL, `packages/shared`, Phase 1 scaffolds for `apps/storefront` and `apps/admin`, and run Phase 1 automated tests + build.
+
+### Step 2 — 2026-12-21 — Phase 1: Monorepo config, Supabase schema, RLS & seed SQL
+- **What was done:** Created root npm workspaces configuration, strict TypeScript base config, Vitest config, `.gitignore`, PostgreSQL migrations (initial schema, constraints, triggers, atomic RPCs, RLS policies, guarded `product-images` storage bucket), and clearly labelled placeholder seed data for Alcamist's alum personal care catalog.
+- **Files created or changed:**
+  - `package.json`, `tsconfig.base.json`, `.gitignore`, `vitest.config.ts`
+  - `supabase/migrations/20261221000001_initial_schema.sql`
+  - `supabase/migrations/20261221000002_rls_and_storage.sql`
+  - `supabase/seed.sql`
+- **Commands run:** File writes only (install and tests executed in Step 4).
+- **Decisions made and why:**
+  - Kept `store_settings` as a singleton row (`id = 1`) holding editable shipping threshold (`69900` paise), flat shipping fee (`6000` paise), dormant tax settings (`tax_enabled = false`), and `[PLACEHOLDER]` India seller/grievance fields.
+  - Enforced `stock_qty >= 0`, uppercase `order_number`, normalized 10-digit Indian mobile (`^[6-9][0-9]{9}$`), 6-digit PIN code (`^[1-9][0-9]{5}$`), and append-only `order_events` via `BEFORE UPDATE/DELETE` triggers.
+  - Locked payment capture (`process_order_payment`), failure/refund handlers, monotonic courier scan ingestion (`record_courier_event`), and rate limiting (`check_rate_limit`) inside `SECURITY DEFINER` RPCs granted exclusively to `service_role`.
+  - Guarded `storage.buckets` / `storage.objects` DDL inside an `IF EXISTS` check so migrations execute cleanly on both live Supabase and local PGlite test databases.
+  - Flagged every seeded product claim (`Natural origin`, `Chemical-free`, `24-hour protection`, `Tan removal`, `Brightening`) as `needs_verification` and marked seeded reviews and guides as `is_placeholder = true`.
+- **Test, lint and build results:** Verified in Step 4.
+- **What you need to do manually:** Apply `20261221000001_initial_schema.sql`, `20261221000002_rls_and_storage.sql`, and optionally `seed.sql` to your Supabase project when ready; create your admin Auth user and insert its UUID into `public.user_roles` with `role = 'admin'`.
+- **What comes next:** Implement `@alcamist/shared` and scaffold both Next.js apps (`apps/storefront` and `apps/admin`).
+
+### Step 3 — 2026-12-21 — Phase 1: Shared package & two separate Next.js 16 apps
+- **What was done:** Built `@alcamist/shared` with strictly separated browser-safe (`@alcamist/shared`) and server-only (`@alcamist/shared/server`) entrypoints. Scaffolded `apps/storefront` (warm earth/cream editorial theme tokens, Cormorant Garamond + DM Sans fonts, zero admin routes/links) and `apps/admin` (isolated private layout, `robots.txt` disallow all, `X-Robots-Tag: noindex, nofollow, noarchive` headers in both `next.config.ts` and Next.js 16 `src/proxy.ts`). Created separate `.env.example` files ensuring Razorpay/webhook secrets live only in storefront and Shiprocket secrets live only in admin.
+- **Files created or changed:**
+  - `packages/shared/`: `package.json`, `tsconfig.json`, `src/index.ts`, `src/constants.ts`, `src/money.ts`, `src/order-status.ts`, `src/validation.ts`, `src/types/database.ts`, `src/contracts/payment.ts`, `src/contracts/notification.ts`, `src/contracts/shipping.ts`, `src/server/index.ts`
+  - `apps/storefront/`: `package.json`, `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs`, `.env.example`, `src/app/globals.css`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/api/health/route.ts`
+  - `apps/admin/`: `package.json`, `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs`, `.env.example`, `src/app/globals.css`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/robots.ts`, `src/proxy.ts`, `src/app/api/health/route.ts`
+  - `tests/shared.test.ts`, `tests/db-schema-rls.test.ts`
+- **Commands run:**
+  - `npm install` (added 441 packages, 0 vulnerabilities; transitive warning for `eslint@9.39.5`)
+- **Decisions made and why:**
+  - Removed unused `_request` parameter from `apps/admin/src/proxy.ts` to keep ESLint clean.
+  - Added an automated test (`tests/shared.test.ts`) verifying zero server secret names, `process.env`, or `node:crypto` imports exist in any browser-safe file of `@alcamist/shared`.
+- **Test, lint and build results:** See Step 4.
+- **What you need to do manually:** Copy `apps/storefront/.env.example` and `apps/admin/.env.example` to `.env.local` inside each app once you have your Supabase project credentials.
+- **What comes next:** Run full Phase 1 verification (typecheck, lint, tests, builds) and await approval for Phase 2.
+
+### Step 4 — 2026-12-21 — Phase 1: Verification, import fix & build pass
+- **What was done:** Executed typecheck, lint, automated Vitest + PGlite test suite, and production builds across all three workspaces. Caught and fixed a relative import typo in `packages/shared/src/money.ts` (`../types/database` → `./types/database`).
+- **Files created or changed:** `packages/shared/src/money.ts` (fixed import path), `README.md` (appended Steps 2–4).
+- **Commands run:**
+  - Initial `npm run typecheck; npm run lint; npm test` → **typecheck exit 2, lint exit 2** (import path error in `packages/shared/src/money.ts`), **test exit 0** (`20 passed (20)` in `3.41s`; minor Vite warning on `vitest.config.ts` ESM syntax).
+  - Re-run after fix: `npm run typecheck; npm run lint; npm run build` → **all exit 0**.
+- **Decisions made and why:** Kept verification honest by documenting the initial TS2307 failure and re-run fix. Noted clearly that live Supabase Auth/Storage, Razorpay test mode, Shiprocket API, and Telegram alerts are not yet connected and will be wired in Phases 3–4.
+- **Test, lint and build results:**
+  - `npm test`: **PASS** — 2 test files, 20 tests passed (11 shared unit/security-boundary tests + 9 real PGlite PostgreSQL schema/RLS/atomic-payment/courier/rate-limit tests).
+  - `npm run typecheck`: **PASS** (`@alcamist/shared`, `@alcamist/storefront`, `@alcamist/admin`).
+  - `npm run lint`: **PASS** (zero errors, zero warnings).
+  - `npm run build`: **PASS** (`@alcamist/shared`, `@alcamist/storefront`, `@alcamist/admin` built with Next.js 16.5.3 Turbopack; `apps/admin` generated `/robots.txt` and `Proxy (Middleware)`).
+- **What you need to do manually:** Review Phase 1 architecture, schema, and placeholder seed data; optionally create your Supabase project and apply the SQL files before Phase 2/3 live integration. Confirm approval to proceed to **Phase 2 (Storefront & Cart)**.
+- **What comes next:** Phase 2 — build the complete mobile-first Alcamist storefront (`apps/storefront`): DB-driven announcement bar, minimalist warm earth & cream editorial homepage, product cards with quick add & micro-animations, product detail pages with animated variant switching & claim verification labels, persisted Zustand slide-over cart with ₹699 free-shipping nudge, trust sections (Day 1–21 placeholder timeline, UGC/review cards, founder story placeholder, press strip placeholder, guides), and draft India policy pages.
+
+### Step 5 — 2026-12-21 — Phase 2: Storefront catalog, PDP, persisted cart & policy drafts
+- **What was done:** Built the mobile-first Alcamist storefront in `apps/storefront` using warm earth & cream editorial tokens, `Cormorant Garamond` + `DM Sans`, original inline SVG placeholder product artwork for every variant, DB-driven announcement bar, sticky header + mobile nav, animated Framer Motion slide-over cart (`transform`/`opacity` only, `MotionConfig reducedMotion="user"`), persisted Zustand cart with ₹699 free-shipping progress bar and multi-pack nudges, product pages with animated variant switching and `Needs verification` badges, Day 1–21 placeholder timeline, UGC/review proof cards, founder story & press strip placeholders, SEO guides with `Article` JSON-LD, `Product` JSON-LD, and draft India policy + grievance pages. Zero GST mentioned anywhere; zero links or references to `admin.alcamist.in`.
+- **Files created or changed:**
+  - `apps/storefront/src/lib/`: `supabase/server.ts`, `placeholder-data.ts`, `catalog.ts`, `cart-store.ts`, `use-hydrated.ts`
+  - `apps/storefront/src/components/`: `MotionShell.tsx`, `ProductArtwork.tsx`, `AnnouncementBar.tsx`, `SiteHeader.tsx`, `CartDrawer.tsx`, `ProductCard.tsx`, `ProductDetailClient.tsx`, `HomeSections.tsx`, `SiteFooter.tsx`, `PolicyPageShell.tsx`
+  - `apps/storefront/src/app/`: `layout.tsx`, `page.tsx`, `products/[slug]/page.tsx`, `guides/page.tsx`, `guides/[slug]/page.tsx`, `policies/privacy/page.tsx`, `policies/terms/page.tsx`, `policies/refunds/page.tsx`, `policies/shipping/page.tsx`, `contact/page.tsx`
+- **Commands run:**
+  - Initial `npm run typecheck; npm run lint; npm test; npm run build` → `typecheck` exit 0, `test` exit 0 (20/20), `build` exit 0 (15 SSG/static routes), **`lint` exit 1** (`react-hooks/set-state-in-effect` in `CartDrawer.tsx` and `SiteHeader.tsx`).
+  - Added React 19 `useSyncExternalStore`-based `useHydrated()` hook and updated both components.
+  - Re-run `npm run lint; npm run typecheck; npm run build:storefront` → **all exit 0**.
+- **Decisions made and why:**
+  - Used `useSyncExternalStore` instead of `useEffect(() => setHydrated(true))` to comply cleanly with React 19 / Next.js 16 lint rules and avoid cascading renders.
+  - Kept Supabase read queries live-first with graceful typed fallback to clearly labelled placeholder catalog data only when `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` are unset (so local preview and SSG builds succeed without fake credentials).
+  - Used original minimalist SVG illustrations for all 8 variants until real photography is uploaded to Supabase Storage `product-images`.
+- **Test, lint and build results:**
+  - `npm run lint`: **PASS** (0 errors, 0 warnings).
+  - `npm run typecheck`: **PASS** across all 3 workspaces.
+  - `npm test`: **PASS** (20/20 tests passed).
+  - `npm run build:storefront`: **PASS** (15 static/SSG routes generated).
+- **What you need to do manually:** Add Supabase keys to `apps/storefront/.env.local` to switch catalog reads from preview fallback to your live database; upload real product photography to `product-images`.
+- **What comes next:** Phase 3 — checkout, Razorpay payment gateway, HMAC webhooks, optional Telegram notifications, courier webhook (`/api/webhooks/courier`), and `/track-order`.
+
+### Step 6 — 2026-12-21 — Phase 3: Checkout, Razorpay, webhooks, Telegram & order tracking
+- **What was done:** Implemented server-authoritative guest checkout (phone required, no email collected, prepaid Razorpay only, tax off), Razorpay `PaymentGateway` adapter (official `POST https://api.razorpay.com/v1/orders` + HMAC-SHA256 verification), raw-body idempotent Razorpay webhook (`/api/webhooks/razorpay` calling `process_order_payment`, `mark_order_payment_failed`, `mark_order_refunded`), optional non-blocking Telegram `NotificationProvider`, shared-token courier webhook (`/api/webhooks/courier` — no "shiprocket" in URL), rate-limited `/api/orders/track` (order number + phone with privacy-safe projection), `/api/reviews` moderation submission, and `/checkout`, `/order-success`, and `/track-order` pages. Added `tests/payments-and-webhooks.test.ts` testing forged signatures, tampered checkout callbacks, mocked Razorpay order creation, silent Telegram degradation, and webhook auth guards.
+- **Files created or changed:**
+  - `apps/storefront/src/lib/`: `payments/razorpay.ts`, `notifications/telegram.ts`, `rate-limit.ts`
+  - `apps/storefront/src/app/api/`: `checkout/create-order/route.ts`, `checkout/verify/route.ts`, `webhooks/razorpay/route.ts`, `webhooks/courier/route.ts`, `orders/track/route.ts`, `reviews/route.ts`
+  - `apps/storefront/src/components/`: `CheckoutClient.tsx`, `TrackOrderClient.tsx`
+  - `apps/storefront/src/app/`: `checkout/page.tsx`, `order-success/page.tsx`, `track-order/page.tsx`
+  - `tests/payments-and-webhooks.test.ts`, `vitest.config.ts`
+- **Commands run:**
+  - Initial `npm run typecheck; npm run lint; npm test; npm run build:storefront` → `typecheck` exit 0, `lint` exit 0, `build:storefront` exit 0 (24 routes), **`test` exit 1** (Vitest lacked `@` path alias for `apps/storefront/src`).
+  - Added `@` alias in `vitest.config.ts` and re-ran `npm test` → **exit 0 (27 passed)**.
+- **Decisions made and why:**
+  - API routes return explicit `503` JSON errors when Supabase service-role, Razorpay, or courier webhook env vars are absent — never silently faking payment verification.
+  - Telegram alerts run inside `try/catch` after DB commit so a failed notification never rolls back a paid order.
+  - `/api/orders/track` returns only minimal safe fields (no street address, raw phone, or internal notes).
+- **Test, lint and build results:**
+  - `npm run typecheck`: **PASS**.
+  - `npm run lint`: **PASS** (0 errors, 0 warnings).
+  - `npm test`: **PASS** — 3 test files, **27/27 tests passed**.
+  - `npm run build:storefront`: **PASS** (24 routes compiled cleanly).
+- **What you need to do manually:** Add Supabase + Razorpay test-mode keys and a random `COURIER_WEBHOOK_TOKEN` to `apps/storefront/.env.local` (and optionally `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`) to test live transactions.
+- **What comes next:** Phase 4 — build the separate `apps/admin` operations dashboard with Supabase Auth login, server-verified admin role checks on every page/action, product/variant/inventory/image CRUD, promotions & shipping/tax settings, review moderation, fulfillment queue, and **clearly labelled Mock Shiprocket mode** alongside the real Shiprocket REST adapter.
+
+### Step 7 — 2026-12-21 — Phase 4: Separate Admin App & Clearly Labelled Mock Shiprocket Mode
+- **What was done:** Built the isolated `apps/admin` operations console with its own Supabase Auth login (`/login`, no public sign-up), server-verified admin role checks (`requireAdminPage` / `requireAdminOrThrow` reading `supabase.auth.getUser()` + `public.user_roles`), operations overview (`/`), fulfillment queue (`/orders` with AWB creation, manual sync, and mark delivered), products/variants/inventory + `product-images` bucket upload (`/products`), promotions & announcement bar manager (`/promotions`), review moderation queue (`/reviews`), and editable shipping threshold/fee + dormant GST tax settings + legal placeholders (`/settings`). Implemented `ShiprocketProvider` (official REST endpoints) alongside clearly labelled `MockShiprocketProvider` (`SHIPROCKET_MODE=mock`, default) so AWB & tracking flows can be exercised safely until Shiprocket credentials are ready. Added `tests/shipping-mock.test.ts`.
+- **Files created or changed:**
+  - `apps/admin/.env.example` (added `SHIPROCKET_MODE=mock`)
+  - `apps/admin/src/lib/`: `auth.ts`, `shipping/shiprocket.ts`
+  - `apps/admin/src/components/`: `AdminShell.tsx`, `LoginForm.tsx`
+  - `apps/admin/src/app/`: `actions.ts`, `login/page.tsx`, `page.tsx`, `orders/page.tsx`, `products/page.tsx`, `promotions/page.tsx`, `reviews/page.tsx`, `settings/page.tsx`
+  - `tests/shipping-mock.test.ts`
+- **Commands run:**
+  - `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**.
+- **Decisions made and why:**
+  - Defaulted `SHIPROCKET_MODE=mock` so the app visibly renders a **Mock Shiprocket Mode** banner and tags every simulated AWB (`MOCK-AWB-...`) and tracking event (`[MOCK]`).
+  - Kept Razorpay secrets strictly out of `apps/admin` and Shiprocket credentials strictly out of `apps/storefront`.
+  - When Supabase env vars are missing, `/login` shows a clean setup notice and protected routes redirect to `/login?reason=unconfigured` — auth is never bypassed.
+- **Test, lint and build results:**
+  - `npm run typecheck`: **PASS**.
+  - `npm run lint`: **PASS** (0 errors, 0 warnings).
+  - `npm test`: **PASS** — 4 test files, **29/29 tests passed**.
+  - `npm run build`: **PASS** — `apps/storefront` (24 routes) and `apps/admin` (9 routes + `/robots.txt` + `Proxy`).
+- **What you need to do manually:** Add Supabase keys to `apps/admin/.env.local`, create your admin account in Supabase Auth, grant `role = 'admin'` in `public.user_roles`, and set `SHIPROCKET_MODE=live` + Shiprocket API credentials when ready.
+- **What comes next:** Phase 5 — storefront SEO (`sitemap.ts`, `robots.ts`), two-app isolation & compliance audit tests, final build verification, and live local browser screenshots of both apps.
+
+### Step 8 — 2026-12-21 — Phase 5: SEO, isolation audit & production server startup
+- **What was done:** Added storefront `sitemap.xml` (`src/app/sitemap.ts`) and `robots.txt` (`src/app/robots.ts`) disallowing `/api/`, `/checkout`, and `/order-success`. Added `tests/storefront-isolation-audit.test.ts` automating checks that `apps/storefront` contains zero `/admin` routes/links, zero Shiprocket secrets, zero `GST` mentions, and zero email inputs on checkout/tracking, and that `apps/admin` disallows indexing and excludes Razorpay secrets. Verified full monorepo checks and launched both production servers locally (`http://localhost:3000` and `http://localhost:3001`) for live visual QA.
+- **Files created or changed:**
+  - `apps/storefront/src/app/sitemap.ts`, `apps/storefront/src/app/robots.ts`
+  - `tests/storefront-isolation-audit.test.ts`
+- **Commands run:**
+  - `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**.
+  - `npm run start --workspace=@alcamist/storefront` (daemon on `:3000`, ready in 511ms).
+  - `npm run start --workspace=@alcamist/admin` (daemon on `:3001`, ready in 465ms).
+- **Decisions made and why:**
+  - Automated the two-app isolation, GST-off, and no-email constraints in Vitest so future edits cannot accidentally regress them.
+  - Note: Core Web Vitals (LCP/CLS/INP) were designed for (inline SVG artwork, `next/font` `display: swap`, `transform`/`opacity`-only animations, static/SSG catalog pages), but live mobile Lighthouse scores are not yet measured on a deployed domain.
+- **Test, lint and build results:**
+  - `npm run typecheck`: **PASS** across all 3 workspaces.
+  - `npm run lint`: **PASS** (0 errors, 0 warnings).
+  - `npm test`: **PASS** — 5 test files, **32/32 tests passed**.
+  - `npm run build`: **PASS** — `apps/storefront` (26 routes incl. `/robots.txt` & `/sitemap.xml`) and `apps/admin` (9 routes + `/robots.txt` + `Proxy`).
+- **What you need to do manually:** Configure `.env.local` in both apps, run the Supabase SQL migrations/seed, create your admin Auth user, run a Razorpay test-mode purchase end-to-end, deploy both Vercel projects, and verify mobile Lighthouse before go-live.
+- **What comes next:** Review live local QA screenshots and complete the Go-Live Checklist before deploying.
+
+### Step 9 — 2026-12-21 — Phase 5: Browser QA attempt & honest handoff
+- **What was done:** Attempted browser QA and screenshot capture on `http://localhost:3000` and `http://localhost:3001` via the browser subagent. Connection failed because Chrome remote debugging is not active (`DevToolsActivePort` not found). Both production servers remain running locally for immediate manual inspection or re-running browser QA once Chrome remote debugging is enabled.
+- **Files created or changed:** `README.md` (appended Step 9).
+- **Commands run:** Browser subagent invocation (blocked before visiting any page; zero screenshots captured).
+- **Decisions made and why:** Did not fake screenshots or attempt to bypass browser connection controls. Documented clearly what was tested for real, what was mocked, and what remains untested.
+- **Test, lint and build results:** Unchanged from Step 8 (`typecheck` PASS, `lint` PASS, `32/32` tests PASS, both builds PASS).
+- **What you need to do manually:** Enable remote debugging in Chrome (`chrome://inspect/#remote-debugging`) if you want automated screenshots captured, or open `http://localhost:3000` and `http://localhost:3001` directly. Complete `.env.local` setup and Supabase migrations for live end-to-end testing.
+- **What comes next:** Capture screenshots once Chrome debugging is enabled, or proceed to live Supabase + Razorpay test-mode verification and Vercel deployment.
+
+### Step 10 — 2026-12-21 — Visual Redesign Exploration: Two Apothecary Homepage Previews
+- **What was done:** Built two distinct working homepage preview pages under `/preview/concept-a` (**Herbarium Monograph**) and `/preview/concept-b` (**Nocturnal Alembic**) exploring *"The Alchemist's Apothecary — from raw stone to skin"* while leaving the existing `/`, PDPs, cart, checkout, data, security, and admin logic unchanged. Both concepts include a scroll-driven raw phitkari crystal → roll-on morph (`useScroll`/`useTransform`, animating only `transform` and `opacity` with `prefers-reduced-motion` fallback), interactive `Nt`/`Al`/`Tu`/`Ch` periodic-table element tiles changing accent colour and ingredient monograph, numbered specimen catalog entries, chapters (`Stone`, `Formula`, `Ritual`, `Proof`), swipeable Day 01 → Day 21 Ritual Journal, and an interactive **Build your ritual** apothecary tray wired to the existing Zustand cart. Preview routes are disallowed in `robots.ts` and `metadata.robots`.
+- **Files created or changed:**
+  - `apps/storefront/src/components/apothecary/`: `elements.ts`, `CrystalArtwork.tsx`, `CrystalMorphStage.tsx`, `ElementTiles.tsx`, `RitualJournal.tsx`, `RitualTrayBuilder.tsx`, `ConceptSwitcher.tsx`, `ConceptA.tsx`, `ConceptB.tsx`
+  - `apps/storefront/src/app/preview/`: `layout.tsx`, `concept-a/page.tsx`, `concept-b/page.tsx`
+  - `apps/storefront/src/app/globals.css`, `apps/storefront/src/app/robots.ts`
+- **Commands run:**
+  - `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0** (`32/32` tests passed, 28 routes built).
+  - Fixed `--font-mono` self-reference in `globals.css` by renaming the `IBM_Plex_Mono` CSS variable to `--font-plex-mono` and rebuilt storefront.
+- **Decisions made and why:**
+  - Scoped preview typography and routes under `/preview/*` (excluded from indexing) so the user can compare both concepts live before applying the winning direction site-wide.
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`32/32`), `build:storefront` PASS (28 routes).
+- **What you need to do manually:** Review `http://localhost:3000/preview/concept-a` and `http://localhost:3000/preview/concept-b` and choose which concept (or blend) to roll out to the rest of the storefront.
+- **What comes next:** Apply the chosen concept across `/`, product pages, cart drawer, guides, checkout, tracking, and footer pages.
+
+### Step 11 — 2026-12-21 — Storefront Redesign: Bright & Bold System (Site-Wide)
+- **What was done:** Replaced all earlier muted/parchment styling and Concept A/B previews across `apps/storefront` with the vivid **bright and bold** colour system — Aloe `#00875A` (white text), Turmeric `#FF8A00` (black text), Natural `#1F5BFF` (white text), Charcoal `#6B2BD9` (white text), Body Deo Bar `#FF4D5A` (black text), Mouth Paste `#00C2B8` (black text), Lime promo accent `#B6F000` (black text), clean white `#FFFFFF`, and near-black `#0B0B0F`. Kept checkout, data, security, and admin logic unchanged. Removed `/preview/concept-a`, `/preview/concept-b`, and `src/components/apothecary/` cleanly. Rebuilt `ProductArtwork` with clean white cutout packaging on vivid gradient fields with soft ambient glows and realistic drop shadows (never white-on-white). Built full-screen scroll-morph `BoldHero` (crystal → roll-on with dynamic variant backdrop), big colour-blocked `ProductCard`s with **Quick Add + Buy Now** pills and gentle hover lift/tilt, DB-driven **lime promo marquee** (renders nothing when no admin promo is active), `Day 1–21` journey, founder story & press placeholders, reviews, guides, and matching PDP & Cart Drawer while keeping `/checkout` calm and distraction-free.
+- **Files created or changed:**
+  - Removed: `apps/storefront/src/app/preview/`, `apps/storefront/src/components/apothecary/`
+  - Added: `apps/storefront/src/lib/brand-theme.ts`, `apps/storefront/src/components/BoldHero.tsx`
+  - Updated: `globals.css`, `layout.tsx`, `page.tsx`, `robots.ts`, `AnnouncementBar.tsx`, `ProductArtwork.tsx`, `ProductCard.tsx`, `ProductDetailClient.tsx`, `HomeSections.tsx`, `SiteHeader.tsx`, `SiteFooter.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `TrackOrderClient.tsx`, `PolicyPageShell.tsx`, `order-success/page.tsx`, `guides/page.tsx`, `guides/[slug]/page.tsx`, `contact/page.tsx`, `policies/{privacy,refunds,shipping,terms}/page.tsx`
+- **Commands run:**
+  - Removed preview directories + scanned `apps/storefront/src` confirming zero leftover muted/beige classes (`espresso`, `terracotta`, `bg-cream`, `bg-sand`, etc.).
+  - `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**.
+  - Restarted storefront production server (`http://localhost:3000`).
+- **Decisions made and why:**
+  - Switched display typography to `Bricolage Grotesque` paired with `DM Sans` for bold modern contrast on vivid backdrops.
+  - Restricted all animations strictly to `transform` and `opacity` with `prefers-reduced-motion` honoured everywhere (including pausing the lime marquee).
+  - Kept `/checkout` deliberately calm (clean white + `#0B0B0F` + `#F4F5F7` summary) to preserve buyer trust and focus.
+- **Test, lint and build results:**
+  - `npm run typecheck`: **PASS**.
+  - `npm run lint`: **PASS** (0 errors, 0 warnings).
+  - `npm test`: **PASS** — 5 test files, **32/32 tests passed**.
+  - `npm run build`: **PASS** — `apps/storefront` (26 routes, no `/preview/*`) and `apps/admin` (9 routes + `/robots.txt` + `Proxy`).
+- **What you need to do manually:** Inspect the live redesigned site at `http://localhost:3000`. Replace inline placeholder cutouts with final white-packaging studio cutouts when photography is ready, and configure `.env.local` for live Supabase + Razorpay testing.
+- **What comes next:** Connect live credentials and complete the Go-Live Checklist before deploying both Vercel projects.
+
+### Step 12 — 2026-12-21 — Full Responsive Audit & Mobile UX Hardening (Both Apps)
+- **What was done:** Kept colours, fonts, and design unchanged while making both `apps/storefront` and `apps/admin` fully responsive across small phones through ultra-wide desktops (`320px`–`1920px`) plus short phone landscape viewports. Added `viewportFit: 'cover'` and `env(safe-area-inset-*)` padding in both apps, `overflow-x: clip` (preserving `position: sticky`) and `scroll-padding-top` so sticky headers never cover anchored headings. Made `BoldHero` compact and non-clipping on phones & landscape via `.hero-scroll-shell` / `.hero-sticky-frame`. Updated `CartDrawer` to `h-[100dvh]` with safe-area bottom padding so the Checkout button is always reachable. Enforced `>= 44px` touch targets across nav/menu buttons, variant pills, cart steppers, product card CTAs (stacking cleanly below `360px`), PDP actions, and admin actions. Upgraded every form input/select in both apps to `text-base` (`16px` — prevents iOS auto-zoom) with proper mobile keyboards (`inputMode="numeric"`, `autoComplete`, `autoCapitalize`, `pattern`). Scoped hover lift/tilt strictly to hover-capable devices (`[@media(hover:hover)]`). Added a mobile collapsible drawer (`AdminNav.tsx`) inside `apps/admin` so mobile/tablet admins can navigate and **Sign Out** (previously hidden below `lg`), plus wrapping/overflow fixes on admin orders, SKUs, AWBs, and file inputs. Added `tests/responsive-audit.test.ts`.
+- **Files created or changed:**
+  - Storefront: `layout.tsx`, `globals.css`, `SiteHeader.tsx`, `SiteFooter.tsx`, `BoldHero.tsx`, `CartDrawer.tsx`, `ProductCard.tsx`, `ProductDetailClient.tsx`, `CheckoutClient.tsx`, `TrackOrderClient.tsx`, `HomeSections.tsx`
+  - Admin: `layout.tsx`, `globals.css`, `AdminNav.tsx` (new), `AdminShell.tsx`, `LoginForm.tsx`, `orders/page.tsx`, `products/page.tsx`, `promotions/page.tsx`, `reviews/page.tsx`, `settings/page.tsx`
+  - Tests: `tests/responsive-audit.test.ts`
+- **Commands run:**
+  - `playwright` / Chrome `DevToolsActivePort` check → `playwright=False`, `DevToolsActivePort=False` (no browser automation attached for live pixel screenshots across widths).
+  - `npm run typecheck; npm run lint; npm test; npm run build` → `typecheck` exit 0, `lint` exit 0, `build` exit 0, initial `test` exit 1 (over-broad regex in `responsive-audit.test.ts` matched `<label className="text-sm">`).
+  - Tightened input regex to `/<input[^>]*text-sm/` and re-ran `npm test` → **exit 0 (38/38 tests passed)**.
+  - Restarted both local servers (`http://localhost:3000` and `http://localhost:3001`).
+- **Decisions made and why:** Used `overflow-x: clip` instead of `overflow-x: hidden` because `hidden` breaks `position: sticky` inside the desktop hero morph. Used `100dvh` instead of `100vh` for the cart drawer so mobile address bars never conceal the Checkout CTA.
+- **Test, lint and build results:**
+  - `npm run typecheck`: **PASS** (all 3 workspaces).
+  - `npm run lint`: **PASS** (0 errors, 0 warnings).
+  - `npm test`: **PASS** — 6 test files, **38/38 tests passed**.
+  - `npm run build`: **PASS** — `apps/storefront` (26 routes) and `apps/admin` (9 routes + `/robots.txt` + `Proxy`).
+- **What you need to do manually:** Enable Chrome remote debugging (`chrome://inspect/#remote-debugging`) or install Playwright if you want automated multi-viewport screenshots captured; otherwise spot-check `http://localhost:3000` and `http://localhost:3001` in Chrome DevTools responsive mode across `320px`–`1920px` and phone landscape.
+- **What comes next:** Visual spot-check on real mobile devices, `.env.local` live credential wiring, and Go-Live Checklist completion.
+
+### Step 13 — 2026-12-21 — Hero Variant Ingredient Visuals
+- **What was done:** Added animated ingredient visuals around the hero crystal and roll-on without altering any other page, colour, layout, or logic. Created `HeroIngredients.tsx` with clean original inline SVG illustrations for all four variants: **Aloe Vera** (fresh aloe leaves & gel slices), **Turmeric** (roots, cut slices & powder mound), **Natural** (small raw phitkari crystal shards), and **Charcoal** (textured charcoal chunks). Old pieces fade and drift out while new pieces slide and scale in from the sides with a slight stagger and then float gently. Layered pieces both behind (`z-0`) and in front (`z-20`, `pointer-events-none`) along the outer perimeter of the product stage so they never cover the product label, hero copy (`z-20`), or buttons. Secondary pieces hide on phones (`hidden sm:block`) with smaller sizing. Animates only `transform` and `opacity` and honours `prefers-reduced-motion`. Because SVGs are inline, there is zero image network flicker; documented the drop-in swap point for future supplied transparent PNG/WebP images + preloading.
+- **Files created or changed:**
+  - `apps/storefront/src/components/HeroIngredients.tsx` (new)
+  - `apps/storefront/src/components/BoldHero.tsx` (mounted back/front ingredient layers & reinforced stacking order)
+- **Commands run:**
+  - `npm run typecheck; npm run lint; npm test; npm run build:storefront` → **all exit 0**.
+  - Restarted storefront production server (`http://localhost:3000`).
+- **Decisions made and why:** Used inline original SVG illustrations instead of external stock URLs so assets render instantaneously without flicker, licensing risk, or broken links while staying ready for transparent PNG/WebP replacements.
+- **Test, lint and build results:**
+  - `npm run typecheck`: **PASS** (all 3 workspaces).
+  - `npm run lint`: **PASS** (0 errors, 0 warnings).
+  - `npm test`: **PASS** — 6 test files, **38/38 tests passed**.
+  - `npm run build:storefront`: **PASS** (26 routes).
+- **What you need to do manually:** Live browser testing across phone, tablet, and laptop viewports remains unexecuted here because neither Playwright nor Chrome remote debugging is available (`playwright=False`, `DevToolsActivePort=False`). Spot-check variant switching at `http://localhost:3000` on phone, tablet, and desktop widths; optionally supply transparent PNG/WebP ingredient cutouts later.
+- **What comes next:** Final device QA, live `.env.local` credential setup, and Vercel deployment.
+
+### Step 14 — 2026-12-21 — Real Ingredient Photo Pipeline (Blocked on Stock Downloads)
+- **What was done:** Attempted to source and download real licensed ingredient photographs from Unsplash, Pexels, and Pixabay. `pexels.com` and `pixabay.com` returned `403 Forbidden` (bot protection — not bypassed). Downloaded 3 candidate Unsplash photos (`photo-1666818398897-381dd5eb9139`, `photo-1560713269-4e9527797b8f`, `photo-1632734825563-e180215f0c90`) into scratch and inspected all 3 visually: rejected all 3 because they are dense full-frame piles/textures/cliffs rather than isolated roots, slices, powder, or charcoal chunks suitable for fringe-free cutouts. Cleaned up the rejected scratch files. Built the complete drop-in pipeline instead: `apps/storefront/public/ingredients/`, `scripts/ingredients-raw/`, `scripts/prepare-ingredients.mjs` (using installed `sharp` to trim, optionally flood-fill/defringe solid white backgrounds, resize to max `640px`, output transparent WebP, and auto-update `src/lib/ingredient-photos.ts`), and updated `HeroIngredients.tsx` to preload and render real WebP photos automatically once present.
+- **Files created or changed:**
+  - `apps/storefront/public/ingredients/README.txt`
+  - `apps/storefront/src/lib/ingredient-photos.ts`
+  - `scripts/prepare-ingredients.mjs`
+  - `package.json` (added `prepare:ingredients` script)
+  - `apps/storefront/src/components/HeroIngredients.tsx`
+  - `README.md` (added Ingredient Photography download checklist + licence table + Step 14)
+- **Commands run:**
+  - `Invoke-WebRequest` probe → Pexels `403`, Pixabay `403`, Unsplash CDN reachable.
+  - Downloaded and visually inspected 3 Unsplash candidates → rejected and removed.
+  - `typecheck`, `lint`, `test`, `build:storefront` run next.
+- **Decisions made and why:** Did **not** substitute drawings and claim the photo replacement was done; marked every entry in `INGREDIENT_PHOTO_PATHS` as `null` and documented the exact download checklist and licences table so the user can supply real commercial-licensed photos cleanly.
+- **Test, lint and build results:**
+  - `npm run prepare:ingredients`: **PASS** (`0/10 real photos configured`, awaiting user downloads).
+  - `npm run typecheck --workspace=@alcamist/storefront`: **PASS**.
+  - `npm run lint --workspace=@alcamist/storefront`: **PASS** (0 errors, 0 warnings).
+  - `npm test`: **PASS** — 6 test files, **38/38 tests passed**.
+  - `npm run build:storefront`: **PASS** (26 routes).
+- **What you need to do manually:** Download the 10 isolated ingredient photos into `scripts/ingredients-raw/`, run `npm run prepare:ingredients` (or with `-- --cutout-white`), and fill in the source URLs/licences in `README.md`.
+- **What comes next:** Run final checks after wiring the loader and wait for the real ingredient photographs to be added.
