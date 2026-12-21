@@ -2,13 +2,9 @@
 
 import { useState } from 'react';
 import { PackageSearch, Truck } from 'lucide-react';
-import {
-  formatInr,
-  FULFILLMENT_STATUS_LABELS,
-  PAYMENT_STATUS_LABELS,
-  type FulfillmentStatus,
-  type PaymentStatus,
-} from '@alcamist/shared';
+import type { FulfillmentStatus, PaymentStatus } from '@alcamist/shared';
+import { formatInr } from '@alcamist/shared/money';
+import { FULFILLMENT_STATUS_LABELS, PAYMENT_STATUS_LABELS } from '@alcamist/shared/order-status';
 
 interface TrackedOrderResponse {
   orderNumber: string;

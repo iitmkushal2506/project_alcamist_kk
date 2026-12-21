@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getStoreSettings } from '@/lib/catalog';
 import { CheckoutClient } from '@/components/CheckoutClient';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Checkout',
   robots: { index: false, follow: false },

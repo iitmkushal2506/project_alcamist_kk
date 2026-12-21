@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type {
   ArticleRow,
   ProductImageRow,
@@ -25,13 +26,19 @@ export function getPublicProductImageUrl(storagePath: string | null | undefined)
   return `${baseUrl}/storage/v1/object/public/product-images/${storagePath.replace(/^\/+/, '')}`;
 }
 
-export async function getStoreSettings(): Promise<StoreSettingsRow> {
+/**
+ * React `cache()` deduplicates identical calls within a single request/render
+ * (e.g. RootLayout + HomePage both calling `getStoreSettings()`).
+ */
+export const getStoreSettings = cache(async (): Promise<StoreSettingsRow> => {
   if (!hasPublicSupabaseEnv()) return PLACEHOLDER_STORE_SETTINGS;
   try {
     const supabase = createPublicSupabaseClient();
     const { data, error } = await supabase
       .from('store_settings')
-      .select('*')
+      .select(
+        'id, brand_name, currency, free_shipping_threshold_paise, flat_shipping_fee_paise, tax_enabled, tax_label, tax_rate_bps, tax_inclusive, seller_legal_name, seller_address, country_of_origin_default, support_phone, grievance_officer_name, grievance_officer_contact, updated_at',
+      )
       .eq('id', 1)
       .maybeSingle();
     if (error || !data) return PLACEHOLDER_STORE_SETTINGS;
@@ -39,9 +46,9 @@ export async function getStoreSettings(): Promise<StoreSettingsRow> {
   } catch {
     return PLACEHOLDER_STORE_SETTINGS;
   }
-}
+});
 
-export async function getAnnouncementPromotions(): Promise<PromotionRow[]> {
+export const getAnnouncementPromotions = cache(async (): Promise<PromotionRow[]> => {
   if (!hasPublicSupabaseEnv()) {
     return PLACEHOLDER_PROMOTIONS.filter((p) => p.is_active && p.show_in_announcement_bar);
   }
@@ -49,26 +56,42 @@ export async function getAnnouncementPromotions(): Promise<PromotionRow[]> {
     const supabase = createPublicSupabaseClient();
     const { data, error } = await supabase
       .from('promotions')
-      .select('*')
+      .select('id, title, announcement_text, show_in_announcement_bar, is_active')
       .eq('is_active', true)
       .eq('show_in_announcement_bar', true)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(5);
     if (error || !data) return [];
     return data as PromotionRow[];
   } catch {
     return [];
   }
-}
+});
 
-export async function getActiveProducts(): Promise<ProductWithVariants[]> {
+export const getActiveProducts = cache(async (): Promise<ProductWithVariants[]> => {
   if (!hasPublicSupabaseEnv()) return PLACEHOLDER_PRODUCTS;
   try {
     const supabase = createPublicSupabaseClient();
     const [{ data: products, error: pErr }, { data: variants, error: vErr }, { data: images }] =
       await Promise.all([
-        supabase.from('products').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
-        supabase.from('product_variants').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
-        supabase.from('product_images').select('*').order('sort_order', { ascending: true }),
+        supabase
+          .from('products')
+          .select(
+            'id, slug, name, subtitle, category, description, ingredients, benefit_pills, usage_notes, country_of_origin, is_bestseller, is_active, sort_order, seo_title, seo_description, created_at, updated_at',
+          )
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true }),
+        supabase
+          .from('product_variants')
+          .select(
+            'id, product_id, sku, title, variant_group, pack_quantity, net_weight_g, mrp_paise, price_paise, stock_qty, low_stock_threshold, is_default, is_active, image_path, sort_order, created_at, updated_at',
+          )
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true }),
+        supabase
+          .from('product_images')
+          .select('id, product_id, variant_id, storage_path, alt_text, is_primary, sort_order, created_at')
+          .order('sort_order', { ascending: true }),
       ]);
 
     if (pErr || vErr || !products) return PLACEHOLDER_PRODUCTS;
@@ -84,14 +107,14 @@ export async function getActiveProducts(): Promise<ProductWithVariants[]> {
   } catch {
     return PLACEHOLDER_PRODUCTS;
   }
-}
+});
 
-export async function getProductBySlug(slug: string): Promise<ProductWithVariants | null> {
+export const getProductBySlug = cache(async (slug: string): Promise<ProductWithVariants | null> => {
   const products = await getActiveProducts();
   return products.find((p) => p.slug === slug) ?? null;
-}
+});
 
-export async function getApprovedReviews(productId?: string): Promise<ReviewRow[]> {
+export const getApprovedReviews = cache(async (productId?: string): Promise<ReviewRow[]> => {
   if (!hasPublicSupabaseEnv()) {
     return productId
       ? PLACEHOLDER_REVIEWS.filter((r) => r.product_id === productId)
@@ -101,9 +124,12 @@ export async function getApprovedReviews(productId?: string): Promise<ReviewRow[
     const supabase = createPublicSupabaseClient();
     let query = supabase
       .from('reviews')
-      .select('*')
+      .select(
+        'id, product_id, author_name, author_city, rating, title, body, is_verified_purchase, is_placeholder, status, media_path, created_at, updated_at',
+      )
       .eq('status', 'approved')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(12);
     if (productId) {
       query = query.eq('product_id', productId);
     }
@@ -113,25 +139,28 @@ export async function getApprovedReviews(productId?: string): Promise<ReviewRow[
   } catch {
     return [];
   }
-}
+});
 
-export async function getPublishedArticles(): Promise<ArticleRow[]> {
+export const getPublishedArticles = cache(async (): Promise<ArticleRow[]> => {
   if (!hasPublicSupabaseEnv()) return PLACEHOLDER_ARTICLES;
   try {
     const supabase = createPublicSupabaseClient();
     const { data, error } = await supabase
       .from('articles')
-      .select('*')
+      .select(
+        'id, slug, title, excerpt, content_markdown, category, cover_image_path, reading_time_min, is_placeholder, has_unverified_claims, is_published, published_at, seo_title, seo_description, created_at, updated_at',
+      )
       .eq('is_published', true)
-      .order('published_at', { ascending: false });
+      .order('published_at', { ascending: false })
+      .limit(12);
     if (error || !data) return PLACEHOLDER_ARTICLES;
     return data as ArticleRow[];
   } catch {
     return PLACEHOLDER_ARTICLES;
   }
-}
+});
 
-export async function getArticleBySlug(slug: string): Promise<ArticleRow | null> {
+export const getArticleBySlug = cache(async (slug: string): Promise<ArticleRow | null> => {
   const articles = await getPublishedArticles();
   return articles.find((a) => a.slug === slug) ?? null;
-}
+});

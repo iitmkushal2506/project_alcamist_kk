@@ -1,26 +1,27 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, DM_Sans } from 'next/font/google';
-import { BRAND_NAME, BRAND_TAGLINE } from '@alcamist/shared';
+import { BRAND_NAME, BRAND_TAGLINE } from '@alcamist/shared/constants';
 import { getAnnouncementPromotions, getStoreSettings } from '@/lib/catalog';
 import { AnnouncementBar } from '@/components/AnnouncementBar';
-import { CartDrawer } from '@/components/CartDrawer';
-import { MotionShell } from '@/components/MotionShell';
+import { CartDrawerLoader } from '@/components/CartDrawerLoader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import './globals.css';
 
 const displayHead = Bricolage_Grotesque({
   subsets: ['latin'],
-  weight: ['600', '700', '800'],
+  weight: ['700', '800'],
   variable: '--font-display-head',
   display: 'swap',
+  adjustFontFallback: true,
 });
 
 const sansBody = DM_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '700'],
   variable: '--font-display-body',
   display: 'swap',
+  adjustFontFallback: true,
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://alcamist.in';
@@ -61,16 +62,14 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${displayHead.variable} ${sansBody.variable} scroll-smooth`}>
       <body className="flex min-h-screen flex-col bg-white font-sans text-[#0B0B0F] antialiased">
-        <MotionShell>
-          <AnnouncementBar promotions={announcements} />
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <SiteFooter settings={settings} />
-          <CartDrawer
-            freeShippingThresholdPaise={settings.free_shipping_threshold_paise}
-            flatShippingFeePaise={settings.flat_shipping_fee_paise}
-          />
-        </MotionShell>
+        <AnnouncementBar promotions={announcements} />
+        <SiteHeader />
+        <main className="flex-1">{children}</main>
+        <SiteFooter settings={settings} />
+        <CartDrawerLoader
+          freeShippingThresholdPaise={settings.free_shipping_threshold_paise}
+          flatShippingFeePaise={settings.flat_shipping_fee_paise}
+        />
       </body>
     </html>
   );

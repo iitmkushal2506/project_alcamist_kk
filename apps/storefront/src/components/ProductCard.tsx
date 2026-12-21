@@ -1,28 +1,21 @@
-'use client';
-
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { ArrowRight, Plus } from 'lucide-react';
-import {
-  CLAIM_VERIFICATION_LABEL,
-  computeDiscountPercent,
-  formatInr,
-  type ProductWithVariants,
-} from '@alcamist/shared';
+import type { ProductWithVariants } from '@alcamist/shared';
+import { CLAIM_VERIFICATION_LABEL } from '@alcamist/shared/constants';
+import { computeDiscountPercent, formatInr } from '@alcamist/shared/money';
 import { getVividTheme } from '@/lib/brand-theme';
-import { useCartStore } from '@/lib/cart-store';
 import { ProductArtwork } from './ProductArtwork';
+import { ProductCardActions } from './ProductCardActions';
 
+/**
+ * Server-rendered product card with a tiny client island (`ProductCardActions`)
+ * for Quick Add & Buy Now buttons.
+ */
 export function ProductCard({
   product,
-  index,
 }: {
   product: ProductWithVariants;
-  index: number;
+  index?: number;
 }) {
-  const router = useRouter();
-  const addItem = useCartStore((s) => s.addItem);
   const defaultVariant =
     product.variants.find((v) => v.is_default) ?? product.variants[0];
 
@@ -32,31 +25,8 @@ export function ProductCard({
   const discountPct = computeDiscountPercent(defaultVariant.mrp_paise, defaultVariant.price_paise);
   const firstPill = product.benefit_pills[0];
 
-  const handleAdd = (e: React.MouseEvent<HTMLButtonElement>, buyNow = false) => {
-    e.preventDefault();
-    e.stopPropagation();
-    addItem({
-      variantId: defaultVariant.id,
-      productId: product.id,
-      productSlug: product.slug,
-      productName: product.name,
-      variantTitle: defaultVariant.title,
-      category: product.category,
-      sku: defaultVariant.sku,
-      packQuantity: defaultVariant.pack_quantity,
-      mrpPaise: defaultVariant.mrp_paise,
-      pricePaise: defaultVariant.price_paise,
-      maxStock: defaultVariant.stock_qty,
-    });
-    if (buyNow) router.push('/checkout');
-  };
-
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.45, delay: Math.min(index * 0.08, 0.24) }}
+    <article
       className="group flex min-w-0 flex-col overflow-hidden rounded-[2rem] shadow-lg transition-transform duration-300 [@media(hover:hover)]:hover:-translate-y-2 [@media(hover:hover)]:hover:rotate-[0.6deg]"
       style={{ background: theme.gradient, color: theme.text }}
     >
@@ -139,32 +109,29 @@ export function ProductCard({
             )}
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:gap-2.5">
-            <button
-              type="button"
-              onClick={(e) => handleAdd(e, false)}
-              disabled={defaultVariant.stock_qty <= 0}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-full px-3 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-transform [@media(hover:hover)]:hover:scale-[1.03] disabled:opacity-45"
-              style={{
-                backgroundColor: theme.chipBg,
-                color: theme.text,
-                border: `1.5px solid ${theme.chipBorder}`,
-              }}
-            >
-              <Plus className="h-3.5 w-3.5 shrink-0" /> Quick Add
-            </button>
-            <button
-              type="button"
-              onClick={(e) => handleAdd(e, true)}
-              disabled={defaultVariant.stock_qty <= 0}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-full px-3 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-transform [@media(hover:hover)]:hover:scale-[1.03] disabled:opacity-45"
-              style={{ backgroundColor: theme.buttonBg, color: theme.buttonText }}
-            >
-              Buy Now <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-            </button>
-          </div>
+          <ProductCardActions
+            item={{
+              variantId: defaultVariant.id,
+              productId: product.id,
+              productSlug: product.slug,
+              productName: product.name,
+              variantTitle: defaultVariant.title,
+              category: product.category,
+              sku: defaultVariant.sku,
+              packQuantity: defaultVariant.pack_quantity,
+              mrpPaise: defaultVariant.mrp_paise,
+              pricePaise: defaultVariant.price_paise,
+              maxStock: defaultVariant.stock_qty,
+            }}
+            inStock={defaultVariant.stock_qty > 0}
+            chipBg={theme.chipBg}
+            chipBorder={theme.chipBorder}
+            text={theme.text}
+            buttonBg={theme.buttonBg}
+            buttonText={theme.buttonText}
+          />
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

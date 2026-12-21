@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: 'Alum (phitkari) care guides and everyday routine notes from Alcamist.',
 };
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export default async function GuidesPage() {
   const articles = await getPublishedArticles();

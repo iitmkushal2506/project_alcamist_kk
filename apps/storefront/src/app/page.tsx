@@ -8,7 +8,7 @@ import { BoldHero } from '@/components/BoldHero';
 import { ProductCard } from '@/components/ProductCard';
 import { TrustEditorialSections } from '@/components/HomeSections';
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export default async function HomePage() {
   const [settings, products, reviews, articles] = await Promise.all([

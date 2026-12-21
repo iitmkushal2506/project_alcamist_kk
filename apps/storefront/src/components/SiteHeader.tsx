@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Menu, ShoppingBag, X } from 'lucide-react';
 import { useState } from 'react';
-import { BRAND_NAME } from '@alcamist/shared';
+import { BRAND_NAME } from '@alcamist/shared/constants';
 import { useCartStore } from '@/lib/cart-store';
 import { useHydrated } from '@/lib/use-hydrated';
 

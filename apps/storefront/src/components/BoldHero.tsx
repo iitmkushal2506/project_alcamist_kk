@@ -1,15 +1,21 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, Plus } from 'lucide-react';
-import { formatInr, type ProductWithVariants } from '@alcamist/shared';
+import type { ProductWithVariants } from '@alcamist/shared';
+import { formatInr } from '@alcamist/shared/money';
 import { HERO_ROLL_ON_SWATCHES } from '@/lib/brand-theme';
 import { useCartStore } from '@/lib/cart-store';
 import { HeroIngredients, type HeroVariantKey } from './HeroIngredients';
 import { ProductArtwork, RawCrystalCutout } from './ProductArtwork';
 
+/**
+ * Zero-dependency, GPU-composited hero:
+ * - Renders headline + product immediately at opacity: 1 (fast mobile LCP!)
+ * - Drives crystal -> roll-on scroll morph via rAF DOM refs (no framer-motion, zero re-renders)
+ * - Respects prefers-reduced-motion
+ */
 export function BoldHero({
   rollOnProduct,
   freeShippingThresholdPaise,
@@ -19,8 +25,9 @@ export function BoldHero({
 }) {
   const router = useRouter();
   const addItem = useCartStore((s) => s.addItem);
-  const reducedMotion = useReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
+  const crystalRef = useRef<HTMLDivElement>(null);
+  const rollOnRef = useRef<HTMLDivElement>(null);
 
   const [activeKey, setActiveKey] = useState<string>('aloe');
   const activeSwatch =
@@ -31,19 +38,58 @@ export function BoldHero({
     rollOnProduct?.variants.find((v) => v.sku === activeSwatch.sku) ??
     rollOnProduct?.variants[0];
 
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end end'],
-  });
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
 
-  // Transform and opacity ONLY
-  const crystalOpacity = useTransform(scrollYProgress, [0, 0.36, 0.62], [1, 0.85, 0]);
-  const crystalScale = useTransform(scrollYProgress, [0, 0.58], [1, 0.72]);
-  const crystalRotate = useTransform(scrollYProgress, [0, 0.58], [0, -14]);
+    let rafId = 0;
+    const updateMorph = () => {
+      const hero = heroRef.current;
+      const crystal = crystalRef.current;
+      const rollOn = rollOnRef.current;
+      if (!hero || !crystal || !rollOn) return;
 
-  const rollOnOpacity = useTransform(scrollYProgress, [0.22, 0.58, 1], [0, 1, 1]);
-  const rollOnScale = useTransform(scrollYProgress, [0.22, 0.7], [0.82, 1]);
-  const rollOnY = useTransform(scrollYProgress, [0.22, 0.7], [28, 0]);
+      const isDesktop = window.innerWidth >= 1024 && window.innerHeight > 540;
+      if (!isDesktop) {
+        // Compact mobile/landscape view: show roll-on directly at full visibility
+        crystal.style.opacity = '0';
+        rollOn.style.opacity = '1';
+        rollOn.style.transform = 'translate3d(0,0,0) scale(1)';
+        return;
+      }
+
+      const rect = hero.getBoundingClientRect();
+      const scrollable = Math.max(hero.offsetHeight - window.innerHeight, 1);
+      const progress = Math.min(1, Math.max(0, -rect.top / scrollable));
+
+      const cOpacity = Math.max(0, 1 - progress / 0.58);
+      const cScale = 1 - progress * 0.28;
+      const cRot = -progress * 14;
+
+      const rOpacity = Math.min(1, Math.max(0, (progress - 0.16) / 0.44));
+      const rScale = 0.86 + Math.min(1, Math.max(0, (progress - 0.16) / 0.54)) * 0.14;
+      const rY = (1 - Math.min(1, Math.max(0, (progress - 0.16) / 0.54))) * 24;
+
+      crystal.style.opacity = String(cOpacity);
+      crystal.style.transform = `translate3d(0,0,0) scale(${cScale}) rotate(${cRot}deg)`;
+      rollOn.style.opacity = String(rOpacity);
+      rollOn.style.transform = `translate3d(0,${rY}px,0) scale(${rScale})`;
+    };
+
+    const onScroll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(updateMorph);
+    };
+
+    updateMorph();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
 
   const handleAdd = (buyNow = false) => {
     if (!rollOnProduct || !activeVariant) return;
@@ -66,17 +112,11 @@ export function BoldHero({
   return (
     <section
       ref={heroRef}
-      className={reducedMotion ? 'relative w-full' : 'hero-scroll-shell relative w-full'}
+      className="hero-scroll-shell relative w-full transition-colors duration-300"
       style={{ background: theme.gradient, color: theme.text }}
     >
-      <div
-        className={
-          reducedMotion
-            ? 'mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 lg:grid-cols-12'
-            : 'hero-sticky-frame mx-auto grid max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:py-10'
-        }
-      >
-        {/* Left copy + variant switcher */}
+      <div className="hero-sticky-frame mx-auto grid max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:py-10">
+        {/* Left copy + variant switcher — visible immediately at LCP */}
         <div className="relative z-20 min-w-0 lg:col-span-6">
           <p
             className="inline-flex rounded-full px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em]"
@@ -91,12 +131,14 @@ export function BoldHero({
             Bright daily care.
           </h1>
 
-          <p className="mt-3 max-w-lg text-sm font-medium leading-relaxed sm:mt-4 sm:text-lg" style={{ color: theme.mutedText }}>
+          <p
+            className="mt-3 max-w-lg text-sm font-medium leading-relaxed sm:mt-4 sm:text-lg"
+            style={{ color: theme.mutedText }}
+          >
             Crystal Roll-On Sticks in four bold botanical variants. Pick your colour field and watch
             phitkari turn into your stick as you scroll.
           </p>
 
-          {/* Variant colour selector pills (min 44px touch target) */}
           <div className="mt-5 flex flex-wrap gap-2 sm:mt-6" role="radiogroup" aria-label="Select roll-on variant">
             {HERO_ROLL_ON_SWATCHES.map((swatch) => {
               const selected = swatch.key === activeSwatch.key;
@@ -124,7 +166,6 @@ export function BoldHero({
             })}
           </div>
 
-          {/* Primary CTAs */}
           {activeVariant && (
             <div className="mt-6 flex flex-col gap-2.5 min-[400px]:flex-row min-[400px]:flex-wrap min-[400px]:items-center sm:mt-7 sm:gap-3">
               <button
@@ -156,62 +197,41 @@ export function BoldHero({
           </p>
         </div>
 
-        {/* Right product hero stage: Crystal -> Roll-on framed by layered ingredient visuals */}
+        {/* Right product hero stage */}
         <div className="relative z-10 flex items-center justify-center lg:col-span-6">
           <div className="relative aspect-[4/5] w-full max-w-[240px] sm:max-w-[320px] lg:max-w-[420px]">
-            {/* Big ambient glow */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-4 rounded-full blur-3xl"
               style={{ background: `radial-gradient(circle, ${theme.glow} 0%, transparent 68%)` }}
             />
 
-            {/* Back ingredient layer (behind crystal & roll-on) */}
             <HeroIngredients variantKey={activeSwatch.key as HeroVariantKey} layer="back" />
 
-            {reducedMotion ? (
-              <div className="relative z-10 h-full w-full">
+            <div
+              ref={crystalRef}
+              className="absolute inset-0 z-10 hidden items-center justify-center lg:flex"
+              style={{ willChange: 'transform, opacity' }}
+            >
+              <div className="alcamist-float h-full w-full">
+                <RawCrystalCutout className="h-full w-full" />
+              </div>
+            </div>
+
+            <div
+              ref={rollOnRef}
+              className="absolute inset-0 z-10 flex items-center justify-center"
+              style={{ willChange: 'transform, opacity' }}
+            >
+              <div className="alcamist-float-alt h-full w-full">
                 <ProductArtwork
                   category="roll-on"
                   variantTitle={activeSwatch.shortLabel}
                   transparentStage
                 />
               </div>
-            ) : (
-              <>
-                <motion.div
-                  style={{ opacity: crystalOpacity, scale: crystalScale, rotate: crystalRotate }}
-                  className="absolute inset-0 z-10 flex items-center justify-center"
-                >
-                  <motion.div
-                    animate={{ y: [0, -10, 0] }}
-                    transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-                    className="h-full w-full"
-                  >
-                    <RawCrystalCutout className="h-full w-full" />
-                  </motion.div>
-                </motion.div>
+            </div>
 
-                <motion.div
-                  style={{ opacity: rollOnOpacity, scale: rollOnScale, y: rollOnY }}
-                  className="absolute inset-0 z-10 flex items-center justify-center"
-                >
-                  <motion.div
-                    animate={{ y: [0, -8, 0] }}
-                    transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
-                    className="h-full w-full"
-                  >
-                    <ProductArtwork
-                      category="roll-on"
-                      variantTitle={activeSwatch.shortLabel}
-                      transparentStage
-                    />
-                  </motion.div>
-                </motion.div>
-              </>
-            )}
-
-            {/* Front ingredient layer (outer edges only — never covers product label) */}
             <HeroIngredients variantKey={activeSwatch.key as HeroVariantKey} layer="front" />
           </div>
         </div>

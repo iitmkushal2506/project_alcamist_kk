@@ -1,7 +1,4 @@
-'use client';
-
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { ArrowRight, BookOpen, Star } from 'lucide-react';
 import type { ArticleRow, ReviewRow } from '@alcamist/shared';
 
@@ -36,6 +33,9 @@ const JOURNEY_STEPS = [
   },
 ];
 
+/**
+ * Pure Server Component — ships ZERO client JavaScript for all lower editorial sections.
+ */
 export function TrustEditorialSections({
   reviews,
   articles,
@@ -62,13 +62,9 @@ export function TrustEditorialSections({
           </div>
 
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {JOURNEY_STEPS.map((step, idx) => (
-              <motion.div
+            {JOURNEY_STEPS.map((step) => (
+              <div
                 key={step.day}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.4, delay: idx * 0.06 }}
                 className="flex flex-col rounded-[2rem] p-6 transition-transform duration-300 [@media(hover:hover)]:hover:-translate-y-1.5"
                 style={{ backgroundColor: step.bg, color: step.text }}
               >
@@ -77,7 +73,7 @@ export function TrustEditorialSections({
                 </span>
                 <h3 className="mt-4 text-lg font-extrabold">{step.title}</h3>
                 <p className="mt-2 text-sm font-medium leading-relaxed opacity-90">{step.body}</p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -140,13 +136,9 @@ export function TrustEditorialSections({
           </div>
 
           <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {reviews.slice(0, 3).map((review, idx) => (
-              <motion.article
+            {reviews.slice(0, 3).map((review) => (
+              <article
                 key={review.id}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.4, delay: idx * 0.06 }}
                 className="flex flex-col rounded-[2rem] border-2 border-[#0B0B0F] bg-white p-6"
               >
                 <div className="flex items-center justify-between">
@@ -171,7 +163,7 @@ export function TrustEditorialSections({
                   {review.author_name}
                   {review.author_city ? ` · ${review.author_city}` : ''}
                 </p>
-              </motion.article>
+              </article>
             ))}
           </div>
         </div>

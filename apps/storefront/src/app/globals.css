@@ -77,8 +77,90 @@ body {
   animation: alcamist-marquee 24s linear infinite;
 }
 
+@keyframes alcamist-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.alcamist-float {
+  animation: alcamist-float 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.alcamist-float-alt {
+  animation: alcamist-float 5.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes alcamist-fade-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--ing-x, 0px), var(--ing-y, 0px), 0) scale(0.76) rotate(calc(var(--ing-rot, 0deg) - 6deg));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(var(--ing-rot, 0deg));
+  }
+}
+
+.alcamist-ingredient-enter {
+  animation: alcamist-fade-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes alcamist-drawer-slide {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.alcamist-drawer-in {
+  animation: alcamist-drawer-slide 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes alcamist-backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.alcamist-backdrop-in {
+  animation: alcamist-backdrop-fade 0.2s ease-out both;
+}
+
+@keyframes alcamist-pdp-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.alcamist-pdp-swap {
+  animation: alcamist-pdp-swap 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .alcamist-marquee-track {
-    animation: none;
+  .alcamist-marquee-track,
+  .alcamist-float,
+  .alcamist-float-alt,
+  .alcamist-ingredient-enter,
+  .alcamist-drawer-in,
+  .alcamist-backdrop-in,
+  .alcamist-pdp-swap {
+    animation: none !important;
+    will-change: auto;
   }
 }

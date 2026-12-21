@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { AlertCircle, ArrowLeft } from 'lucide-react';
 import { getArticleBySlug, getPublishedArticles } from '@/lib/catalog';
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export async function generateStaticParams() {
   const articles = await getPublishedArticles();

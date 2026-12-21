@@ -11,6 +11,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@alcamist/shared/server': path.resolve(__dirname, 'packages/shared/src/server/index.ts'),
+      '@alcamist/shared/money': path.resolve(__dirname, 'packages/shared/src/money.ts'),
+      '@alcamist/shared/constants': path.resolve(__dirname, 'packages/shared/src/constants.ts'),
+      '@alcamist/shared/order-status': path.resolve(__dirname, 'packages/shared/src/order-status.ts'),
       '@alcamist/shared': path.resolve(__dirname, 'packages/shared/src/index.ts'),
       '@': path.resolve(__dirname, 'apps/storefront/src'),
     },

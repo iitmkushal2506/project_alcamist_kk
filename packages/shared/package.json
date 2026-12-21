@@ -11,6 +11,21 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./money": {
+      "types": "./src/money.ts",
+      "import": "./src/money.ts",
+      "default": "./src/money.ts"
+    },
+    "./constants": {
+      "types": "./src/constants.ts",
+      "import": "./src/constants.ts",
+      "default": "./src/constants.ts"
+    },
+    "./order-status": {
+      "types": "./src/order-status.ts",
+      "import": "./src/order-status.ts",
+      "default": "./src/order-status.ts"
+    },
     "./server": {
       "types": "./src/server/index.ts",
       "import": "./src/server/index.ts",

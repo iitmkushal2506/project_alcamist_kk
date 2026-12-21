@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowRight,
@@ -13,14 +12,9 @@ import {
   Star,
   Truck,
 } from 'lucide-react';
-import {
-  CLAIM_VERIFICATION_LABEL,
-  computeDiscountPercent,
-  formatInr,
-  type ProductWithVariants,
-  type ReviewRow,
-  type StoreSettingsRow,
-} from '@alcamist/shared';
+import type { ProductWithVariants, ReviewRow, StoreSettingsRow } from '@alcamist/shared';
+import { CLAIM_VERIFICATION_LABEL } from '@alcamist/shared/constants';
+import { computeDiscountPercent, formatInr } from '@alcamist/shared/money';
 import { getVividTheme } from '@/lib/brand-theme';
 import { useCartStore } from '@/lib/cart-store';
 import { ProductArtwork } from './ProductArtwork';
@@ -83,21 +77,13 @@ export function ProductDetailClient({
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-16">
           <div className="lg:col-span-6">
             <div className="relative mx-auto max-w-[420px]">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={selectedVariant.id}
-                  initial={{ opacity: 0, scale: 0.94, y: 12 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 1.04 }}
-                  transition={{ duration: 0.28 }}
-                >
-                  <ProductArtwork
-                    category={product.category}
-                    variantTitle={selectedVariant.title}
-                    transparentStage
-                  />
-                </motion.div>
-              </AnimatePresence>
+              <div key={selectedVariant.id} className="alcamist-pdp-swap">
+                <ProductArtwork
+                  category={product.category}
+                  variantTitle={selectedVariant.title}
+                  transparentStage
+                />
+              </div>
 
               <div className="pointer-events-none absolute left-2 top-2 flex flex-wrap gap-2">
                 {product.is_bestseller && (
