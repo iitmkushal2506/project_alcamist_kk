@@ -439,3 +439,22 @@ To finish it in 2 minutes:
   - `typecheck`, `lint`, `test` (`38/38`), `build`: **PASS**.
 - **What you need to do manually:** Confirm your Supabase project region is also **Mumbai (`ap-south-1`)** in Supabase Dashboard → Settings → General. Run PageSpeed Insights / Lighthouse on mobile to measure actual LCP, INP, and CLS scores (not directly measurable here without Chrome/Playwright). Optionally uninstall unused `framer-motion` from `apps/storefront/package.json` later.
 - **What comes next:** Run PageSpeed Insights on mobile and complete Supabase env + real ingredient photo setup.
+
+### Step 16 — 2026-12-21 — Fix Mobile Animations (Scroll Morph, Ingredients & Scroll Reveals)
+- **What was done:** Diagnosed why animations showed on laptop but not on phones and fixed every root cause without re-adding `framer-motion`:
+  1. **Scroll morph disabled on `< 1024px`:** `BoldHero.tsx` bailed out when `window.innerWidth < 1024`, the crystal wrapper had `hidden lg:flex`, and `globals.css` turned `.hero-scroll-shell` / `.hero-sticky-frame` into static blocks below `1024px`. Enabled the sticky scroll morph on all portrait phones and tablets (`128svh` compact track; collapses sticky only on ultra-short landscape `max-height: 500px`).
+  2. **Mobile address-bar jump:** Switched `scrollable` calculation from `window.innerHeight` to `hero.offsetHeight - frame.offsetHeight` (`svh`) so URL-bar collapse on iPhone Safari / Android Chrome doesn't jump the morph.
+  3. **iOS Safari `@keyframes` `calc()` issue:** Replaced `rotate(calc(var(--ing-rot) - 6deg))` with explicit `--ing-from-rot` and `--ing-to-rot` variables in `HeroIngredients.tsx` and `globals.css`, plus `will-change: transform, opacity`.
+  4. **Missing scroll reveals:** Added tiny zero-dependency `ScrollReveal.tsx` (`IntersectionObserver`, `transform`+`opacity` only, instant visible fallback under `prefers-reduced-motion`) wrapping `ProductCard` and `HomeSections` journey/review blocks.
+  5. **Touch feedback:** Added `:active` press scale feedback on cards, variant pills, and buttons so interactions respond on touch screens.
+- **Files created or changed:**
+  - `apps/storefront/src/components/ScrollReveal.tsx` (new)
+  - `apps/storefront/src/components/`: `BoldHero.tsx`, `HeroIngredients.tsx`, `ProductCard.tsx`, `ProductCardActions.tsx`, `HomeSections.tsx`
+  - `apps/storefront/src/app/globals.css`
+- **Commands run:**
+  - `npm run typecheck; npm run lint; npm test; npm run build:storefront` → **all exit 0** (`38/38` tests passed).
+  - Committed and pushed to `origin main` to redeploy on Vercel.
+- **Decisions made and why:** Kept hero artwork compact on phones (`185px`–`215px` wide, tighter padding) so headline, swatches, buttons, and crystal→roll-on morph fit comfortably inside one portrait viewport (`360–430px`).
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`38/38`), `build:storefront` PASS (25 routes).
+- **What you need to do manually:** Re-open `https://project-alcamist-store-kk.vercel.app/` on iPhone Safari / Android Chrome after Vercel finishes deploying (hard-refresh if cached). Note that iOS "Reduce Motion" / Low Power Mode intentionally disables CSS animations (we honour `prefers-reduced-motion`). Physical device verification at `360–430px` could not be performed here because Chrome remote debugging / Playwright is not installed.
+- **What comes next:** Confirm mobile animations on your phone and add real ingredient photos + Supabase env vars when ready.

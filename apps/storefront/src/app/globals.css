@@ -28,9 +28,11 @@ body {
   overflow-x: clip;
 }
 
-/* Compact non-clipped hero layout for short phone landscape viewports */
+/* Smooth sticky scroll-morph hero on ALL portrait screens (phones, tablets, laptops).
+   Only collapse sticky on very short phone landscape viewports. */
 .hero-scroll-shell {
-  height: 138svh;
+  height: 128svh;
+  overflow-x: clip;
 }
 .hero-sticky-frame {
   position: sticky;
@@ -38,18 +40,13 @@ body {
   min-height: calc(100svh - 4rem);
 }
 
-@media (max-width: 1023px) {
+@media (min-width: 1024px) {
   .hero-scroll-shell {
-    height: auto;
-  }
-  .hero-sticky-frame {
-    position: relative;
-    top: 0;
-    min-height: auto;
+    height: 142svh;
   }
 }
 
-@media (max-height: 540px) and (orientation: landscape) {
+@media (max-height: 500px) and (orientation: landscape) {
   .hero-scroll-shell {
     height: auto;
   }
@@ -57,8 +54,8 @@ body {
     position: relative;
     top: 0;
     min-height: auto;
-    padding-top: 1.5rem;
-    padding-bottom: 1.5rem;
+    padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
   }
 }
 
@@ -99,16 +96,29 @@ body {
 @keyframes alcamist-fade-in {
   from {
     opacity: 0;
-    transform: translate3d(var(--ing-x, 0px), var(--ing-y, 0px), 0) scale(0.76) rotate(calc(var(--ing-rot, 0deg) - 6deg));
+    transform: translate3d(var(--ing-x, 0px), var(--ing-y, 0px), 0) scale(0.76) rotate(var(--ing-from-rot, -6deg));
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1) rotate(var(--ing-rot, 0deg));
+    transform: translate3d(0, 0, 0) scale(1) rotate(var(--ing-to-rot, 0deg));
   }
 }
 
 .alcamist-ingredient-enter {
-  animation: alcamist-fade-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: alcamist-fade-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.alcamist-reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.alcamist-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 @keyframes alcamist-drawer-slide {
@@ -162,5 +172,10 @@ body {
   .alcamist-pdp-swap {
     animation: none !important;
     will-change: auto;
+  }
+  .alcamist-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }

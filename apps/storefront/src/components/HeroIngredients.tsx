@@ -193,7 +193,8 @@ export function HeroIngredients({
             {
               '--ing-x': `${piece.enterX}px`,
               '--ing-y': `${piece.enterY}px`,
-              '--ing-rot': `${piece.rotate}deg`,
+              '--ing-from-rot': `${piece.rotate - 8}deg`,
+              '--ing-to-rot': `${piece.rotate}deg`,
               animationDelay: `${piece.delayMs}ms`,
             } as React.CSSProperties
           }

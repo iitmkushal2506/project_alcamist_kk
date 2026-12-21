@@ -47,7 +47,7 @@ export function ProductCardActions({
         type="button"
         onClick={() => handleAdd(false)}
         disabled={!inStock}
-        className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-full px-3 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-transform [@media(hover:hover)]:hover:scale-[1.03] disabled:opacity-45"
+        className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-full px-3 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-transform active:scale-[0.96] [@media(hover:hover)]:hover:scale-[1.03] disabled:opacity-45"
         style={{
           backgroundColor: chipBg,
           color: text,
@@ -60,7 +60,7 @@ export function ProductCardActions({
         type="button"
         onClick={() => handleAdd(true)}
         disabled={!inStock}
-        className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-full px-3 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-transform [@media(hover:hover)]:hover:scale-[1.03] disabled:opacity-45"
+        className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-full px-3 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-transform active:scale-[0.96] [@media(hover:hover)]:hover:scale-[1.03] disabled:opacity-45"
         style={{ backgroundColor: buttonBg, color: buttonText }}
       >
         Buy Now <ArrowRight className="h-3.5 w-3.5 shrink-0" />

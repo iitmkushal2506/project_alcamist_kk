@@ -5,13 +5,15 @@ import { computeDiscountPercent, formatInr } from '@alcamist/shared/money';
 import { getVividTheme } from '@/lib/brand-theme';
 import { ProductArtwork } from './ProductArtwork';
 import { ProductCardActions } from './ProductCardActions';
+import { ScrollReveal } from './ScrollReveal';
 
 /**
- * Server-rendered product card with a tiny client island (`ProductCardActions`)
- * for Quick Add & Buy Now buttons.
+ * Server-rendered product card with ScrollReveal + tiny client island
+ * (`ProductCardActions`) for Quick Add & Buy Now buttons.
  */
 export function ProductCard({
   product,
+  index = 0,
 }: {
   product: ProductWithVariants;
   index?: number;
@@ -26,8 +28,9 @@ export function ProductCard({
   const firstPill = product.benefit_pills[0];
 
   return (
+    <ScrollReveal delayMs={Math.min(index * 70, 210)} className="flex min-w-0">
     <article
-      className="group flex min-w-0 flex-col overflow-hidden rounded-[2rem] shadow-lg transition-transform duration-300 [@media(hover:hover)]:hover:-translate-y-2 [@media(hover:hover)]:hover:rotate-[0.6deg]"
+      className="group flex w-full min-w-0 flex-col overflow-hidden rounded-[2rem] shadow-lg transition-transform duration-300 active:scale-[0.985] [@media(hover:hover)]:hover:-translate-y-2 [@media(hover:hover)]:hover:rotate-[0.6deg]"
       style={{ background: theme.gradient, color: theme.text }}
     >
       <Link href={`/products/${product.slug}`} className="relative block px-3 pt-3 sm:px-4 sm:pt-4">
@@ -133,5 +136,6 @@ export function ProductCard({
         </div>
       </div>
     </article>
+    </ScrollReveal>
   );
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Star } from 'lucide-react';
 import type { ArticleRow, ReviewRow } from '@alcamist/shared';
+import { ScrollReveal } from './ScrollReveal';
 
 const JOURNEY_STEPS = [
   {
@@ -62,18 +63,19 @@ export function TrustEditorialSections({
           </div>
 
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {JOURNEY_STEPS.map((step) => (
-              <div
-                key={step.day}
-                className="flex flex-col rounded-[2rem] p-6 transition-transform duration-300 [@media(hover:hover)]:hover:-translate-y-1.5"
-                style={{ backgroundColor: step.bg, color: step.text }}
-              >
-                <span className="font-display text-4xl font-extrabold tracking-[-0.03em]">
-                  {step.day}
-                </span>
-                <h3 className="mt-4 text-lg font-extrabold">{step.title}</h3>
-                <p className="mt-2 text-sm font-medium leading-relaxed opacity-90">{step.body}</p>
-              </div>
+            {JOURNEY_STEPS.map((step, idx) => (
+              <ScrollReveal key={step.day} delayMs={idx * 70}>
+                <div
+                  className="flex h-full flex-col rounded-[2rem] p-6 transition-transform duration-300 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5"
+                  style={{ backgroundColor: step.bg, color: step.text }}
+                >
+                  <span className="font-display text-4xl font-extrabold tracking-[-0.03em]">
+                    {step.day}
+                  </span>
+                  <h3 className="mt-4 text-lg font-extrabold">{step.title}</h3>
+                  <p className="mt-2 text-sm font-medium leading-relaxed opacity-90">{step.body}</p>
+                </div>
+              </ScrollReveal>
             ))}
           </div>
         </div>
@@ -136,11 +138,9 @@ export function TrustEditorialSections({
           </div>
 
           <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {reviews.slice(0, 3).map((review) => (
-              <article
-                key={review.id}
-                className="flex flex-col rounded-[2rem] border-2 border-[#0B0B0F] bg-white p-6"
-              >
+            {reviews.slice(0, 3).map((review, idx) => (
+              <ScrollReveal key={review.id} delayMs={idx * 70} className="flex">
+                <article className="flex w-full flex-col rounded-[2rem] border-2 border-[#0B0B0F] bg-white p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex gap-0.5 text-[#0B0B0F]" aria-label={`${review.rating} stars`}>
                     {Array.from({ length: 5 }).map((_, i) => (
@@ -164,6 +164,7 @@ export function TrustEditorialSections({
                   {review.author_city ? ` · ${review.author_city}` : ''}
                 </p>
               </article>
+              </ScrollReveal>
             ))}
           </div>
         </div>

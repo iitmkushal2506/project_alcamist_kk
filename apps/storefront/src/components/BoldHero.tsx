@@ -11,10 +11,11 @@ import { HeroIngredients, type HeroVariantKey } from './HeroIngredients';
 import { ProductArtwork, RawCrystalCutout } from './ProductArtwork';
 
 /**
- * Zero-dependency, GPU-composited hero:
- * - Renders headline + product immediately at opacity: 1 (fast mobile LCP!)
- * - Drives crystal -> roll-on scroll morph via rAF DOM refs (no framer-motion, zero re-renders)
- * - Respects prefers-reduced-motion
+ * Zero-dependency, GPU-composited hero (phones, tablets & laptops):
+ * - Runs crystal -> roll-on scroll morph on ALL portrait screens (not just lg+)
+ * - Measures frame.offsetHeight instead of dynamic innerHeight so mobile address
+ *   bar collapse never causes scroll jumps
+ * - Respects prefers-reduced-motion (shows clean resting roll-on)
  */
 export function BoldHero({
   rollOnProduct,
@@ -26,6 +27,7 @@ export function BoldHero({
   const router = useRouter();
   const addItem = useCartStore((s) => s.addItem);
   const heroRef = useRef<HTMLElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const crystalRef = useRef<HTMLDivElement>(null);
   const rollOnRef = useRef<HTMLDivElement>(null);
 
@@ -40,18 +42,26 @@ export function BoldHero({
 
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    const crystal = crystalRef.current;
+    const rollOn = rollOnRef.current;
+    if (!crystal || !rollOn) return;
+
+    if (prefersReduced) {
+      crystal.style.opacity = '0';
+      rollOn.style.opacity = '1';
+      rollOn.style.transform = 'translate3d(0,0,0) scale(1)';
+      return;
+    }
 
     let rafId = 0;
     const updateMorph = () => {
       const hero = heroRef.current;
-      const crystal = crystalRef.current;
-      const rollOn = rollOnRef.current;
-      if (!hero || !crystal || !rollOn) return;
+      const frame = frameRef.current;
+      if (!hero || !frame) return;
 
-      const isDesktop = window.innerWidth >= 1024 && window.innerHeight > 540;
-      if (!isDesktop) {
-        // Compact mobile/landscape view: show roll-on directly at full visibility
+      const isShortLandscape =
+        window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
+      if (isShortLandscape) {
         crystal.style.opacity = '0';
         rollOn.style.opacity = '1';
         rollOn.style.transform = 'translate3d(0,0,0) scale(1)';
@@ -59,16 +69,18 @@ export function BoldHero({
       }
 
       const rect = hero.getBoundingClientRect();
-      const scrollable = Math.max(hero.offsetHeight - window.innerHeight, 1);
+      // Measure against sticky frame height (svh) to ignore mobile URL-bar jitter
+      const scrollable = Math.max(hero.offsetHeight - frame.offsetHeight, 120);
       const progress = Math.min(1, Math.max(0, -rect.top / scrollable));
 
-      const cOpacity = Math.max(0, 1 - progress / 0.58);
-      const cScale = 1 - progress * 0.28;
+      const cOpacity = Math.max(0, 1 - progress / 0.52);
+      const cScale = 1 - progress * 0.26;
       const cRot = -progress * 14;
 
-      const rOpacity = Math.min(1, Math.max(0, (progress - 0.16) / 0.44));
-      const rScale = 0.86 + Math.min(1, Math.max(0, (progress - 0.16) / 0.54)) * 0.14;
-      const rY = (1 - Math.min(1, Math.max(0, (progress - 0.16) / 0.54))) * 24;
+      const rT = Math.min(1, Math.max(0, (progress - 0.14) / 0.48));
+      const rOpacity = rT;
+      const rScale = 0.84 + rT * 0.16;
+      const rY = (1 - rT) * 22;
 
       crystal.style.opacity = String(cOpacity);
       crystal.style.transform = `translate3d(0,0,0) scale(${cScale}) rotate(${cRot}deg)`;
@@ -115,31 +127,38 @@ export function BoldHero({
       className="hero-scroll-shell relative w-full transition-colors duration-300"
       style={{ background: theme.gradient, color: theme.text }}
     >
-      <div className="hero-sticky-frame mx-auto grid max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:py-10">
+      <div
+        ref={frameRef}
+        className="hero-sticky-frame mx-auto grid max-w-7xl items-center gap-4 px-4 py-5 sm:gap-6 sm:px-6 sm:py-8 lg:grid-cols-12 lg:py-10"
+      >
         {/* Left copy + variant switcher — visible immediately at LCP */}
         <div className="relative z-20 min-w-0 lg:col-span-6">
           <p
-            className="inline-flex rounded-full px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em]"
+            className="inline-flex rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] sm:px-3.5 sm:text-[11px]"
             style={{ backgroundColor: theme.chipBg, border: `1px solid ${theme.chipBorder}` }}
           >
             Mineral Alum · Scroll to Morph ↓
           </p>
 
-          <h1 className="mt-4 break-words font-display text-4xl font-extrabold leading-[0.98] tracking-[-0.03em] sm:text-6xl lg:text-7xl">
+          <h1 className="mt-3 break-words font-display text-[2.25rem] font-extrabold leading-[0.98] tracking-[-0.03em] min-[390px]:text-4xl sm:mt-4 sm:text-6xl lg:text-7xl">
             Raw stone.
             <br />
             Bright daily care.
           </h1>
 
           <p
-            className="mt-3 max-w-lg text-sm font-medium leading-relaxed sm:mt-4 sm:text-lg"
+            className="mt-2.5 max-w-lg text-sm font-medium leading-snug sm:mt-4 sm:text-lg sm:leading-relaxed"
             style={{ color: theme.mutedText }}
           >
-            Crystal Roll-On Sticks in four bold botanical variants. Pick your colour field and watch
-            phitkari turn into your stick as you scroll.
+            Crystal Roll-On Sticks in four bold botanical variants. Scroll to morph raw phitkari
+            into your stick.
           </p>
 
-          <div className="mt-5 flex flex-wrap gap-2 sm:mt-6" role="radiogroup" aria-label="Select roll-on variant">
+          <div
+            className="mt-4 flex flex-wrap gap-2 sm:mt-6"
+            role="radiogroup"
+            aria-label="Select roll-on variant"
+          >
             {HERO_ROLL_ON_SWATCHES.map((swatch) => {
               const selected = swatch.key === activeSwatch.key;
               return (
@@ -149,7 +168,7 @@ export function BoldHero({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => setActiveKey(swatch.key)}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold uppercase tracking-[0.08em] transition-transform [@media(hover:hover)]:hover:scale-[1.04]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.06em] transition-transform active:scale-[0.96] sm:gap-2 sm:px-4 sm:text-xs [@media(hover:hover)]:hover:scale-[1.04]"
                   style={{
                     backgroundColor: selected ? theme.buttonBg : theme.chipBg,
                     color: selected ? theme.buttonText : theme.text,
@@ -167,20 +186,20 @@ export function BoldHero({
           </div>
 
           {activeVariant && (
-            <div className="mt-6 flex flex-col gap-2.5 min-[400px]:flex-row min-[400px]:flex-wrap min-[400px]:items-center sm:mt-7 sm:gap-3">
+            <div className="mt-4 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
               <button
                 type="button"
                 onClick={() => handleAdd(true)}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-extrabold uppercase tracking-[0.06em] transition-transform [@media(hover:hover)]:hover:scale-[1.03] active:scale-[0.98]"
+                className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-transform active:scale-[0.97] sm:min-h-[48px] sm:px-6 sm:py-3 sm:text-sm [@media(hover:hover)]:hover:scale-[1.03]"
                 style={{ backgroundColor: theme.buttonBg, color: theme.buttonText }}
               >
-                Buy Now · {formatInr(activeVariant.price_paise)}
+                Buy · {formatInr(activeVariant.price_paise)}
                 <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={() => handleAdd(false)}
-                className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-full px-6 py-3 text-sm font-extrabold uppercase tracking-[0.06em] transition-transform [@media(hover:hover)]:hover:scale-[1.03]"
+                className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-transform active:scale-[0.97] sm:min-h-[48px] sm:px-6 sm:py-3 sm:text-sm [@media(hover:hover)]:hover:scale-[1.03]"
                 style={{
                   backgroundColor: theme.chipBg,
                   color: theme.text,
@@ -192,14 +211,14 @@ export function BoldHero({
             </div>
           )}
 
-          <p className="mt-4 text-xs font-semibold" style={{ color: theme.mutedText }}>
+          <p className="mt-2.5 text-[11px] font-semibold sm:mt-4 sm:text-xs" style={{ color: theme.mutedText }}>
             Free prepaid shipping above {formatInr(freeShippingThresholdPaise)} · No COD
           </p>
         </div>
 
-        {/* Right product hero stage */}
+        {/* Right product hero stage — crystal morphs into roll-on on ALL portrait devices */}
         <div className="relative z-10 flex items-center justify-center lg:col-span-6">
-          <div className="relative aspect-[4/5] w-full max-w-[240px] sm:max-w-[320px] lg:max-w-[420px]">
+          <div className="relative aspect-[4/5] w-full max-w-[185px] min-[390px]:max-w-[215px] sm:max-w-[290px] lg:max-w-[420px]">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-4 rounded-full blur-3xl"
@@ -210,8 +229,8 @@ export function BoldHero({
 
             <div
               ref={crystalRef}
-              className="absolute inset-0 z-10 hidden items-center justify-center lg:flex"
-              style={{ willChange: 'transform, opacity' }}
+              className="absolute inset-0 z-10 flex items-center justify-center"
+              style={{ opacity: 1, willChange: 'transform, opacity' }}
             >
               <div className="alcamist-float h-full w-full">
                 <RawCrystalCutout className="h-full w-full" />
@@ -221,7 +240,7 @@ export function BoldHero({
             <div
               ref={rollOnRef}
               className="absolute inset-0 z-10 flex items-center justify-center"
-              style={{ willChange: 'transform, opacity' }}
+              style={{ opacity: 0, transform: 'translate3d(0,22px,0) scale(0.84)', willChange: 'transform, opacity' }}
             >
               <div className="alcamist-float-alt h-full w-full">
                 <ProductArtwork
