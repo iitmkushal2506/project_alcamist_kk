@@ -411,3 +411,31 @@ To finish it in 2 minutes:
   - `npm run build:storefront`: **PASS** (26 routes).
 - **What you need to do manually:** Download the 10 isolated ingredient photos into `scripts/ingredients-raw/`, run `npm run prepare:ingredients` (or with `-- --cutout-white`), and fill in the source URLs/licences in `README.md`.
 - **What comes next:** Run final checks after wiring the loader and wait for the real ingredient photographs to be added.
+
+### Step 15 — 2026-12-21 — Live Performance Audit & Mobile Speed Optimization
+- **What was done:** Benchmarked the live Vercel deployment (`https://project-alcamist-store-kk.vercel.app/`) over HTTPS (brotli, IPv4) before touching code. Identified 4 real bottlenecks: (1) `framer-motion` (`164.6 KB` raw / `60.1 KB` brotli) bundled eagerly on every page, (2) `zod` (`108.6 KB` raw / `33.0 KB` brotli) leaked into `/` via the `@alcamist/shared` barrel export, (3) Vercel serverless functions executing in `iad1` (US East) instead of `bom1` (Mumbai), and (4) `/checkout` prerendered as cacheable instead of `no-store`. Fixed all 4 without changing design or features: added zero-zod subpath exports (`@alcamist/shared/money`, `/constants`, `/order-status`), replaced `framer-motion` in the storefront with GPU-composited pure CSS `transform`/`opacity` animations (`prefers-reduced-motion` respected) + zero-re-render `rAF` scroll morph in `BoldHero`, made `HomeSections` and `ProductCard` Server-Rendered (tiny `ProductCardActions` island), lazy-loaded `CartDrawer` only when opened (`CartDrawerLoader`), deferred secondary ingredient photo preloads (`600ms`), trimmed `next/font` weights (`Bricolage Grotesque`: `700, 800`; `DM Sans`: `400, 500, 700`), wrapped `catalog.ts` reads in React `cache()` with lean `.select()` columns and `revalidate = 300`, added `images.formats: ['image/avif', 'image/webp']`, enforced `force-dynamic` + `private, no-store` headers on `/checkout`, `/order-success`, `/track-order`, and `/api/*`, and pinned both apps to `"regions": ["bom1"]` via `vercel.json`.
+- **Files created or changed:**
+  - `packages/shared/package.json`, `vitest.config.ts`
+  - `apps/storefront/vercel.json` (new), `apps/admin/vercel.json` (new), `apps/storefront/next.config.ts`
+  - `apps/storefront/src/app/`: `globals.css`, `layout.tsx`, `page.tsx`, `checkout/page.tsx`, `products/[slug]/page.tsx`, `guides/page.tsx`, `guides/[slug]/page.tsx`
+  - `apps/storefront/src/lib/catalog.ts`
+  - `apps/storefront/src/components/`: `CartDrawerLoader.tsx` (new), `ProductCardActions.tsx` (new), `CartDrawer.tsx`, `BoldHero.tsx`, `HeroIngredients.tsx`, `HomeSections.tsx`, `ProductCard.tsx`, `ProductDetailClient.tsx`, `SiteHeader.tsx`, `TrackOrderClient.tsx`; deleted `MotionShell.tsx`
+- **Commands run:**
+  - Live baseline benchmark (`bench.mjs` via IPv4) → `293.7 KB` brotli JS (`897.6 KB` raw), `bom1::iad1`, `/checkout` `PRERENDER`.
+  - Chunk inspection → confirmed `framer-motion` (`164.6 KB` raw) and `zod` (`108.6 KB` raw).
+  - `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0** (`38/38` tests passed).
+  - `git commit` (`d6c75de`) + `git push origin main` → Vercel auto-redeployed.
+  - Re-ran `bench.mjs` + warm TTFB probe against live site.
+- **Decisions made and why:** Kept Razorpay script loading strictly inside `CheckoutClient.tsx` on submit (already zero bytes on `/` and PDPs). Left `framer-motion` out of all client bundles (Turbopack tree-shakes unused packages cleanly).
+- **Test, lint and build results (Before vs After live):**
+  - JS wire weight on `/`: `293.7 KB` → **`194.3 KB` (`-34%`, 12 → 9 files)**
+  - JS raw weight on `/`: `897.6 KB` → **`609.5 KB` (`-32%`)**
+  - Total static assets on `/`: `377.6 KB` → **`278.5 KB` (`-26%`)**
+  - Origin/function region: `bom1::iad1` → **`bom1::bom1` (Mumbai)**
+  - Warm TTFB `/guides`: `352 ms` → **`84 ms`**
+  - Warm TTFB `/products/crystal-roll-on-stick`: `90 ms (STALE)` → **`90 ms (HIT)`**
+  - `/checkout`: `509 ms (PRERENDER)` → **`115 ms (bom1::bom1, private, no-store)`**
+  - `/track-order`: `305 ms (iad1, no-store)` → **`103 ms (bom1::bom1, private, no-store)`**
+  - `typecheck`, `lint`, `test` (`38/38`), `build`: **PASS**.
+- **What you need to do manually:** Confirm your Supabase project region is also **Mumbai (`ap-south-1`)** in Supabase Dashboard → Settings → General. Run PageSpeed Insights / Lighthouse on mobile to measure actual LCP, INP, and CLS scores (not directly measurable here without Chrome/Playwright). Optionally uninstall unused `framer-motion` from `apps/storefront/package.json` later.
+- **What comes next:** Run PageSpeed Insights on mobile and complete Supabase env + real ingredient photo setup.
