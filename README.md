@@ -580,3 +580,20 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 files, including PGlite test of all 3 migrations + seed + RLS), `build:storefront` PASS (31 routes including `/products/alum-spray-deo` and `/guides/alum-spray-deo-vs-roll-on-stick`), `build:admin` PASS (9 routes + `/robots.txt` + `Proxy`).
 - **What you need to do manually:** Run `supabase/migrations/20261223000002_replace_mouth_paste_with_spray_deo.sql` in your live Supabase SQL Editor (after `20261223000001_remove_placeholders.sql` if not yet run), and confirm actual net volume/pricing/ingredients for Alum Spray Deo.
 - **What comes next:** Add seller/legal entity details once provided, confirm live Supabase sync, and add real product photos when ready.
+
+### Step 24 — 2026-12-23 — Add Dedicated Day 1–21 Routine (`/routine`) and About (`/about`) Pages
+- **What was done:**
+  - Created dedicated **`/routine`** page (`apps/storefront/src/app/routine/page.tsx`) with all 21 individual days organized into 3 bright & bold weekly sections (`Week 1 · Days 1–7`, `Week 2 · Days 8–14`, `Week 3 · Days 15–21`), jump links, explicit 7–10 day patch-test banner, and explicit "stop using immediately if irritation occurs" line. Pure Server Component (zero client JS).
+  - Created dedicated **`/about`** page (`apps/storefront/src/app/about/page.tsx`) covering why potassium alum (*phitkari*), how it works, our four principles (no `"chemical-free"` / `"aluminium-free"` or medical claims), the three-product lineup, and India origin/seller details when configured. Zero invented founder name, biography, quotes, or press logos.
+  - Added **`Full Day 1–21 Guide →`** button in the homepage **Day 1–21 Routine** section and **`Read About ALUMIST →`** button in the **About ALUMIST** section (`HomeSections.tsx`), matching existing pill button styles and `>= 44px` touch targets.
+  - Linked both `/routine` and `/about` in `SiteFooter.tsx` (`Explore`) and `apps/storefront/src/app/sitemap.ts`.
+- **Files created or changed:**
+  - `apps/storefront/src/app/routine/page.tsx` (new)
+  - `apps/storefront/src/app/about/page.tsx` (new)
+  - `apps/storefront/src/components/{HomeSections,SiteFooter}.tsx`
+  - `apps/storefront/src/app/sitemap.ts`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**.
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 files), `build:storefront` PASS (33 routes including `/routine` and `/about`).
+- **What you need to do manually:** Share your real founder name/bio if you would like personal founder details added to `/about` later, plus the 5 seller/legal details for footer/policies/`store_settings`.
+- **What comes next:** Add founder/seller details once provided and confirm live Vercel deployment.

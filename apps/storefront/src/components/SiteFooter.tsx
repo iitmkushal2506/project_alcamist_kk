@@ -46,6 +46,16 @@ export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
               </Link>
             </li>
             <li>
+              <Link href="/routine" className="hover:text-[#B6F000]">
+                Day 1–21 Routine
+              </Link>
+            </li>
+            <li>
+              <Link href="/about" className="hover:text-[#B6F000]">
+                About Us
+              </Link>
+            </li>
+            <li>
               <Link href="/guides" className="hover:text-[#B6F000]">
                 Care Guides
               </Link>

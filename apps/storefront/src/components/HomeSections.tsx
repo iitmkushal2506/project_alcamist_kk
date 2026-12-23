@@ -115,17 +115,25 @@ export function TrustEditorialSections({
       {/* Day 1–21 Journey */}
       <section id="journey" className="bg-[#0B0B0F] py-16 text-white sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="max-w-2xl">
-            <p className="inline-flex rounded-full bg-[#B6F000] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
-              Day 1–21 Routine
-            </p>
-            <h2 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] sm:text-6xl">
-              Three weeks with phitkari.
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-base">
-              A straightforward daily guide for introducing potassium alum sticks, keeping solid
-              bars dry, and caring for skin comfortably.
-            </p>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="inline-flex rounded-full bg-[#B6F000] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
+                Day 1–21 Routine
+              </p>
+              <h2 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] sm:text-6xl">
+                Three weeks with phitkari.
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-base">
+                A straightforward daily guide for introducing potassium alum sticks, keeping solid
+                bars dry, and caring for skin comfortably.
+              </p>
+            </div>
+            <Link
+              href="/routine"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#B6F000] px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.1em] text-[#0B0B0F] transition-colors hover:bg-white"
+            >
+              Full Day 1–21 Guide <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
 
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -181,6 +189,12 @@ export function TrustEditorialSections({
               storage matters in humid monsoons, when to patch test, and when to pause. No mystery
               buzzwords and no exaggerated promises.
             </p>
+            <Link
+              href="/about"
+              className="mt-6 inline-flex min-h-[46px] items-center gap-1.5 rounded-full bg-[#0B0B0F] px-6 py-3 text-xs font-extrabold uppercase tracking-[0.1em] text-white transition-colors hover:bg-white hover:text-[#0B0B0F]"
+            >
+              Read About ALUMIST <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
           <div className="lg:col-span-5">
             <div className="rounded-[2rem] bg-[#0B0B0F] p-7 text-white">
