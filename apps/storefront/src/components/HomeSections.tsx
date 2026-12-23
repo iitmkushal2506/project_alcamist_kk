@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Star } from 'lucide-react';
 import type { ArticleRow, ReviewRow } from '@alcamist/shared';
+import { SOCIAL_REVIEW_VIDEOS } from '@/lib/social-videos';
 import { ScrollReveal } from './ScrollReveal';
+import { SocialVideoReviews } from './SocialVideoReviews';
 
 const JOURNEY_STEPS = [
   {
@@ -133,9 +135,11 @@ export function TrustEditorialSections({
               </h2>
             </div>
             <span className="text-xs font-semibold text-[#0B0B0F]/60">
-              Replace placeholders via Admin → Reviews
+              Replace placeholders via Admin → Reviews &amp; social-videos.ts
             </span>
           </div>
+
+          <SocialVideoReviews videos={SOCIAL_REVIEW_VIDEOS} />
 
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {reviews.slice(0, 3).map((review, idx) => (

@@ -482,3 +482,16 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `build:storefront` PASS (25 routes).
 - **What you need to do manually:** Hard-refresh `http://localhost:3000` to confirm the separated bands.
 - **What comes next:** Continue adding real ingredient cutouts and Supabase env vars when ready.
+
+### Step 19 — 2026-12-23 — Instagram Reels & YouTube Shorts in Reviews Section
+- **What was done:** Added a click-to-play vertical `9:16` **Reels & YouTube Shorts** strip inside the **Reviews** section right above the written review cards. Supports parsing YouTube Shorts (`youtube.com/shorts/...`, `youtu.be/...`, `watch?v=...`) into privacy-friendly `youtube-nocookie.com` embeds + lightweight `i.ytimg.com` thumbnails, and Instagram Reels (`instagram.com/reel/...`) into official embed URLs. Uses a facade pattern so **zero iframes load on initial page paint** (protects mobile speed/LCP). Swipeable horizontal snap row on phones/tablets → 4-column grid on desktop. Seeded with 4 clearly labelled **Placeholder** slots (no fabricated creators or reviews). Added unit tests in `tests/social-videos.test.ts`.
+- **Files created or changed:**
+  - `apps/storefront/src/lib/social-videos.ts` (new)
+  - `apps/storefront/src/components/SocialVideoReviews.tsx` (new)
+  - `apps/storefront/src/components/HomeSections.tsx`
+  - `tests/social-videos.test.ts` (new)
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**. Committed and pushed to `origin main`; restarted local storefront (`http://localhost:3000`).
+- **Decisions made and why:** Kept the video list in `social-videos.ts` so zero breaking Supabase migration is needed right now; easy to move into a `social_videos` DB table managed in Admin later if desired.
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 test files), `build:storefront` PASS (25 routes).
+- **What you need to do manually:** Paste your real published Instagram Reel / YouTube Shorts URLs into `apps/storefront/src/lib/social-videos.ts` (replacing `url: ''`, `creatorHandle`, `caption`, and setting `isPlaceholder: false`).
+- **What comes next:** Drop in real creator Reels/Shorts URLs and ingredient photos when ready.
