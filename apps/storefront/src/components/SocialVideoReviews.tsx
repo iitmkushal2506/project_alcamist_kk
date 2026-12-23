@@ -1,13 +1,19 @@
 'use client';
 
-import { useState } from 'react';
-import { ExternalLink, Play, Video } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, ExternalLink, Play, Video } from 'lucide-react';
 import {
   parseSocialVideoUrl,
   type SocialVideoItem,
 } from '@/lib/social-videos';
 
-function PlatformBadge({ platform, onLight }: { platform: SocialVideoItem['platform']; onLight: boolean }) {
+function PlatformBadge({
+  platform,
+  onLight,
+}: {
+  platform: SocialVideoItem['platform'];
+  onLight: boolean;
+}) {
   const label = platform === 'instagram_reel' ? 'IG Reel' : 'YT Short';
   return (
     <span
@@ -22,38 +28,99 @@ function PlatformBadge({ platform, onLight }: { platform: SocialVideoItem['platf
 }
 
 /**
- * Click-to-play vertical 9:16 Reels & YouTube Shorts strip.
- * Zero iframes load on initial paint (protects mobile speed & LCP).
+ * Independent click-to-play carousel for Instagram Reels & YouTube Shorts.
+ * Zero iframes load on initial paint; stops off-screen playback when navigating.
  */
 export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
 
   if (videos.length === 0) return null;
 
+  const scrollToSlide = (nextIdx: number) => {
+    const wrapped = (nextIdx + videos.length) % videos.length;
+    setCurrentIndex(wrapped);
+    setActiveVideoId(null);
+
+    const track = trackRef.current;
+    const card = track?.children[wrapped] as HTMLElement | undefined;
+    if (track && card) {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollTo({
+        left: card.offsetLeft - track.offsetLeft,
+        behavior: reduced ? 'auto' : 'smooth',
+      });
+    }
+  };
+
+  const handleScroll = () => {
+    const track = trackRef.current;
+    if (!track || track.children.length === 0) return;
+    let closestIdx = 0;
+    let minDist = Number.POSITIVE_INFINITY;
+    const scrollPos = track.scrollLeft;
+
+    for (let i = 0; i < track.children.length; i++) {
+      const child = track.children[i] as HTMLElement;
+      const dist = Math.abs(child.offsetLeft - track.offsetLeft - scrollPos);
+      if (dist < minDist) {
+        minDist = dist;
+        closestIdx = i;
+      }
+    }
+    setCurrentIndex(closestIdx);
+  };
+
   return (
-    <div className="mt-8">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]/70">
-          Reels &amp; YouTube Shorts
-        </p>
-        <p className="text-[11px] font-medium text-[#0B0B0F]/55">
-          Swipe on mobile · Tap play to load video
-        </p>
+    <div className="mt-8" role="region" aria-roledescription="carousel" aria-label="Reels and YouTube Shorts">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
+            Reels &amp; YouTube Shorts
+          </p>
+          <p className="mt-0.5 text-[11px] font-medium text-[#0B0B0F]/60">
+            Video {currentIndex + 1} of {videos.length} · Tap play to load
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => scrollToSlide(currentIndex - 1)}
+            aria-label="Previous video"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#0B0B0F] bg-white text-[#0B0B0F] transition-colors active:scale-95 [@media(hover:hover)]:hover:bg-[#0B0B0F] [@media(hover:hover)]:hover:text-white"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSlide(currentIndex + 1)}
+            aria-label="Next video"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#0B0B0F] bg-white text-[#0B0B0F] transition-colors active:scale-95 [@media(hover:hover)]:hover:bg-[#0B0B0F] [@media(hover:hover)]:hover:text-white"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
       </div>
 
       <div
-        className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0"
-        style={{ scrollbarWidth: 'thin' }}
+        ref={trackRef}
+        onScroll={handleScroll}
+        className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-3 sm:mx-0 sm:px-0"
+        style={{ scrollbarWidth: 'none' }}
       >
-        {videos.map((item) => {
+        {videos.map((item, idx) => {
           const parsed = parseSocialVideoUrl(item.url);
-          const isPlaying = activeId === item.id && parsed !== null;
+          const isPlaying = activeVideoId === item.id && parsed !== null;
           const isLightAccent = item.accentText === '#0B0B0F';
 
           return (
             <article
               key={item.id}
-              className="relative flex aspect-[9/16] w-[72vw] max-w-[270px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[2rem] shadow-md lg:w-auto lg:max-w-none"
+              aria-roledescription="slide"
+              aria-label={`${idx + 1} of ${videos.length}`}
+              className="relative flex aspect-[9/16] w-[74vw] max-w-[270px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[2rem] shadow-md sm:w-[250px] lg:w-[calc((100%-2rem)/3)] lg:max-w-[300px]"
               style={{ backgroundColor: item.accentBg, color: item.accentText }}
             >
               {isPlaying && parsed ? (
@@ -84,7 +151,6 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
                     />
                   )}
 
-                  {/* Top bar */}
                   <div className="relative z-10 flex items-center justify-between gap-2 p-4">
                     <PlatformBadge
                       platform={item.platform}
@@ -97,12 +163,11 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
                     )}
                   </div>
 
-                  {/* Center play control */}
                   <div className="relative z-10 flex flex-1 items-center justify-center px-4">
                     {parsed ? (
                       <button
                         type="button"
-                        onClick={() => setActiveId(item.id)}
+                        onClick={() => setActiveVideoId(item.id)}
                         aria-label={`Play ${item.platform === 'instagram_reel' ? 'Instagram Reel' : 'YouTube Short'}: ${item.caption}`}
                         className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-[#B6F000] text-[#0B0B0F] shadow-xl transition-transform active:scale-95 [@media(hover:hover)]:hover:scale-105"
                       >
@@ -126,12 +191,7 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
                     )}
                   </div>
 
-                  {/* Bottom caption */}
-                  <div
-                    className={`relative z-10 p-4 pt-2 ${
-                      parsed?.thumbnailUrl ? 'text-white' : ''
-                    }`}
-                  >
+                  <div className={`relative z-10 p-4 pt-2 ${parsed?.thumbnailUrl ? 'text-white' : ''}`}>
                     <p className="text-xs font-extrabold tracking-[0.04em] opacity-90">
                       {item.creatorHandle}
                     </p>
@@ -155,6 +215,26 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
             </article>
           );
         })}
+      </div>
+
+      {/* Dot indicators */}
+      <div className="mt-2 flex items-center justify-center gap-1.5">
+        {videos.map((v, idx) => (
+          <button
+            key={v.id}
+            type="button"
+            onClick={() => scrollToSlide(idx)}
+            aria-label={`Go to video ${idx + 1}`}
+            aria-current={idx === currentIndex}
+            className="inline-flex h-8 w-8 items-center justify-center"
+          >
+            <span
+              className={`block h-2.5 rounded-full transition-all ${
+                idx === currentIndex ? 'w-6 bg-[#0B0B0F]' : 'w-2.5 bg-[#0B0B0F]/25'
+              }`}
+            />
+          </button>
+        ))}
       </div>
     </div>
   );

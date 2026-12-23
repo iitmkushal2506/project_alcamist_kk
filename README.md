@@ -495,3 +495,15 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 test files), `build:storefront` PASS (25 routes).
 - **What you need to do manually:** Paste your real published Instagram Reel / YouTube Shorts URLs into `apps/storefront/src/lib/social-videos.ts` (replacing `url: ''`, `creatorHandle`, `caption`, and setting `isPlaceholder: false`).
 - **What comes next:** Drop in real creator Reels/Shorts URLs and ingredient photos when ready.
+
+### Step 20 — 2026-12-23 — Independent Carousels for Reels/Shorts & Written Reviews
+- **What was done:** Turned both **Reels & YouTube Shorts** (`SocialVideoReviews.tsx`) and **Written Reviews** (`WrittenReviewsCarousel.tsx`, new) into independent scroll-snap carousels inside the **Reviews** section so visitors can toggle through all videos and all written reviews separately. Removed the 3-review display cap (`slice(0, 3)`) so every approved review is reachable. Each carousel has its own `44px` Prev/Next buttons, live slide counter (`X of N`), clickable dot indicators, wrap-around navigation, ARIA carousel roles, touch swipe, and `prefers-reduced-motion` instant scroll. Advancing the video carousel automatically stops any playing embed so off-screen audio doesn't linger.
+- **Files created or changed:**
+  - `apps/storefront/src/components/WrittenReviewsCarousel.tsx` (new)
+  - `apps/storefront/src/components/SocialVideoReviews.tsx`
+  - `apps/storefront/src/components/HomeSections.tsx`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**. Committed and pushed to `origin main`; restarted local storefront (`http://localhost:3000`; admin stays stopped as requested).
+- **Decisions made and why:** Used native horizontal scroll-snap + `scrollTo` instead of a carousel library to keep mobile JS tiny and smooth on touch devices.
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 test files), `build:storefront` PASS (25 routes).
+- **What you need to do manually:** Refresh `http://localhost:3000` and try both carousels independently.
+- **What comes next:** Add real Reel/Short URLs, ingredient cutout photos, and live Supabase/Razorpay credentials when ready.

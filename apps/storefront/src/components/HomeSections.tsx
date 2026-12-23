@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Star } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import type { ArticleRow, ReviewRow } from '@alcamist/shared';
 import { SOCIAL_REVIEW_VIDEOS } from '@/lib/social-videos';
 import { ScrollReveal } from './ScrollReveal';
 import { SocialVideoReviews } from './SocialVideoReviews';
+import { WrittenReviewsCarousel } from './WrittenReviewsCarousel';
 
 const JOURNEY_STEPS = [
   {
@@ -140,37 +141,7 @@ export function TrustEditorialSections({
           </div>
 
           <SocialVideoReviews videos={SOCIAL_REVIEW_VIDEOS} />
-
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {reviews.slice(0, 3).map((review, idx) => (
-              <ScrollReveal key={review.id} delayMs={idx * 70} className="flex">
-                <article className="flex w-full flex-col rounded-[2rem] border-2 border-[#0B0B0F] bg-white p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex gap-0.5 text-[#0B0B0F]" aria-label={`${review.rating} stars`}>
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star
-                        key={i}
-                        className={`h-4 w-4 ${i < review.rating ? 'fill-current' : 'opacity-25'}`}
-                      />
-                    ))}
-                  </div>
-                  {review.is_placeholder && (
-                    <span className="rounded-full bg-[#B6F000] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#0B0B0F]">
-                      Placeholder
-                    </span>
-                  )}
-                </div>
-                <p className="mt-4 flex-1 text-sm font-medium leading-relaxed text-[#0B0B0F]/85">
-                  &ldquo;{review.body}&rdquo;
-                </p>
-                <p className="mt-4 text-xs font-extrabold uppercase tracking-[0.08em] text-[#0B0B0F]/65">
-                  {review.author_name}
-                  {review.author_city ? ` · ${review.author_city}` : ''}
-                </p>
-              </article>
-              </ScrollReveal>
-            ))}
-          </div>
+          <WrittenReviewsCarousel reviews={reviews} />
         </div>
       </section>
 
