@@ -9,7 +9,7 @@ import { ScrollReveal } from './ScrollReveal';
 
 /**
  * Server-rendered product card with ScrollReveal + tiny client island
- * (`ProductCardActions`) for Quick Add & Buy Now buttons.
+ * (`ProductCardActions`) for Add to Cart.
  */
 export function ProductCard({
   product,

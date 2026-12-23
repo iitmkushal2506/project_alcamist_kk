@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, DM_Sans } from 'next/font/google';
 import { BRAND_NAME, BRAND_TAGLINE } from '@alcamist/shared/constants';
 import { getAnnouncementPromotions, getStoreSettings } from '@/lib/catalog';
 import { AnnouncementBar } from '@/components/AnnouncementBar';
+import { BackToTopButton } from '@/components/BackToTopButton';
 import { CartDrawerLoader } from '@/components/CartDrawerLoader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -66,6 +67,7 @@ export default async function RootLayout({
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <SiteFooter settings={settings} />
+        <BackToTopButton />
         <CartDrawerLoader
           freeShippingThresholdPaise={settings.free_shipping_threshold_paise}
           flatShippingFeePaise={settings.flat_shipping_fee_paise}

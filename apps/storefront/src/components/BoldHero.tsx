@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowDown, ShoppingBag } from 'lucide-react';
 import type { ProductWithVariants } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import { HERO_ROLL_ON_SWATCHES } from '@/lib/brand-theme';
@@ -24,7 +23,6 @@ export function BoldHero({
   rollOnProduct: ProductWithVariants | undefined;
   freeShippingThresholdPaise: number;
 }) {
-  const router = useRouter();
   const addItem = useCartStore((s) => s.addItem);
   const heroRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -103,7 +101,7 @@ export function BoldHero({
     };
   }, []);
 
-  const handleAdd = (buyNow = false) => {
+  const handleAdd = () => {
     if (!rollOnProduct || !activeVariant) return;
     addItem({
       variantId: activeVariant.id,
@@ -118,7 +116,6 @@ export function BoldHero({
       pricePaise: activeVariant.price_paise,
       maxStock: activeVariant.stock_qty,
     });
-    if (buyNow) router.push('/checkout');
   };
 
   return (
@@ -189,16 +186,15 @@ export function BoldHero({
             <div className="mt-4 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
               <button
                 type="button"
-                onClick={() => handleAdd(true)}
+                onClick={handleAdd}
                 className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-transform active:scale-[0.97] sm:min-h-[48px] sm:px-6 sm:py-3 sm:text-sm [@media(hover:hover)]:hover:scale-[1.03]"
                 style={{ backgroundColor: theme.buttonBg, color: theme.buttonText }}
               >
-                Buy · {formatInr(activeVariant.price_paise)}
-                <ArrowRight className="h-4 w-4 shrink-0" />
+                <ShoppingBag className="h-4 w-4 shrink-0" />
+                Add to Cart · {formatInr(activeVariant.price_paise)}
               </button>
-              <button
-                type="button"
-                onClick={() => handleAdd(false)}
+              <a
+                href="#shop"
                 className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-transform active:scale-[0.97] sm:min-h-[48px] sm:px-6 sm:py-3 sm:text-sm [@media(hover:hover)]:hover:scale-[1.03]"
                 style={{
                   backgroundColor: theme.chipBg,
@@ -206,8 +202,8 @@ export function BoldHero({
                   border: `1.5px solid ${theme.chipBorder}`,
                 }}
               >
-                <Plus className="h-4 w-4 shrink-0" /> Quick Add
-              </button>
+                Explore All <ArrowDown className="h-4 w-4 shrink-0" />
+              </a>
             </div>
           )}
 

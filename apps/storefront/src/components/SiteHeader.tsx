@@ -41,9 +41,6 @@ export function SiteHeader() {
           <Link href="/#shop" className="py-2 hover:opacity-65">
             Shop
           </Link>
-          <Link href="/#journey" className="py-2 hover:opacity-65">
-            Day 1–21
-          </Link>
           <Link href="/guides" className="py-2 hover:opacity-65">
             Guides
           </Link>
@@ -74,9 +71,6 @@ export function SiteHeader() {
           <div className="flex flex-col text-base font-bold text-[#0B0B0F]">
             <Link href="/#shop" onClick={() => setMobileMenuOpen(false)} className="flex min-h-[44px] items-center border-b border-black/5">
               Shop All
-            </Link>
-            <Link href="/#journey" onClick={() => setMobileMenuOpen(false)} className="flex min-h-[44px] items-center border-b border-black/5">
-              Day 1–21 Journey
             </Link>
             <Link href="/guides" onClick={() => setMobileMenuOpen(false)} className="flex min-h-[44px] items-center border-b border-black/5">
               Guides

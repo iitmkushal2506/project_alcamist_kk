@@ -1,8 +1,13 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, ChevronDown, ShieldCheck, Truck } from 'lucide-react';
 import type { ArticleRow, ReviewRow } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import { SOCIAL_REVIEW_VIDEOS } from '@/lib/social-videos';
+import {
+  PreviewReelsCarousel,
+  PreviewWrittenReviewsCarousel,
+} from './ReviewsPreviewCarousels';
 import { ScrollReveal } from './ScrollReveal';
 import { SocialVideoReviews } from './SocialVideoReviews';
 import { WrittenReviewsCarousel } from './WrittenReviewsCarousel';
@@ -12,6 +17,8 @@ const JOURNEY_STEPS = [
     day: 'Day 1',
     bg: '#1F5BFF',
     text: '#FFFFFF',
+    image: '/images/routine/day-01.webp',
+    alt: 'Inner forearm beside an unbranded matte white crystal alum stick for patch testing',
     title: 'Patch test, then first glide',
     body: 'Patch test on the inner forearm or elbow crease twice daily for 7 to 10 days before regular underarm use. Once clear, lightly dampen the crystal tip after showering and glide gently over clean skin—never scrub or apply on freshly shaved skin.',
   },
@@ -19,6 +26,8 @@ const JOURNEY_STEPS = [
     day: 'Day 7',
     bg: '#00875A',
     text: '#FFFFFF',
+    image: '/images/routine/day-07.webp',
+    alt: 'Crystal alum roll-on stick uncapped next to a clean white cotton towel to air-dry',
     title: 'Rinse, dry, repeat',
     body: 'Make drying part of the habit. Rinse the crystal tip under clean water, pat it dry with a cloth or tissue, and leave it uncapped for 10 to 15 minutes if the bathroom is steamy. Expect normal perspiration—alum works on surface odour, not sweat blocking.',
   },
@@ -26,6 +35,8 @@ const JOURNEY_STEPS = [
     day: 'Day 14',
     bg: '#FF8A00',
     text: '#0B0B0F',
+    image: '/images/routine/day-14.webp',
+    alt: 'Solid body deo bar on a slatted wooden dish beside folded breathable cotton clothing',
     title: 'Adjust to your weather',
     body: 'Keep your active stick on a dry counter outside the shower zone. On long humid commutes, breathable cotton clothing helps keep skin comfortable. If you want to try a second variant, patch test it separately before switching.',
   },
@@ -33,6 +44,8 @@ const JOURNEY_STEPS = [
     day: 'Day 21',
     bg: '#6B2BD9',
     text: '#FFFFFF',
+    image: '/images/routine/day-21.webp',
+    alt: 'Minimal sunlit shelf holding roll-on stick, solid body bar on wooden dish, and spray deo bottle',
     title: 'Simple shelf, steady habit',
     body: 'Pair your crystal stick with the Body Deo Bar on a slotted draining dish and keep an Alum Spray Deo bottle ready for quick post-shower or gym bag refreshes. Keep only what you reach for daily, stored cool and dry.',
   },
@@ -73,8 +86,8 @@ const BRAND_PRINCIPLES = [
 ];
 
 /**
- * Pure Server Component — ships ZERO client JavaScript for all lower editorial sections.
- * Hides Reviews & Reels completely when no real, approved content exists.
+ * Pure Server Component for lower editorial sections.
+ * Shows clean layout-preview frames for Reviews & Reels when no real data exists yet.
  */
 export function TrustEditorialSections({
   reviews,
@@ -89,30 +102,45 @@ export function TrustEditorialSections({
 }) {
   const realReviews = reviews.filter((r) => !r.is_placeholder);
   const realVideos = SOCIAL_REVIEW_VIDEOS.filter((v) => v.url.trim().length > 0);
-  const showReviewsSection = realReviews.length > 0 || realVideos.length > 0;
 
   return (
     <>
-      {/* Reviews — rendered ONLY when real approved reviews or published video URLs exist */}
-      {showReviewsSection && (
-        <section className="border-t border-black/10 bg-white py-16 sm:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      {/* Reviews — shown with neutral empty layout preview frames until real reviews/videos are added */}
+      <section className="border-t border-black/10 bg-white py-16 sm:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="inline-flex rounded-full bg-[#00C2B8] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
-                Verified Feedback
+                {realReviews.length > 0 || realVideos.length > 0
+                  ? 'Verified Feedback'
+                  : 'Reviews · Layout Preview'}
               </p>
               <h2 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-5xl">
                 Real feedback lives here.
               </h2>
             </div>
-
-            {realVideos.length > 0 && <SocialVideoReviews videos={realVideos} />}
-            {realReviews.length > 0 && <WrittenReviewsCarousel reviews={realReviews} />}
+            {realReviews.length === 0 && realVideos.length === 0 && (
+              <span className="text-xs font-semibold text-[#0B0B0F]/60">
+                Empty preview frames — no fabricated reviews shown.
+              </span>
+            )}
           </div>
-        </section>
-      )}
 
-      {/* Day 1–21 Journey */}
+          {realVideos.length > 0 ? (
+            <SocialVideoReviews videos={realVideos} />
+          ) : (
+            <PreviewReelsCarousel />
+          )}
+
+          {realReviews.length > 0 ? (
+            <WrittenReviewsCarousel reviews={realReviews} />
+          ) : (
+            <PreviewWrittenReviewsCarousel />
+          )}
+        </div>
+      </section>
+
+      {/* Day 1–21 Journey with transformation / daily-ritual photos */}
       <section id="journey" className="bg-[#0B0B0F] py-16 text-white sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -124,8 +152,8 @@ export function TrustEditorialSections({
                 Three weeks with phitkari.
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-base">
-                A straightforward daily guide for introducing potassium alum sticks, keeping solid
-                bars dry, and caring for skin comfortably.
+                A visual, straightforward guide for introducing potassium alum sticks, keeping
+                solid bars dry, and building a calm daily shelf.
               </p>
             </div>
             <Link
@@ -140,14 +168,27 @@ export function TrustEditorialSections({
             {JOURNEY_STEPS.map((step, idx) => (
               <ScrollReveal key={step.day} delayMs={idx * 70}>
                 <div
-                  className="flex h-full flex-col rounded-[2rem] p-6 transition-transform duration-300 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5"
+                  className="flex h-full flex-col overflow-hidden rounded-[2rem] transition-transform duration-300 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5"
                   style={{ backgroundColor: step.bg, color: step.text }}
                 >
-                  <span className="font-display text-4xl font-extrabold tracking-[-0.03em]">
-                    {step.day}
-                  </span>
-                  <h3 className="mt-4 text-lg font-extrabold">{step.title}</h3>
-                  <p className="mt-2 text-sm font-medium leading-relaxed opacity-90">{step.body}</p>
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-black/10">
+                    <Image
+                      src={step.image}
+                      alt={step.alt}
+                      fill
+                      sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw"
+                      className="object-cover transition-transform duration-500 [@media(hover:hover)]:hover:scale-[1.04]"
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col p-6">
+                    <span className="font-display text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">
+                      {step.day}
+                    </span>
+                    <h3 className="mt-2 text-lg font-extrabold">{step.title}</h3>
+                    <p className="mt-2 text-sm font-medium leading-relaxed opacity-90">
+                      {step.body}
+                    </p>
+                  </div>
                 </div>
               </ScrollReveal>
             ))}
@@ -168,7 +209,7 @@ export function TrustEditorialSections({
         </div>
       </section>
 
-      {/* Brand Story (Why alum, how to use it, what we stand for — no invented founder bio or press logos) */}
+      {/* About ALUMIST (company info & principles only — no founder photo or personal bio) */}
       <section className="bg-[#FF4D5A] py-16 text-[#0B0B0F] sm:py-24">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7">
@@ -181,8 +222,7 @@ export function TrustEditorialSections({
             <p className="mt-4 max-w-2xl text-base font-medium leading-relaxed text-[#0B0B0F]/85">
               Phitkari (potassium alum) has sat inside Indian bathroom shelves for generations—quiet,
               simple, and easy to rinse clean. ALUMIST brings that familiar mineral salt into three
-              focused formats for modern daily routines: Crystal Roll-On Sticks, solid Body Deo
-              Bars, and Alum Spray Deo.
+              focused formats: Crystal Roll-On Sticks, solid Body Deo Bars, and Alum Spray Deo.
             </p>
             <p className="mt-3 max-w-2xl text-base font-medium leading-relaxed text-[#0B0B0F]/85">
               We keep descriptions plain and practical: how to dampen and dry your stick, why
@@ -196,6 +236,7 @@ export function TrustEditorialSections({
               Read About ALUMIST <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
+
           <div className="lg:col-span-5">
             <div className="rounded-[2rem] bg-[#0B0B0F] p-7 text-white">
               <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#B6F000]">
@@ -203,7 +244,10 @@ export function TrustEditorialSections({
               </p>
               <div className="mt-5 space-y-4">
                 {BRAND_PRINCIPLES.map((item) => (
-                  <div key={item.label} className="border-t border-white/15 pt-3 first:border-t-0 first:pt-0">
+                  <div
+                    key={item.label}
+                    className="border-t border-white/15 pt-3 first:border-t-0 first:pt-0"
+                  >
                     <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#B6F000]">
                       {item.label}
                     </p>

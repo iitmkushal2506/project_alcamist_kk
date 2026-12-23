@@ -597,3 +597,52 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 files), `build:storefront` PASS (33 routes including `/routine` and `/about`).
 - **What you need to do manually:** Share your real founder name/bio if you would like personal founder details added to `/about` later, plus the 5 seller/legal details for footer/policies/`store_settings`.
 - **What comes next:** Add founder/seller details once provided and confirm live Vercel deployment.
+
+### Step 25 — 2026-12-23 — Unhide Empty Reviews Preview, Add Routine & Founder Photos, Replace Buy Now With Add to Cart (Uncommitted)
+- **What was done:**
+  - Unhid the **Reviews** section directly below **Product Lineup** using neutral empty preview carousels (`ReviewsPreviewCarousels.tsx`) when zero real videos/reviews exist—no invented names, handles, quotes, or star ratings. Real data automatically replaces the preview frames once added.
+  - Generated 5 editorial photographs (`image-generator`), inspected visually, and optimized to WebP via `sharp` inside `apps/storefront/public/images/`:
+    - `routine/day-01.webp` (960×720, 46 KB)
+    - `routine/day-07.webp` (960×720, 29 KB)
+    - `routine/day-14.webp` (960×720, 49 KB)
+    - `routine/day-21.webp` (960×720, 23 KB)
+    - `founder-preview.webp` (800×1067, 35 KB)
+  - Wired all 4 routine photos into the homepage **Day 1–21 Routine** cards (`HomeSections.tsx`) and `/routine` milestone strip + weekly banners (`routine/page.tsx`) using `next/image`.
+  - Added the founder photo preview frame (`Founder Photo · Preview`) to the **About ALUMIST** section (`HomeSections.tsx`) and `/about` hero (`about/page.tsx`) with zero invented founder name or biography.
+  - Removed **`Buy Now` / `Buy ·`** buttons across `BoldHero.tsx`, `ProductCardActions.tsx`, and `ProductDetailClient.tsx` and replaced them with **`Add to Cart`** buttons.
+- **Files created or changed:**
+  - `apps/storefront/public/images/founder-preview.webp` (new)
+  - `apps/storefront/public/images/routine/day-{01,07,14,21}.webp` (new)
+  - `apps/storefront/src/components/ReviewsPreviewCarousels.tsx` (new)
+  - `apps/storefront/src/components/{BoldHero,HomeSections,ProductCard,ProductCardActions,ProductDetailClient}.tsx`
+  - `apps/storefront/src/app/{routine/page,about/page}.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**. **Not committed or pushed** (per explicit user instruction).
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 files), `build:storefront` PASS (33 routes).
+- **What you need to do manually:** Review locally at `http://localhost:3000` (check `/`, `/routine`, `/about`, and product cards/PDPs), replace preview founder photo and empty Reviews frames when real assets/reviews are ready, and tell me explicitly when to commit.
+- **What comes next:** Await user review and explicit commit approval.
+
+### Step 26 — 2026-12-23 — Add Floating Back-to-Top Button (Uncommitted)
+- **What was done:** Added `apps/storefront/src/components/BackToTopButton.tsx` and mounted it globally in `apps/storefront/src/app/layout.tsx`. Positioned in the bottom-right corner with mobile safe-area insets (`48×48px` touch target), lime `#B6F000` fill with `#0B0B0F` border (inverts on hover), fades/slides in using only `transform` and `opacity` once scrolled past `300px`, stays `pointer-events-none` when hidden, and respects `prefers-reduced-motion`.
+- **Files created or changed:**
+  - `apps/storefront/src/components/BackToTopButton.tsx` (new)
+  - `apps/storefront/src/app/layout.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**. **Not committed or pushed** (per explicit user instruction).
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 files), `build:storefront` PASS (33 routes).
+- **What you need to do manually:** Refresh `http://localhost:3000`, scroll down past `300px`, and test the bottom-right arrow button.
+- **What comes next:** Await user review and explicit commit approval.
+
+### Step 27 — 2026-12-24 — Remove Founder Photo & Remove Day 1–21 From Navbar (Uncommitted)
+- **What was done:**
+  - Removed the preview founder photo (`founder-preview.webp` + `Founder Photo · Preview` badge) from both the homepage **About ALUMIST** section (`HomeSections.tsx`) and `/about` (`about/page.tsx`), and deleted the unused image file. Both now keep strictly company, product, and principle content with a clean 2-column layout on `/` and full-width hero on `/about`.
+  - Removed the **Day 1–21** navigation link from both desktop and mobile menus in `SiteHeader.tsx` (leaving `Shop`, `Guides`, and `Track Order`, plus `Contact & Grievance` on mobile). The `/routine` page and homepage section button remain intact.
+- **Files created or changed:**
+  - `apps/storefront/src/components/{HomeSections,SiteHeader}.tsx`
+  - `apps/storefront/src/app/about/page.tsx`
+  - `apps/storefront/public/images/founder-preview.webp` (deleted)
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**. **Not committed or pushed** (per explicit user instruction).
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 files), `build:storefront` PASS (33 routes).
+- **What you need to do manually:** Refresh `http://localhost:3000` and `/about` to verify the updated header and About ALUMIST layout.
+- **What comes next:** Await user review and explicit commit approval.

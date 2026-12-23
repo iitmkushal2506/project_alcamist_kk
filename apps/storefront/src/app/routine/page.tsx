@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, BookOpen } from 'lucide-react';
 
@@ -20,10 +21,39 @@ interface RoutineWeek {
   label: string;
   title: string;
   subtitle: string;
+  image: string;
+  imageAlt: string;
   bg: string;
   text: '#FFFFFF' | '#0B0B0F';
   days: RoutineDay[];
 }
+
+const VISUAL_MILESTONES = [
+  {
+    day: 'Day 1',
+    label: 'Patch test',
+    image: '/images/routine/day-01.webp',
+    alt: 'Inner forearm beside an unbranded matte white crystal alum stick for patch testing',
+  },
+  {
+    day: 'Day 7',
+    label: 'Rinse & air-dry',
+    image: '/images/routine/day-07.webp',
+    alt: 'Crystal alum roll-on stick uncapped next to a clean white cotton towel',
+  },
+  {
+    day: 'Day 14',
+    label: 'Dry storage',
+    image: '/images/routine/day-14.webp',
+    alt: 'Solid body deo bar on a slatted wooden dish next to folded cotton shirt',
+  },
+  {
+    day: 'Day 21',
+    label: 'Full minimal shelf',
+    image: '/images/routine/day-21.webp',
+    alt: 'Minimal sunlit shelf holding roll-on stick, solid body bar, and spray deo bottle',
+  },
+];
 
 const ROUTINE_WEEKS: RoutineWeek[] = [
   {
@@ -32,6 +62,8 @@ const ROUTINE_WEEKS: RoutineWeek[] = [
     title: 'Patch test & start calmly',
     subtitle:
       'Focus on checking skin comfort on a small test spot before applying any new product to both underarms every day.',
+    image: '/images/routine/day-01.webp',
+    imageAlt: 'Inner forearm beside an unbranded matte white crystal alum stick for patch testing',
     bg: '#1F5BFF',
     text: '#FFFFFF',
     days: [
@@ -92,6 +124,8 @@ const ROUTINE_WEEKS: RoutineWeek[] = [
     title: 'Build your morning habit',
     subtitle:
       'Move into clean, post-shower application with light pressure, natural perspiration expectations, and quick drying habits.',
+    image: '/images/routine/day-07.webp',
+    imageAlt: 'Crystal alum roll-on stick uncapped next to a clean white cotton towel',
     bg: '#00875A',
     text: '#FFFFFF',
     days: [
@@ -152,6 +186,8 @@ const ROUTINE_WEEKS: RoutineWeek[] = [
     title: 'Humidity care & steady routine',
     subtitle:
       'Fine-tune bar rotation, bag prep, and seasonal tweaks so your minimal three-product shelf stays effortless year-round.',
+    image: '/images/routine/day-21.webp',
+    imageAlt: 'Minimal sunlit shelf holding roll-on stick, solid body bar, and spray deo bottle',
     bg: '#FF8A00',
     text: '#0B0B0F',
     days: [
@@ -255,23 +291,64 @@ export default function RoutinePage() {
         </div>
       </section>
 
+      {/* Visual Milestone Strip */}
+      <section className="border-b border-black/10 bg-[#F5F5F7] py-10">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]/70">
+            Visual Journey · Day 1 to Day 21
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
+            {VISUAL_MILESTONES.map((step) => (
+              <figure key={step.day} className="overflow-hidden rounded-2xl bg-white shadow-sm">
+                <div className="relative aspect-[4/3] w-full overflow-hidden">
+                  <Image
+                    src={step.image}
+                    alt={step.alt}
+                    fill
+                    sizes="(max-width: 767px) 50vw, 240px"
+                    className="object-cover"
+                  />
+                </div>
+                <figcaption className="px-3 py-2.5 text-xs">
+                  <span className="font-extrabold text-[#0B0B0F]">{step.day}</span>
+                  <span className="text-[#0B0B0F]/65"> · {step.label}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Week-by-Week / Day-by-Day Sections */}
       <div className="mx-auto max-w-5xl space-y-16 px-4 py-14 sm:px-6 sm:py-20">
         {ROUTINE_WEEKS.map((week) => (
           <section key={week.id} id={week.id} className="scroll-mt-24">
             <div
-              className="rounded-[2rem] p-6 sm:p-8"
+              className="grid gap-6 overflow-hidden rounded-[2rem] p-6 sm:p-8 lg:grid-cols-12 lg:items-center"
               style={{ backgroundColor: week.bg, color: week.text }}
             >
-              <p className="text-xs font-extrabold uppercase tracking-[0.16em] opacity-85">
-                {week.label}
-              </p>
-              <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl">
-                {week.title}
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed opacity-90 sm:text-base">
-                {week.subtitle}
-              </p>
+              <div className="lg:col-span-7">
+                <p className="text-xs font-extrabold uppercase tracking-[0.16em] opacity-85">
+                  {week.label}
+                </p>
+                <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl">
+                  {week.title}
+                </h2>
+                <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed opacity-90 sm:text-base">
+                  {week.subtitle}
+                </p>
+              </div>
+              <div className="lg:col-span-5">
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border-2 border-white/25 bg-black/10">
+                  <Image
+                    src={week.image}
+                    alt={week.imageAlt}
+                    fill
+                    sizes="(max-width: 1023px) 100vw, 380px"
+                    className="object-cover"
+                  />
+                </div>
+              </div>
             </div>
 
             <ol className="mt-6 grid gap-4 md:grid-cols-2">

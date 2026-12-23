@@ -77,9 +77,9 @@ export default async function AboutPage() {
           </h1>
           <p className="mt-4 max-w-2xl text-base font-medium leading-relaxed text-[#0B0B0F]/85 sm:text-lg">
             ALUMIST started with a straightforward observation: <em>phitkari</em> (potassium alum)
-            has been part of Indian households for generations, yet online personal care still buries
-            it under noisy buzzwords and exaggerated claims. We built a focused three-product lineup
-            around clear usage, honest chemistry, and practical everyday habits.
+            has been part of Indian households for generations, yet online personal care still
+            buries it under noisy buzzwords and exaggerated claims. We built a focused three-product
+            lineup around clear usage, honest chemistry, and practical everyday habits.
           </p>
         </div>
       </section>

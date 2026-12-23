@@ -1,14 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
-  ArrowRight,
   Check,
   Minus,
   Plus,
   ShieldCheck,
+  ShoppingBag,
   Star,
   Truck,
 } from 'lucide-react';
@@ -28,7 +27,6 @@ export function ProductDetailClient({
   reviews: ReviewRow[];
   settings: StoreSettingsRow;
 }) {
-  const router = useRouter();
   const addItem = useCartStore((s) => s.addItem);
   const defaultVariant =
     product.variants.find((v) => v.is_default) ?? product.variants[0]!;
@@ -63,11 +61,6 @@ export function ProductDetailClient({
       },
       quantity,
     );
-  };
-
-  const handleBuyNow = () => {
-    addSelectedToCart();
-    router.push('/checkout');
   };
 
   const realReviews = reviews.filter((r) => !r.is_placeholder);
@@ -198,30 +191,18 @@ export function ProductDetailClient({
               </span>
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <div className="mt-6">
               <button
                 type="button"
                 onClick={addSelectedToCart}
                 disabled={!inStock}
-                className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-full px-6 py-3.5 text-sm font-extrabold uppercase tracking-[0.06em] transition-transform [@media(hover:hover)]:hover:scale-[1.02] disabled:opacity-45"
-                style={{
-                  backgroundColor: theme.chipBg,
-                  color: theme.text,
-                  border: `2px solid ${theme.chipBorder}`,
-                }}
-              >
-                <Plus className="h-4 w-4 shrink-0" />
-                {inStock ? 'Add to Bag' : 'Sold Out'}
-              </button>
-              <button
-                type="button"
-                onClick={handleBuyNow}
-                disabled={!inStock}
-                className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-full px-6 py-3.5 text-sm font-extrabold uppercase tracking-[0.06em] transition-transform [@media(hover:hover)]:hover:scale-[1.02] disabled:opacity-45"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full px-7 py-3.5 text-sm font-extrabold uppercase tracking-[0.06em] transition-transform sm:w-auto sm:min-w-[260px] [@media(hover:hover)]:hover:scale-[1.02] disabled:opacity-45"
                 style={{ backgroundColor: theme.buttonBg, color: theme.buttonText }}
               >
-                Buy Now · {formatInr(selectedVariant.price_paise * quantity)}
-                <ArrowRight className="h-4 w-4 shrink-0" />
+                <ShoppingBag className="h-4 w-4 shrink-0" />
+                {inStock
+                  ? `Add to Cart · ${formatInr(selectedVariant.price_paise * quantity)}`
+                  : 'Sold Out'}
               </button>
             </div>
           </div>
