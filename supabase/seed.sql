@@ -1,4 +1,4 @@
--- Alcamist DTC Platform — Seed Data (ALL REVIEWS, PRESS, GUIDES & CLAIMS ARE PLACEHOLDERS)
+-- ALUMIST DTC Platform — Seed Data (ALL REVIEWS, PRESS, GUIDES & CLAIMS ARE PLACEHOLDERS)
 -- Safe to re-run (uses ON CONFLICT / fixed UUIDs).
 
 -- ---------------------------------------------------------------------------
@@ -22,7 +22,7 @@ INSERT INTO public.store_settings (
   grievance_officer_contact
 ) VALUES (
   1,
-  'Alcamist',
+  'ALUMIST',
   'INR',
   69900,
   6000,
@@ -65,8 +65,8 @@ INSERT INTO public.products (
   true,
   true,
   1,
-  'Crystal Roll-On Stick — Alum Deodorant | Alcamist',
-  'Explore Alcamist Crystal Roll-On Sticks in Natural, Aloe Vera, Turmeric, and Charcoal. Free shipping above ₹699. Prepaid orders across India.'
+  'Crystal Roll-On Stick — Alum Deodorant | ALUMIST',
+  'Explore ALUMIST Crystal Roll-On Sticks in Natural, Aloe Vera, Turmeric, and Charcoal. Free shipping above ₹699. Prepaid orders across India.'
 ),
 (
   '11111111-1111-4111-8111-111111111102',
@@ -86,8 +86,8 @@ INSERT INTO public.products (
   true,
   true,
   2,
-  'Alum Body Deo Bar (Single & Pack of 3) | Alcamist',
-  'Minimalist alum body deo bars from Alcamist. Available in Single and Pack of 3 value bundles.'
+  'Alum Body Deo Bar (Single & Pack of 3) | ALUMIST',
+  'Minimalist alum body deo bars from ALUMIST. Available in Single and Pack of 3 value bundles.'
 ),
 (
   '11111111-1111-4111-8111-111111111103',
@@ -106,8 +106,8 @@ INSERT INTO public.products (
   false,
   true,
   3,
-  'Alum Mouth Paste (Single & Pack of 2) | Alcamist',
-  'Alcamist Alum Mouth Paste in Single and Pack of 2 value bundles. Made in India.'
+  'Alum Mouth Paste (Single & Pack of 2) | ALUMIST',
+  'ALUMIST Alum Mouth Paste in Single and Pack of 2 value bundles. Made in India.'
 )
 ON CONFLICT (id) DO NOTHING;
 
@@ -229,7 +229,7 @@ INSERT INTO public.articles (
   true,
   true,
   now(),
-  'Getting Started with Phitkari Care (Draft) | Alcamist',
+  'Getting Started with Phitkari Care (Draft) | ALUMIST',
   'Draft guide to using and caring for a crystal alum stick in your daily routine.'
 ),
 (
@@ -244,7 +244,7 @@ INSERT INTO public.articles (
   false,
   true,
   now(),
-  'How to Store Solid Deo Bars (Draft) | Alcamist',
+  'How to Store Solid Deo Bars (Draft) | ALUMIST',
   'Simple care tips for keeping solid body bars dry and lasting longer in humid climates.'
 )
 ON CONFLICT (id) DO NOTHING;

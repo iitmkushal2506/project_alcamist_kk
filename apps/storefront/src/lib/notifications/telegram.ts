@@ -62,7 +62,7 @@ export class TelegramNotificationProvider implements NotificationProvider {
 
   async sendOrderPaidAlert(payload: OrderPaidNotificationPayload): Promise<NotificationResult> {
     const lines = [
-      `New Paid Order — Alcamist`,
+      `New Paid Order — ALUMIST`,
       `Order: ${payload.orderNumber}`,
       `Total: ${formatInr(payload.totalPaise)} (${payload.itemCount} item${payload.itemCount === 1 ? '' : 's'})`,
       `Customer: ${payload.customerName} (${payload.customerPhone})`,

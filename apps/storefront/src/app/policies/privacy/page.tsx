@@ -14,7 +14,7 @@ export default async function PrivacyPolicyPage() {
       <section>
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">1. Data We Collect</h2>
         <p className="mt-2">
-          Alcamist currently supports guest checkout only. When you place an order, we collect your
+          ALUMIST currently supports guest checkout only. When you place an order, we collect your
           full name, 10-digit Indian mobile number, and shipping address (including PIN code). We do
           not collect email addresses or create mandatory customer accounts at this stage.
         </p>

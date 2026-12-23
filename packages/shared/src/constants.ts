@@ -1,4 +1,4 @@
-export const BRAND_NAME = 'Alcamist';
+export const BRAND_NAME = 'ALUMIST';
 export const BRAND_TAGLINE = 'Minimalist alum personal care for everyday Indian rituals.';
 export const CLAIM_VERIFICATION_LABEL = 'Needs verification';
 

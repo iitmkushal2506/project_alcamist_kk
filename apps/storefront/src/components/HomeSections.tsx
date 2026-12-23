@@ -57,7 +57,7 @@ export function TrustEditorialSections({
               Three weeks with phitkari.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-base">
-              Draft routine timeline showing how Alcamist fits everyday mornings. Any product claims
+              Draft routine timeline showing how ALUMIST fits everyday mornings. Any product claims
               stay marked for verification.
             </p>
           </div>
@@ -92,7 +92,7 @@ export function TrustEditorialSections({
               Old-school mineral. Loud new energy.
             </h2>
             <p className="mt-4 max-w-2xl text-base font-medium leading-relaxed text-[#0B0B0F]/85">
-              [PLACEHOLDER FOUNDER STORY] Share why you started Alcamist, how your alum is sourced
+              [PLACEHOLDER FOUNDER STORY] Share why you started ALUMIST, how your alum is sourced
               in India, and what sets your formula apart. Replace this block with verified brand
               copy before launch.
             </p>

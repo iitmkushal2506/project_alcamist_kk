@@ -131,7 +131,7 @@ export async function uploadProductImageAction(formData: FormData) {
   const { error: dbErr } = await supabase.from('product_images').insert({
     product_id: productId,
     storage_path: storagePath,
-    alt_text: altText || 'Alcamist product image',
+    alt_text: altText || 'ALUMIST product image',
     is_primary: false,
   });
 

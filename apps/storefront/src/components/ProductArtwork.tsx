@@ -104,7 +104,7 @@ export function ProductArtwork({
               fontWeight="800"
               letterSpacing="2.4"
             >
-              ALCAMIST
+              ALUMIST
             </text>
             <line x1="138" y1="250" x2="182" y2="250" stroke={theme.bg} strokeWidth="2.5" />
             <text
@@ -172,7 +172,7 @@ export function ProductArtwork({
                   fontWeight="800"
                   letterSpacing="2.6"
                 >
-                  ALCAMIST
+                  ALUMIST
                 </text>
                 <text
                   x="160"
@@ -206,7 +206,7 @@ export function ProductArtwork({
                   fontWeight="800"
                   letterSpacing="2.8"
                 >
-                  ALCAMIST
+                  ALUMIST
                 </text>
                 <line x1="136" y1="258" x2="184" y2="258" stroke={theme.bg} strokeWidth="2.5" />
                 <text
@@ -250,7 +250,7 @@ export function ProductArtwork({
                     fontWeight="800"
                     letterSpacing="2.2"
                   >
-                    ALCAMIST
+                    ALUMIST
                   </text>
                   <line x1="140" y1="206" x2="180" y2="206" stroke={theme.bg} strokeWidth="2.5" />
                   <text
@@ -280,7 +280,7 @@ export function ProductArtwork({
                   fontWeight="800"
                   letterSpacing="2.4"
                 >
-                  ALCAMIST
+                  ALUMIST
                 </text>
                 <line x1="138" y1="205" x2="182" y2="205" stroke={theme.bg} strokeWidth="2.5" />
                 <text

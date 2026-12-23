@@ -51,7 +51,7 @@ export default async function ProductPage({
     sku: defaultVariant?.sku,
     brand: {
       '@type': 'Brand',
-      name: 'Alcamist',
+      name: 'ALUMIST',
     },
     countryOfOrigin: product.country_of_origin,
     offers: product.variants.map((variant) => ({

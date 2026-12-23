@@ -41,7 +41,7 @@ export default async function GuideDetailPage({
     headline: article.title,
     description: article.excerpt,
     datePublished: article.published_at ?? article.created_at,
-    author: { '@type': 'Organization', name: 'Alcamist' },
+    author: { '@type': 'Organization', name: 'ALUMIST' },
     mainEntityOfPage: `${siteUrl}/guides/${article.slug}`,
   };
 

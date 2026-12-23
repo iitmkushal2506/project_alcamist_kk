@@ -5,7 +5,7 @@ import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
   title: 'Shipping Policy (Draft)',
-  description: 'Draft shipping charges, dispatch, and tracking details for Alcamist orders.',
+  description: 'Draft shipping charges, dispatch, and tracking details for ALUMIST orders.',
 };
 
 export default async function ShippingPolicyPage() {

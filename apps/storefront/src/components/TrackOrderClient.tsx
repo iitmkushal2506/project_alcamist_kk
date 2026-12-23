@@ -83,7 +83,7 @@ export function TrackOrderClient({ initialOrderNumber = '' }: { initialOrderNumb
         Track Your Order
       </h1>
       <p className="mt-2 text-sm text-[#0B0B0F]/70">
-        Enter your Alcamist order number and the 10-digit mobile number used at checkout.
+        Enter your ALUMIST order number and the 10-digit mobile number used at checkout.
       </p>
 
       <form

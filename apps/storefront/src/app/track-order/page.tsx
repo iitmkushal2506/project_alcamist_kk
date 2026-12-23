@@ -3,7 +3,7 @@ import { TrackOrderClient } from '@/components/TrackOrderClient';
 
 export const metadata: Metadata = {
   title: 'Track Order',
-  description: 'Track your Alcamist order status and courier checkpoints using your order number and mobile number.',
+  description: 'Track your ALUMIST order status and courier checkpoints using your order number and mobile number.',
 };
 
 export default async function TrackOrderPage({

@@ -4,7 +4,7 @@ import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
   title: 'Terms of Service (Draft)',
-  description: 'Draft terms of service for Alcamist prepaid orders in India.',
+  description: 'Draft terms of service for ALUMIST prepaid orders in India.',
 };
 
 export default async function TermsPolicyPage() {

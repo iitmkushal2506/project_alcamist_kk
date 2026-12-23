@@ -4,7 +4,7 @@ import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
   title: 'Refund & Return Policy (Draft)',
-  description: 'Draft refund and return policy for Alcamist personal care orders.',
+  description: 'Draft refund and return policy for ALUMIST personal care orders.',
 };
 
 export default async function RefundsPolicyPage() {

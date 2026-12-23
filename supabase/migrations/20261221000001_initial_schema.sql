@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS public.user_roles (
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.store_settings (
   id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-  brand_name TEXT NOT NULL DEFAULT 'Alcamist',
+  brand_name TEXT NOT NULL DEFAULT 'ALUMIST',
   currency TEXT NOT NULL DEFAULT 'INR' CHECK (currency = 'INR'),
   free_shipping_threshold_paise BIGINT NOT NULL DEFAULT 69900 CHECK (free_shipping_threshold_paise >= 0),
   flat_shipping_fee_paise BIGINT NOT NULL DEFAULT 6000 CHECK (flat_shipping_fee_paise >= 0),

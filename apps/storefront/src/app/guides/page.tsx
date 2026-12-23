@@ -5,7 +5,7 @@ import { getPublishedArticles } from '@/lib/catalog';
 
 export const metadata: Metadata = {
   title: 'Journal & Care Guides',
-  description: 'Alum (phitkari) care guides and everyday routine notes from Alcamist.',
+  description: 'Alum (phitkari) care guides and everyday routine notes from ALUMIST.',
 };
 
 export const revalidate = 300;

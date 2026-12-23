@@ -13,7 +13,7 @@ export function PolicyPageShell({
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <p>
           <strong>DRAFT — LEGAL REVIEW REQUIRED:</strong> This policy is a starter template for
-          Alcamist and must be reviewed and customized by Indian legal counsel before going live.
+          ALUMIST and must be reviewed and customized by Indian legal counsel before going live.
         </p>
       </div>
       <h1 className="font-display text-4xl font-extrabold text-[#0B0B0F] sm:text-5xl">{title}</h1>

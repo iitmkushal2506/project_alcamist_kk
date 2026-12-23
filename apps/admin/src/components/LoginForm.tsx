@@ -55,7 +55,7 @@ export function LoginForm({
       <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-espresso text-cream">
         <Lock className="h-5 w-5" />
       </div>
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-espresso">Alcamist Admin</h1>
+      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-espresso">ALUMIST Admin</h1>
       <p className="mt-1.5 text-sm text-espresso/70">
         Sign in with the manually created Supabase Auth admin account.
       </p>

@@ -141,7 +141,7 @@ export function CheckoutClient({
         key: data.publicCheckoutKey,
         amount: data.amountPaise,
         currency: data.currency ?? 'INR',
-        name: 'Alcamist',
+        name: 'ALUMIST',
         description: `Order ${orderNumber}`,
         order_id: data.gatewayOrderId,
         prefill: {

@@ -458,3 +458,18 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`38/38`), `build:storefront` PASS (25 routes).
 - **What you need to do manually:** Re-open `https://project-alcamist-store-kk.vercel.app/` on iPhone Safari / Android Chrome after Vercel finishes deploying (hard-refresh if cached). Note that iOS "Reduce Motion" / Low Power Mode intentionally disables CSS animations (we honour `prefers-reduced-motion`). Physical device verification at `360–430px` could not be performed here because Chrome remote debugging / Playwright is not installed.
 - **What comes next:** Confirm mobile animations on your phone and add real ingredient photos + Supabase env vars when ready.
+
+### Step 17 — 2026-12-23 — Brand Rename: Alcamist → ALUMIST
+- **What was done:** Renamed all customer- and admin-facing brand labels from `Alcamist` / `ALCAMIST` to **`ALUMIST`** across `@alcamist/shared` (`BRAND_NAME`), `apps/storefront` (header/footer via `BRAND_NAME`, all 5 product packaging SVG labels in `ProductArtwork.tsx`, metadata, Product/Article JSON-LD, policy drafts, contact/track-order copy, Razorpay checkout modal name, Telegram alert header, placeholder catalog/SEO strings), `apps/admin` (login heading, overview subtitle, uploaded image default alt text), and `supabase/` (`store_settings.brand_name` default + `seed.sql`). Kept internal workspace scopes (`@alcamist/*`), CSS class prefixes, GitHub repo name (`project_alcamist_kk`), localStorage cart key, and fallback URLs unchanged to avoid breaking imports or deployments.
+- **Files created or changed:**
+  - `packages/shared/src/constants.ts`
+  - `apps/storefront/src/`: `components/{ProductArtwork,CheckoutClient,TrackOrderClient,HomeSections,PolicyPageShell}.tsx`, `lib/{placeholder-data,notifications/telegram}.ts`, `app/{track-order,contact,guides,guides/[slug],products/[slug],policies/privacy,policies/refunds,policies/shipping,policies/terms}/page.tsx`
+  - `apps/admin/src/`: `components/LoginForm.tsx`, `app/{page.tsx,actions.ts}`
+  - `supabase/migrations/20261221000001_initial_schema.sql`, `supabase/seed.sql`
+- **Commands run:**
+  - `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0** (`38/38` tests passed).
+  - Committed and pushed to `origin main`; restarted local servers (`:3000` and `:3001`).
+- **Decisions made and why:** Left internal `@alcamist/*` workspace names and fallback domains untouched so no monorepo, Vercel, or cart-persistence links break.
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`38/38`), `build` PASS (`storefront` 25 routes, `admin` 9 routes + `/robots.txt` + `Proxy`).
+- **What you need to do manually:** If your live Supabase database already ran migration 1, run `UPDATE public.store_settings SET brand_name = 'ALUMIST' WHERE id = 1;` in SQL Editor (and update product/article SEO titles if seeded). Update Vercel custom domain / project display names whenever you're ready.
+- **What comes next:** Confirm live `ALUMIST` redeploy on Vercel and continue with Supabase env vars + real ingredient photos.
