@@ -507,3 +507,12 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 test files), `build:storefront` PASS (25 routes).
 - **What you need to do manually:** Refresh `http://localhost:3000` and try both carousels independently.
 - **What comes next:** Add real Reel/Short URLs, ingredient cutout photos, and live Supabase/Razorpay credentials when ready.
+
+### Step 21 — 2026-12-23 — Reorder Reviews Directly Below Product Lineup
+- **What was done:** Moved the **Reviews** section (both independent carousels: Reels/YouTube Shorts + Written Reviews) directly below the **Product Lineup** section with a crisp `border-t border-black/10` divider, ahead of **Day 1–21 Journey**, **Founder Story**, and **Care Guides**. New visual band rhythm: Hero → Product Lineup (white) → Reviews (white, hairline separated) → Day 1–21 (`#0B0B0F`) → Founder Story (`#FF4D5A`) → Care Guides (white) → Footer (`#0B0B0F`, lime top border).
+- **Files created or changed:** `apps/storefront/src/components/HomeSections.tsx`.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm run build:storefront` → **all exit 0**. Committed and pushed to `origin main`; restarted local storefront (`http://localhost:3000`).
+- **Decisions made and why:** Placing social proof right beneath the product lineup puts Reels/Shorts and reviews directly in the buyer decision flow while alternating light/dark/coral bands cleanly below.
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `build:storefront` PASS (25 routes).
+- **What you need to do manually:** Refresh `http://localhost:3000` to inspect the updated section order.
+- **What comes next:** Paste real creator Reel/Short links, add real ingredient photos, and connect live Supabase/Razorpay keys.

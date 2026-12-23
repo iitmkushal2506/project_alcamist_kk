@@ -49,6 +49,28 @@ export function TrustEditorialSections({
 }) {
   return (
     <>
+      {/* Reviews (placed directly below Product Lineup for instant social proof) */}
+      <section className="border-t border-black/10 bg-white py-16 sm:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="inline-flex rounded-full bg-[#00C2B8] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
+                Reviews · Labelled Placeholders
+              </p>
+              <h2 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-5xl">
+                Real feedback lives here.
+              </h2>
+            </div>
+            <span className="text-xs font-semibold text-[#0B0B0F]/60">
+              Replace placeholders via Admin → Reviews &amp; social-videos.ts
+            </span>
+          </div>
+
+          <SocialVideoReviews videos={SOCIAL_REVIEW_VIDEOS} />
+          <WrittenReviewsCarousel reviews={reviews} />
+        </div>
+      </section>
+
       {/* Day 1–21 Journey */}
       <section id="journey" className="bg-[#0B0B0F] py-16 text-white sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -120,28 +142,6 @@ export function TrustEditorialSections({
               </p>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Reviews */}
-      <section className="bg-white py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="inline-flex rounded-full bg-[#00C2B8] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
-                Reviews · Labelled Placeholders
-              </p>
-              <h2 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-5xl">
-                Real feedback lives here.
-              </h2>
-            </div>
-            <span className="text-xs font-semibold text-[#0B0B0F]/60">
-              Replace placeholders via Admin → Reviews &amp; social-videos.ts
-            </span>
-          </div>
-
-          <SocialVideoReviews videos={SOCIAL_REVIEW_VIDEOS} />
-          <WrittenReviewsCarousel reviews={reviews} />
         </div>
       </section>
 
