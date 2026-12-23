@@ -171,20 +171,20 @@ export function TrustEditorialSections({
       </section>
 
       {/* Guides */}
-      <section className="bg-[#0B0B0F] py-16 text-white sm:py-24">
+      <section className="border-t border-black/10 bg-white py-16 text-[#0B0B0F] sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#B6F000]">
+              <p className="inline-flex rounded-full bg-[#B6F000] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
                 Care Guides
               </p>
-              <h2 className="mt-2 font-display text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">
+              <h2 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-5xl">
                 Short reads, zero fluff.
               </h2>
             </div>
             <Link
               href="/guides"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.1em] text-[#0B0B0F] hover:bg-[#B6F000]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#0B0B0F] px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#B6F000] hover:text-[#0B0B0F]"
             >
               All Guides <ArrowRight className="h-4 w-4" />
             </Link>

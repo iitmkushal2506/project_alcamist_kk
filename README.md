@@ -473,3 +473,12 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`38/38`), `build` PASS (`storefront` 25 routes, `admin` 9 routes + `/robots.txt` + `Proxy`).
 - **What you need to do manually:** If your live Supabase database already ran migration 1, run `UPDATE public.store_settings SET brand_name = 'ALUMIST' WHERE id = 1;` in SQL Editor (and update product/article SEO titles if seeded). Update Vercel custom domain / project display names whenever you're ready.
 - **What comes next:** Confirm live `ALUMIST` redeploy on Vercel and continue with Supabase env vars + real ingredient photos.
+
+### Step 18 — 2026-12-23 — Separate Care Guides (Blogs) Section from Footer
+- **What was done:** Fixed the visual merge where the dark `#0B0B0F` **Care Guides** section sat flush on top of the dark `#0B0B0F` footer. Switched the Care Guides section to crisp white (`bg-white text-[#0B0B0F]`) with a subtle hairline divider above it (`border-t border-black/10`, separating it cleanly from Reviews), updated the eyebrow pill (`bg-[#B6F000]`) and `All Guides` button (`bg-[#0B0B0F] text-white`) for strong contrast, and added a crisp lime top border (`border-t-4 border-[#B6F000]`) to `SiteFooter.tsx` so the footer boundary stands out sharply on every page.
+- **Files created or changed:** `apps/storefront/src/components/HomeSections.tsx`, `apps/storefront/src/components/SiteFooter.tsx`.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm run build:storefront` → **all exit 0**. Committed and pushed to `origin main`; restarted local storefront (`http://localhost:3000`).
+- **Decisions made and why:** Kept all approved brand colours unchanged while breaking up the two adjacent dark blocks.
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `build:storefront` PASS (25 routes).
+- **What you need to do manually:** Hard-refresh `http://localhost:3000` to confirm the separated bands.
+- **What comes next:** Continue adding real ingredient cutouts and Supabase env vars when ready.

@@ -3,7 +3,7 @@ import { BRAND_NAME, formatInr, type StoreSettingsRow } from '@alcamist/shared';
 
 export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
   return (
-    <footer className="bg-[#0B0B0F] pb-[env(safe-area-inset-bottom)] text-white">
+    <footer className="border-t-4 border-[#B6F000] bg-[#0B0B0F] pb-[env(safe-area-inset-bottom)] text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 sm:py-14 md:grid-cols-4">
         <div className="md:col-span-2">
           <p className="font-display text-4xl font-extrabold uppercase tracking-[-0.03em]">
