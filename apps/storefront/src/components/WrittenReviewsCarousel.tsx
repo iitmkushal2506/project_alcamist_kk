@@ -12,16 +12,11 @@ export function WrittenReviewsCarousel({ reviews }: { reviews: ReviewRow[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  if (reviews.length === 0) {
-    return (
-      <p className="mt-10 rounded-3xl border-2 border-dashed border-black/15 p-6 text-center text-sm font-medium text-[#0B0B0F]/65">
-        No approved written reviews yet.
-      </p>
-    );
-  }
+  const realReviews = reviews.filter((r) => !r.is_placeholder);
+  if (realReviews.length === 0) return null;
 
   const scrollToSlide = (nextIdx: number) => {
-    const wrapped = (nextIdx + reviews.length) % reviews.length;
+    const wrapped = (nextIdx + realReviews.length) % realReviews.length;
     setCurrentIndex(wrapped);
 
     const track = trackRef.current;
@@ -66,7 +61,7 @@ export function WrittenReviewsCarousel({ reviews }: { reviews: ReviewRow[] }) {
             Written Reviews
           </p>
           <p className="mt-0.5 text-[11px] font-medium text-[#0B0B0F]/60">
-            Review {currentIndex + 1} of {reviews.length} · Approved feedback
+            Review {currentIndex + 1} of {realReviews.length} · Approved feedback
           </p>
         </div>
 
@@ -96,11 +91,11 @@ export function WrittenReviewsCarousel({ reviews }: { reviews: ReviewRow[] }) {
         className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-4 pb-3 sm:mx-0 sm:px-0"
         style={{ scrollbarWidth: 'none' }}
       >
-        {reviews.map((review, idx) => (
+        {realReviews.map((review, idx) => (
           <article
             key={review.id}
             aria-roledescription="slide"
-            aria-label={`${idx + 1} of ${reviews.length}`}
+            aria-label={`${idx + 1} of ${realReviews.length}`}
             className="flex w-[84vw] max-w-[380px] shrink-0 snap-start flex-col rounded-[2rem] border-2 border-[#0B0B0F] bg-white p-6 sm:w-[340px] lg:w-[calc((100%-2.5rem)/3)] lg:max-w-none"
           >
             <div className="flex items-center justify-between">
@@ -112,9 +107,9 @@ export function WrittenReviewsCarousel({ reviews }: { reviews: ReviewRow[] }) {
                   />
                 ))}
               </div>
-              {review.is_placeholder && (
+              {review.is_verified_purchase && (
                 <span className="rounded-full bg-[#B6F000] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#0B0B0F]">
-                  Placeholder
+                  Verified
                 </span>
               )}
             </div>
@@ -131,7 +126,7 @@ export function WrittenReviewsCarousel({ reviews }: { reviews: ReviewRow[] }) {
 
       {/* Dot indicators */}
       <div className="mt-2 flex items-center justify-center gap-1.5">
-        {reviews.map((r, idx) => (
+        {realReviews.map((r, idx) => (
           <button
             key={r.id}
             type="button"

@@ -36,10 +36,11 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  if (videos.length === 0) return null;
+  const playableVideos = videos.filter((v) => parseSocialVideoUrl(v.url) !== null);
+  if (playableVideos.length === 0) return null;
 
   const scrollToSlide = (nextIdx: number) => {
-    const wrapped = (nextIdx + videos.length) % videos.length;
+    const wrapped = (nextIdx + playableVideos.length) % playableVideos.length;
     setCurrentIndex(wrapped);
     setActiveVideoId(null);
 
@@ -80,7 +81,7 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
             Reels &amp; YouTube Shorts
           </p>
           <p className="mt-0.5 text-[11px] font-medium text-[#0B0B0F]/60">
-            Video {currentIndex + 1} of {videos.length} · Tap play to load
+            Video {currentIndex + 1} of {playableVideos.length} · Tap play to load
           </p>
         </div>
 
@@ -110,7 +111,7 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
         className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-3 sm:mx-0 sm:px-0"
         style={{ scrollbarWidth: 'none' }}
       >
-        {videos.map((item, idx) => {
+        {playableVideos.map((item, idx) => {
           const parsed = parseSocialVideoUrl(item.url);
           const isPlaying = activeVideoId === item.id && parsed !== null;
           const isLightAccent = item.accentText === '#0B0B0F';
@@ -119,7 +120,7 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
             <article
               key={item.id}
               aria-roledescription="slide"
-              aria-label={`${idx + 1} of ${videos.length}`}
+              aria-label={`${idx + 1} of ${playableVideos.length}`}
               className="relative flex aspect-[9/16] w-[74vw] max-w-[270px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[2rem] shadow-md sm:w-[250px] lg:w-[calc((100%-2rem)/3)] lg:max-w-[300px]"
               style={{ backgroundColor: item.accentBg, color: item.accentText }}
             >
@@ -156,11 +157,6 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
                       platform={item.platform}
                       onLight={parsed?.thumbnailUrl ? false : isLightAccent}
                     />
-                    {item.isPlaceholder && (
-                      <span className="rounded-full bg-[#B6F000] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#0B0B0F]">
-                        Placeholder
-                      </span>
-                    )}
                   </div>
 
                   <div className="relative z-10 flex flex-1 items-center justify-center px-4">
@@ -219,7 +215,7 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
 
       {/* Dot indicators */}
       <div className="mt-2 flex items-center justify-center gap-1.5">
-        {videos.map((v, idx) => (
+        {playableVideos.map((v, idx) => (
           <button
             key={v.id}
             type="button"

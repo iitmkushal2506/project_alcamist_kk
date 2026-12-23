@@ -516,3 +516,46 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `build:storefront` PASS (25 routes).
 - **What you need to do manually:** Refresh `http://localhost:3000` to inspect the updated section order.
 - **What comes next:** Paste real creator Reel/Short links, add real ingredient photos, and connect live Supabase/Razorpay keys.
+
+### Step 22 — 2026-12-23 — Remove All Placeholders, Add 7 Full Guides, FAQs & Hide Empty Social Sections
+- **What was done:**
+  - Replaced all placeholder copy across hero, all 3 products, and all 8 variants with factual, non-medical descriptions (`Potassium alum (phitkari)`, `Solid mineral stick`, `Contains natural alum salt`, `Rinse-out oral care`, `Made in India`), explicitly noting potassium alum **is** a mineral salt containing aluminium (zero `"chemical-free"`, `"aluminium-free"`, `"24-hour"`, `"tan removal"`, `"brightening"`, or cure claims).
+  - Replaced `apps/storefront/src/lib/placeholder-data.ts` with `apps/storefront/src/lib/store-data.ts` and `apps/storefront/src/lib/articles-data.ts` (7 full editorial guides, **614–714 words each**), expanding both existing guides and adding 5 new ones (`potassium-alum-vs-antiperspirant`, `what-is-potassium-alum-phitkari`, `how-to-patch-test-mineral-care`, `alum-oral-care-safety-guide`, `building-a-minimal-daily-routine`). Upgraded `guides/[slug]/page.tsx` to render headings, bold/italic text, blockquotes, bullet lists, and numbered lists cleanly with zero extra dependencies.
+  - Updated **Day 1–21 Routine** with practical daily steps, an explicit **7–10 day patch-test note**, and an explicit **"stop using immediately if irritation occurs"** line.
+  - Replaced the placeholder Founder Story and `"SLOT 01–04"` Press box with an authentic **About ALUMIST** brand story and **What We Stand For** principles card (zero invented founder bio, quotes, or press logos).
+  - Cleared `SOCIAL_REVIEW_VIDEOS` to `[]` and seeded `reviews` empty; filtered `getApprovedReviews()` to `.eq('is_placeholder', false)` and hid the entire homepage **Reviews** section, **Reels & Shorts** carousel, and PDP **Customer Reviews** section whenever zero real approved items exist.
+  - Added an accessible zero-JS `<details>` FAQ accordion + Shipping & Returns summary on the homepage and a dedicated `/faq` route (added to footer and `sitemap.xml`).
+  - Rewrote **Privacy Policy** (DPDP Act 2023 notice), **Terms of Service**, **Refund & Return Policy**, **Shipping Policy**, and **Contact & Grievance Details** (Consumer Protection E-Commerce Rules 2020 48-hour acknowledgement / 1-month redressal SLAs) with a calm lawyer-review note and zero `[PLACEHOLDER]` brackets. Missing seller/legal contact fields default to `''` and are omitted from display until provided by the merchant.
+  - Updated `supabase/seed.sql` and added idempotent migration `supabase/migrations/20261223000001_remove_placeholders.sql` to clean existing Supabase databases without deleting real customer reviews. Disabled the legacy `FIRST10` sample promotion in seed/migration.
+  - Added minor wording cleanup in `apps/admin/src/app/products/page.tsx` and `apps/admin/src/app/reviews/page.tsx`.
+  - Updated `tests/db-schema-rls.test.ts` to run `20261223000001_remove_placeholders.sql`, verify zero prohibited/placeholder claims in seeded products, verify 7 published guides, and insert temporary approved/pending review rows inside the test suite to continue verifying RLS isolation.
+- **Article & Compliance Sources (used for factual accuracy — zero text copied):**
+  - PubChem (NIH), Potassium Alum / Aluminum Potassium Sulfate (`CID 24856` anhydrous; dodecahydrate `CAS 7784-24-9` / `CID 62667`) — https://pubchem.ncbi.nlm.nih.gov/compound/24856
+  - DrugBank, Potassium Alum — https://go.drugbank.com/salts/DBSALT002630
+  - American Academy of Dermatology (AAD), *How to test skin care products* (7–10 day forearm/elbow patch test) — https://www.aad.org/public/everyday-care/skin-care-secrets/routine/test-skin-care-products
+  - MedlinePlus (NIH), Emergency/poisoning guidance context — https://medlineplus.gov/poisoning.html
+  - NCBI / PMC references on potassium alum oral-care rinses & aluminium clearance considerations — https://pubmed.ncbi.nlm.nih.gov/
+  - Ministry of Electronics and Information Technology (MeitY), *Digital Personal Data Protection Act, 2023* — https://www.meity.gov.in/
+  - Department of Consumer Affairs, *Consumer Protection (E-Commerce) Rules, 2020* (Grievance Officer, 48-hour acknowledgement, 1-month redressal) — https://consumeraffairs.gov.in/
+- **Files created or changed:**
+  - `apps/storefront/src/lib/articles-data.ts` (new), `apps/storefront/src/lib/store-data.ts` (new), `apps/storefront/src/lib/placeholder-data.ts` (deleted)
+  - `apps/storefront/src/lib/catalog.ts`, `apps/storefront/src/lib/social-videos.ts`
+  - `apps/storefront/src/components/{BoldHero,HomeSections,ProductDetailClient,SiteFooter,PolicyPageShell,WrittenReviewsCarousel,SocialVideoReviews}.tsx`
+  - `apps/storefront/src/app/{page,sitemap,contact/page,faq/page,guides/page,guides/[slug]/page}.tsx`
+  - `apps/storefront/src/app/policies/{privacy,terms,refunds,shipping}/page.tsx`
+  - `apps/admin/src/app/{products,reviews}/page.tsx`
+  - `packages/shared/src/constants.ts`
+  - `supabase/seed.sql`, `supabase/migrations/20261223000001_remove_placeholders.sql` (new)
+  - `tests/db-schema-rls.test.ts`
+  - `README.md`
+- **Commands run:**
+  - `git grep` audits across `apps/`, `packages/`, `supabase/` (zero leftover `[PLACEHOLDER]`, `SLOT 0`, `needs verification`, `24-hour`, `tan removal`, `brightening`, or draft tags in runtime code or `seed.sql`; historical migration `20261221000001_initial_schema.sql` overridden by `20261223000001_remove_placeholders.sql`).
+  - `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**.
+- **Decisions made and why:** Kept the approved **bright & bold** design system and zero-`framer-motion` architecture untouched. Left `seller_legal_name`, `seller_address`, `support_phone`, `grievance_officer_name`, and `grievance_officer_contact` empty rather than inventing details or leaving brackets, and requested those 5 values from the merchant in one consolidated message.
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 test files, including PGlite schema + new migration + RLS checks), `build:storefront` PASS (31 routes/pages including `/faq` and 7 guides), `build:admin` PASS (9 routes + `/robots.txt` + `Proxy`). **Not verified locally against live Supabase** (no `.env.local` in workspace) or in a visual browser session (no Playwright/Chrome DevTools port available).
+- **What you need to do manually:**
+  1. Provide the 5 missing seller/legal values (legal entity name, registered business address, customer support phone + hours, Grievance Officer name, Grievance Officer contact) so they can be added to `store_settings`, `seed.sql`, and policy pages.
+  2. Run `supabase/migrations/20261223000001_remove_placeholders.sql` in your live Supabase SQL Editor (and update `store_settings` via Admin → Settings once values are ready).
+  3. Have a qualified Indian lawyer review the 4 policy pages and Contact/Grievance details before commercial launch.
+  4. Add real published Reel/Short URLs to `apps/storefront/src/lib/social-videos.ts` and approve real customer reviews in Admin → Reviews when available (both sections stay completely hidden until then).
+- **What comes next:** Insert your legal/seller details as soon as you reply, apply the Supabase migration to your live database, and drop in real ingredient photos/video reviews when ready.

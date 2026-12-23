@@ -1,40 +1,116 @@
 import type { Metadata } from 'next';
+import { formatInr } from '@alcamist/shared/money';
 import { getStoreSettings } from '@/lib/catalog';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service (Draft)',
-  description: 'Draft terms of service for ALUMIST prepaid orders in India.',
+  title: 'Terms of Service',
+  description: 'Terms governing orders, pricing, prepaid payments, product use, and liability for ALUMIST.',
 };
 
 export default async function TermsPolicyPage() {
   const settings = await getStoreSettings();
+  const hasSellerName = settings.seller_legal_name.trim().length > 0;
+  const hasSellerAddress = settings.seller_address.trim().length > 0;
+
   return (
-    <PolicyPageShell title="Terms of Service">
+    <PolicyPageShell title="Terms of Service" lastUpdated="December 2026">
       <section>
-        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">1. Seller Information</h2>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
+          1. Store &amp; Seller Information
+        </h2>
         <p className="mt-2">
-          <strong>Entity:</strong> {settings.seller_legal_name}
-          <br />
-          <strong>Registered Address:</strong> {settings.seller_address}
+          This storefront operates under the brand name <strong>ALUMIST</strong>.
+          {hasSellerName && (
+            <>
+              <br />
+              <strong>Legal Entity:</strong> {settings.seller_legal_name}
+            </>
+          )}
+          {hasSellerAddress && (
+            <>
+              <br />
+              <strong>Registered Address:</strong> {settings.seller_address}
+            </>
+          )}
           <br />
           <strong>Country of Origin:</strong> {settings.country_of_origin_default}
         </p>
       </section>
+
       <section>
-        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">2. Pricing &amp; Orders</h2>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
+          2. Pricing, Promotions &amp; Prepaid Orders
+        </h2>
         <p className="mt-2">
-          All prices are shown in Indian Rupees (INR). We accept prepaid orders only via Razorpay
-          and do not offer Cash on Delivery (COD). Final payable totals are verified server-side at
-          checkout.
+          All product prices and shipping fees are listed in Indian Rupees (INR). Shipping is free
+          on prepaid orders above {formatInr(settings.free_shipping_threshold_paise)}, and{' '}
+          {formatInr(settings.flat_shipping_fee_paise)} flat below that threshold.
+        </p>
+        <p className="mt-2">
+          We accept <strong>prepaid orders only</strong> through Razorpay (UPI, debit/credit cards,
+          and netbanking). Cash on Delivery (COD) is not offered. All product prices, stock levels,
+          applicable discounts, and shipping fees are verified on the server before payment is
+          created; client-side totals are informational only.
         </p>
       </section>
+
       <section>
-        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">3. Product Information</h2>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
+          3. Order Confirmation &amp; Inventory
+        </h2>
         <p className="mt-2">
-          [PLACEHOLDER — LEGAL REVIEW REQUIRED] Product descriptions and draft claims marked
-          &ldquo;Needs verification&rdquo; are pending final review. Confirm governing law,
-          jurisdiction, and limitation of liability clauses with counsel before launch.
+          An order is confirmed only once payment capture is verified by our server. In the rare
+          event that an item sells out between checkout initiation and payment capture, we will flag
+          the order for review and initiate a refund to your original payment method.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
+          4. Personal Care Usage &amp; Disclaimers
+        </h2>
+        <p className="mt-2">
+          ALUMIST products contain potassium alum (<em>phitkari</em>), a mineral salt that naturally
+          contains aluminium. They are everyday cosmetic/personal care items—not medicines, and not
+          intended to diagnose, treat, cure, or prevent any disease or medical condition.
+        </p>
+        <ul className="mt-2 list-disc space-y-1.5 pl-6">
+          <li>
+            For topical sticks and body bars, patch test on a small area of intact skin for 7 to 10
+            days before regular use. Do not apply to broken, irritated, or freshly shaved skin.
+          </li>
+          <li>
+            For Alum Mouth Paste, use a pea-sized amount, brush gently, spit thoroughly, and rinse
+            with clean water. Do not swallow. Keep out of unsupervised reach of children.
+          </li>
+          <li>
+            Stop using any product immediately if redness, itching, burning, or irritation occurs.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
+          5. Intellectual Property &amp; Acceptable Use
+        </h2>
+        <p className="mt-2">
+          All brand assets, text, guides, artwork, and code on this website belong to ALUMIST and
+          may not be copied, scraped, or republished commercially without written permission. You
+          agree not to attempt unauthorized access, manipulate order data, or abuse checkout or
+          tracking endpoints.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
+          6. Limitation of Liability &amp; Governing Law
+        </h2>
+        <p className="mt-2">
+          To the fullest extent permitted by Indian law, ALUMIST&apos;s liability in connection with
+          any order is limited to the amount paid for that order. These Terms are governed by the
+          laws of India. Consumer disputes remain subject to applicable Indian consumer protection
+          frameworks and courts of competent jurisdiction.
         </p>
       </section>
     </PolicyPageShell>

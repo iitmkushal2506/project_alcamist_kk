@@ -102,11 +102,16 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
       path.resolve(process.cwd(), 'supabase/migrations/20261221000002_rls_and_storage.sql'),
       'utf8',
     );
+    const migration2Sql = readFileSync(
+      path.resolve(process.cwd(), 'supabase/migrations/20261223000001_remove_placeholders.sql'),
+      'utf8',
+    );
     const seedSql = readFileSync(path.resolve(process.cwd(), 'supabase/seed.sql'), 'utf8');
 
     await db.exec(schemaSql);
     await db.exec(rlsSql);
     await db.exec(seedSql);
+    await db.exec(migration2Sql);
 
     // Grant admin role manually just as documented in README
     await db.exec(
@@ -200,13 +205,17 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
     expect(Number(res.rows[0]?.flat_shipping_fee_paise)).toBe(6000);
   });
 
-  it('marks all seeded product claims as needs_verification', async () => {
-    const res = await db.query<{ benefit_pills: Array<{ label: string; status: string }> }>(
-      'SELECT benefit_pills FROM public.products WHERE is_active = true;',
-    );
+  it('seeds verified factual product tags with no placeholder or prohibited claims', async () => {
+    const res = await db.query<{
+      description: string;
+      benefit_pills: Array<{ label: string; status: string }>;
+    }>('SELECT description, benefit_pills FROM public.products WHERE is_active = true;');
+    expect(res.rows.length).toBe(3);
     for (const row of res.rows) {
+      expect(row.description).not.toMatch(/PLACEHOLDER|chemical-free|aluminium-free/i);
       for (const pill of row.benefit_pills) {
-        expect(pill.status).toBe('needs_verification');
+        expect(pill.status).toBe('verified');
+        expect(pill.label).not.toMatch(/chemical-free|aluminium-free|24-hour|tan removal|brightening/i);
       }
     }
   });
@@ -215,12 +224,18 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
     const products = await queryAsRole(db, 'anon', null, 'SELECT slug FROM public.products;');
     expect(products.rows.length).toBe(3); // excludes hidden-draft-item
 
+    // Seed starts with 0 fabricated reviews; insert 1 approved + 1 pending temporarily to verify RLS
+    await db.exec(`
+      INSERT INTO public.reviews (id, product_id, author_name, rating, body, is_placeholder, status) VALUES
+        ('44444444-4444-4444-8444-444444444491', '11111111-1111-4111-8111-111111111101', 'Test Approved', 5, 'Approved body', false, 'approved'),
+        ('44444444-4444-4444-8444-444444444492', '11111111-1111-4111-8111-111111111101', 'Test Pending', 4, 'Pending body', false, 'pending');
+    `);
     const reviews = await queryAsRole(db, 'anon', null, 'SELECT status FROM public.reviews;');
-    expect(reviews.rows.length).toBe(2); // excludes pending review
+    expect(reviews.rows.length).toBe(1); // excludes pending review
     expect(reviews.rows.every((r) => r.status === 'approved')).toBe(true);
 
     const articles = await queryAsRole(db, 'anon', null, 'SELECT slug FROM public.articles;');
-    expect(articles.rows.length).toBe(2); // excludes hidden-draft-guide
+    expect(articles.rows.length).toBe(7); // 7 published guides; excludes hidden-draft-guide
 
     await expect(
       queryAsRole(db, 'anon', null, 'SELECT * FROM public.orders;'),

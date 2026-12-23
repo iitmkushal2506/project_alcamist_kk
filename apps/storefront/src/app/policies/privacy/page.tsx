@@ -3,45 +3,136 @@ import { getStoreSettings } from '@/lib/catalog';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy (Draft)',
-  description: 'Draft privacy policy covering guest phone checkout and Indian data protection obligations.',
+  title: 'Privacy Policy',
+  description:
+    'How ALUMIST collects, uses, and protects personal data for guest prepaid orders in India, including rights under the DPDP Act, 2023.',
 };
 
 export default async function PrivacyPolicyPage() {
   const settings = await getStoreSettings();
+  const hasGrievanceName = settings.grievance_officer_name.trim().length > 0;
+  const hasGrievanceContact = settings.grievance_officer_contact.trim().length > 0;
+  const hasSellerName = settings.seller_legal_name.trim().length > 0;
+
   return (
-    <PolicyPageShell title="Privacy Policy">
+    <PolicyPageShell title="Privacy Policy" lastUpdated="December 2026">
       <section>
-        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">1. Data We Collect</h2>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">1. Overview</h2>
         <p className="mt-2">
-          ALUMIST currently supports guest checkout only. When you place an order, we collect your
-          full name, 10-digit Indian mobile number, and shipping address (including PIN code). We do
-          not collect email addresses or create mandatory customer accounts at this stage.
+          This Privacy Policy explains how ALUMIST{hasSellerName ? ` (${settings.seller_legal_name})` : ''}{' '}
+          collects, uses, stores, and protects personal information when you browse this website or
+          place a prepaid order in India. By using this site, you agree to the practices described
+          below.
         </p>
       </section>
-      <section>
-        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">2. Payments</h2>
-        <p className="mt-2">
-          Payments are processed via Razorpay (prepaid only). Card, UPI, or bank credentials are
-          handled directly by Razorpay and are not stored on our servers.
-        </p>
-      </section>
+
       <section>
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
-          3. Data Protection Rights (India — DPDP Act Draft Notice)
+          2. Information We Collect
         </h2>
         <p className="mt-2">
-          [PLACEHOLDER — LEGAL REVIEW REQUIRED] Under applicable Indian data protection law, you may
-          request access, correction, or deletion of personal data retained for order fulfillment by
-          contacting our Grievance Officer below. Certain transaction records may be retained as
-          required by applicable law.
+          ALUMIST currently uses <strong>guest checkout only</strong>. When you place an order, we
+          collect only what is required to fulfil and track it:
+        </p>
+        <ul className="mt-2 list-disc space-y-1.5 pl-6">
+          <li>Full name</li>
+          <li>10-digit Indian mobile number (for delivery coordination and order tracking)</li>
+          <li>Shipping address, city, state, optional landmark, and 6-digit Indian PIN code</li>
+          <li>Order items, payment reference IDs, and courier tracking checkpoints</li>
+        </ul>
+        <p className="mt-2">
+          We do <strong>not</strong> collect email addresses or require customer accounts during
+          checkout. Basic browser storage is used on your device solely to preserve your shopping
+          bag between visits.
         </p>
       </section>
+
       <section>
-        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">4. Grievance Contact</h2>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
+          3. How We Use Your Data
+        </h2>
+        <ul className="mt-2 list-disc space-y-1.5 pl-6">
+          <li>To verify product pricing, stock availability, and shipping charges server-side.</li>
+          <li>To process prepaid transactions and handle payment confirmations or refunds.</li>
+          <li>To dispatch parcels, generate shipping labels, and display status checkpoints at <code>/track-order</code>.</li>
+          <li>To respond to support enquiries, damaged-item claims, and statutory grievances.</li>
+          <li>To prevent abuse, spam, or fraudulent requests via server-side rate limiting.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
+          4. Third-Party Service Providers
+        </h2>
         <p className="mt-2">
-          {settings.grievance_officer_name} · {settings.grievance_officer_contact}
+          We share only the minimum data required with trusted infrastructure partners:
         </p>
+        <ul className="mt-2 list-disc space-y-1.5 pl-6">
+          <li>
+            <strong>Payments (Razorpay):</strong> UPI, card, and netbanking details are processed
+            directly by Razorpay. ALUMIST never receives or stores your card numbers, CVV, or UPI
+            PINs.
+          </li>
+          <li>
+            <strong>Shipping &amp; Logistics:</strong> Your name, delivery address, PIN code, and
+            mobile number are shared with logistics partners solely to deliver your parcel.
+          </li>
+          <li>
+            <strong>Database &amp; Hosting:</strong> Order records and store data are stored using
+            access-controlled cloud hosting and database infrastructure with role-based permissions.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
+          5. Retention &amp; Security
+        </h2>
+        <p className="mt-2">
+          Order tracking lookups require both your order number and matching mobile number and hide
+          full street addresses and personal details from public display. Personal data is retained
+          only for as long as needed to fulfil orders, handle returns or disputes, and comply with
+          applicable Indian record-keeping laws.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
+          6. Your Rights Under Indian Data Protection Law (DPDP Act, 2023)
+        </h2>
+        <p className="mt-2">
+          Subject to applicable law under India&apos;s Digital Personal Data Protection Act, 2023,
+          you may request access to personal data associated with your order, ask for correction of
+          inaccurate details, withdraw consent where applicable, or request erasure once statutory
+          retention obligations have ended. You also have the right to grievance redressal through
+          our designated Grievance Officer before escalating to the Data Protection Board of India.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
+          7. Grievance Redressal Contact
+        </h2>
+        {hasGrievanceName || hasGrievanceContact ? (
+          <p className="mt-2">
+            {hasGrievanceName && (
+              <>
+                <strong>Grievance Officer:</strong> {settings.grievance_officer_name}
+                <br />
+              </>
+            )}
+            {hasGrievanceContact && (
+              <>
+                <strong>Contact:</strong> {settings.grievance_officer_contact}
+              </>
+            )}
+          </p>
+        ) : (
+          <p className="mt-2">
+            Please see our Contact &amp; Grievance page for current officer details and response
+            timelines.
+          </p>
+        )}
       </section>
     </PolicyPageShell>
   );

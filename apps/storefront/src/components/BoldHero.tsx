@@ -150,8 +150,8 @@ export function BoldHero({
             className="mt-2.5 max-w-lg text-sm font-medium leading-snug sm:mt-4 sm:text-lg sm:leading-relaxed"
             style={{ color: theme.mutedText }}
           >
-            Crystal Roll-On Sticks in four bold botanical variants. Scroll to morph raw phitkari
-            into your stick.
+            Solid potassium alum (phitkari) roll-on sticks in Natural, Aloe Vera, Turmeric, and
+            Charcoal. Scroll to morph raw stone into your stick.
           </p>
 
           <div

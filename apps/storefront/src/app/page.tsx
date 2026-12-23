@@ -40,8 +40,8 @@ export default async function HomePage() {
               </h2>
             </div>
             <p className="max-w-xs text-xs font-medium leading-relaxed text-[#0B0B0F]/65">
-              Clean white alum essentials on bold variant backdrops. Claims marked &ldquo;Needs
-              verification&rdquo; are draft placeholders.
+              Solid potassium alum (phitkari) essentials across everyday deodorants, body bars,
+              and rinse-out oral care.
             </p>
           </div>
 
@@ -53,7 +53,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <TrustEditorialSections reviews={reviews} articles={articles} />
+      <TrustEditorialSections
+        reviews={reviews}
+        articles={articles}
+        freeShippingThresholdPaise={settings.free_shipping_threshold_paise}
+        flatShippingFeePaise={settings.flat_shipping_fee_paise}
+      />
     </>
   );
 }

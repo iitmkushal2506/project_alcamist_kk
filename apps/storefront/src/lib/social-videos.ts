@@ -3,13 +3,11 @@ export type SocialVideoPlatform = 'instagram_reel' | 'youtube_short';
 export interface SocialVideoItem {
   id: string;
   platform: SocialVideoPlatform;
-  /** Paste a real Instagram Reel or YouTube Shorts URL; leave empty for placeholder slots. */
   url: string;
   caption: string;
   creatorHandle: string;
   accentBg: string;
   accentText: '#FFFFFF' | '#0B0B0F';
-  isPlaceholder: boolean;
 }
 
 export interface ParsedSocialVideo {
@@ -77,49 +75,8 @@ export function parseSocialVideoUrl(rawUrl: string): ParsedSocialVideo | null {
 }
 
 /**
- * Placeholder Reels & YouTube Shorts slots for the Reviews section.
- * Replace each `url` with a real published link (and flip `isPlaceholder: false`)
- * once your creator videos are live — no fabricated reviews or creators!
+ * Add verified, published Instagram Reel or YouTube Shorts entries here.
+ * Leave empty until real customer or creator videos exist — no empty slots
+ * or fabricated entries are shown on the storefront.
  */
-export const SOCIAL_REVIEW_VIDEOS: SocialVideoItem[] = [
-  {
-    id: 'reel-slot-1',
-    platform: 'instagram_reel',
-    url: '',
-    caption: '[PLACEHOLDER] First-impression Reel slot — Aloe Vera Roll-On.',
-    creatorHandle: '@placeholder_creator_1',
-    accentBg: '#00875A',
-    accentText: '#FFFFFF',
-    isPlaceholder: true,
-  },
-  {
-    id: 'short-slot-1',
-    platform: 'youtube_short',
-    url: '',
-    caption: '[PLACEHOLDER] YouTube Short slot — Turmeric Stick routine.',
-    creatorHandle: '@placeholder_creator_2',
-    accentBg: '#FF8A00',
-    accentText: '#0B0B0F',
-    isPlaceholder: true,
-  },
-  {
-    id: 'reel-slot-2',
-    platform: 'instagram_reel',
-    url: '',
-    caption: '[PLACEHOLDER] Instagram Reel slot — Natural & Charcoal unboxing.',
-    creatorHandle: '@placeholder_creator_3',
-    accentBg: '#1F5BFF',
-    accentText: '#FFFFFF',
-    isPlaceholder: true,
-  },
-  {
-    id: 'short-slot-2',
-    platform: 'youtube_short',
-    url: '',
-    caption: '[PLACEHOLDER] YouTube Short slot — Body Deo Bar Pack of 3.',
-    creatorHandle: '@placeholder_creator_4',
-    accentBg: '#6B2BD9',
-    accentText: '#FFFFFF',
-    isPlaceholder: true,
-  },
-];
+export const SOCIAL_REVIEW_VIDEOS: SocialVideoItem[] = [];

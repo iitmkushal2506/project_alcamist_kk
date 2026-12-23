@@ -70,6 +70,8 @@ export function ProductDetailClient({
     router.push('/checkout');
   };
 
+  const realReviews = reviews.filter((r) => !r.is_placeholder);
+
   return (
     <div>
       {/* Full-bleed vivid hero section matching variant colour */}
@@ -232,7 +234,7 @@ export function ProductDetailClient({
           <div className="space-y-8 lg:col-span-7">
             <section>
               <h2 className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
-                Product Highlights (Placeholder Claims)
+                Product Highlights
               </h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {product.benefit_pills.map((pill) => (
@@ -317,47 +319,35 @@ export function ProductDetailClient({
                 {selectedVariant.net_weight_g ? `${selectedVariant.net_weight_g}g` : 'See pack'} ·{' '}
                 <strong>Country of Origin:</strong> {product.country_of_origin}
               </p>
-              <p className="mt-1.5">
-                <strong>Marketed &amp; Sold by:</strong> {settings.seller_legal_name}
-              </p>
+              {settings.seller_legal_name && (
+                <p className="mt-1.5">
+                  <strong>Marketed &amp; Sold by:</strong> {settings.seller_legal_name}
+                </p>
+              )}
             </div>
           </aside>
         </div>
 
-        {/* Approved Reviews */}
-        <section className="mt-16 border-t border-black/10 pt-12">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+        {/* Approved Reviews — hidden completely until real approved reviews exist */}
+        {realReviews.length > 0 && (
+          <section className="mt-16 border-t border-black/10 pt-12">
             <h2 className="font-display text-3xl font-extrabold text-[#0B0B0F]">
-              Approved Reviews
+              Customer Reviews
             </h2>
-            <span className="text-xs font-semibold text-[#0B0B0F]/60">
-              Entries marked Placeholder are layout previews only.
-            </span>
-          </div>
 
-          {reviews.length === 0 ? (
-            <p className="mt-5 text-sm text-[#0B0B0F]/70">No approved reviews yet.</p>
-          ) : (
             <div className="mt-6 grid gap-5 md:grid-cols-3">
-              {reviews.map((review) => (
+              {realReviews.map((review) => (
                 <article
                   key={review.id}
                   className="flex flex-col rounded-3xl border-2 border-[#0B0B0F] p-5"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex gap-0.5 text-[#0B0B0F]">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`h-4 w-4 ${i < review.rating ? 'fill-current' : 'opacity-25'}`}
-                        />
-                      ))}
-                    </div>
-                    {review.is_placeholder && (
-                      <span className="rounded-full bg-[#B6F000] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#0B0B0F]">
-                        Placeholder
-                      </span>
-                    )}
+                  <div className="flex gap-0.5 text-[#0B0B0F]">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`h-4 w-4 ${i < review.rating ? 'fill-current' : 'opacity-25'}`}
+                      />
+                    ))}
                   </div>
                   <p className="mt-3 flex-1 text-sm font-medium leading-relaxed text-[#0B0B0F]/85">
                     {review.body}
@@ -369,8 +359,8 @@ export function ProductDetailClient({
                 </article>
               ))}
             </div>
-          )}
-        </section>
+          </section>
+        )}
       </div>
     </div>
   );

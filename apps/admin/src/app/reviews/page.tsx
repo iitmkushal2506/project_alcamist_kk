@@ -34,7 +34,7 @@ export default async function AdminReviewsPage() {
                   </span>
                   {review.is_placeholder && (
                     <span className="rounded-full bg-terracotta/12 px-2 py-0.5 font-semibold text-terracotta">
-                      Placeholder
+                      Hidden (legacy sample)
                     </span>
                   )}
                 </div>

@@ -25,8 +25,8 @@ export default async function AdminProductsPage() {
     <AdminShell adminEmail={admin.email}>
       <h1 className="text-2xl font-semibold text-espresso">Products, Variants &amp; Inventory</h1>
       <p className="mt-1 text-sm text-espresso/70">
-        Update stock quantities, INR prices, active status, product photography, and inspect claims
-        marked <code>needs_verification</code>.
+        Update stock quantities, INR prices, active status, product photography, and inspect
+        product highlight tags and verification status.
       </p>
 
       <div className="mt-6 space-y-6">

@@ -3,40 +3,71 @@ import { getStoreSettings } from '@/lib/catalog';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
-  title: 'Contact & Grievance Details (Draft)',
-  description: 'Customer support and Grievance Officer placeholder details for ALUMIST.',
+  title: 'Contact & Grievance Details',
+  description: 'Customer support and Grievance Officer information for ALUMIST orders in India.',
 };
 
 export default async function ContactPage() {
   const settings = await getStoreSettings();
+  const hasSupportPhone = settings.support_phone.trim().length > 0;
+  const hasGrievanceName = settings.grievance_officer_name.trim().length > 0;
+  const hasGrievanceContact = settings.grievance_officer_contact.trim().length > 0;
+  const hasSellerName = settings.seller_legal_name.trim().length > 0;
+  const hasSellerAddress = settings.seller_address.trim().length > 0;
+
   return (
-    <PolicyPageShell title="Contact & Grievance Details">
+    <PolicyPageShell title="Contact & Grievance Details" lastUpdated="December 2026">
       <section className="rounded-2xl border-2 border-[#0B0B0F] bg-white p-6">
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">Customer Support</h2>
-        <p className="mt-2">
-          <strong>Phone / Support:</strong> {settings.support_phone}
-          <br />
-          <strong>Hours:</strong> [PLACEHOLDER: e.g. Mon–Sat, 10:00 AM – 6:00 PM IST]
+        <p className="mt-2 text-sm leading-relaxed text-[#0B0B0F]/85">
+          For order updates, dispatch queries, or damaged/wrong-item claims, keep your order number
+          (for example, <code>ALC-XXXXXXXX-XXXXXX</code>) and the mobile number used at checkout
+          ready. You can also check live tracking anytime at <code>/track-order</code>.
         </p>
+        {hasSupportPhone && (
+          <p className="mt-3 text-sm text-[#0B0B0F]/85">
+            <strong>Support Phone:</strong> {settings.support_phone}
+          </p>
+        )}
       </section>
 
       <section className="rounded-2xl border-2 border-[#0B0B0F] bg-white p-6">
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
-          Grievance Officer (India E-Commerce Rules)
+          Grievance Officer (Consumer Protection E-Commerce Rules, 2020)
         </h2>
-        <p className="mt-2">
-          <strong>Name:</strong> {settings.grievance_officer_name}
-          <br />
-          <strong>Contact:</strong> {settings.grievance_officer_contact}
-          <br />
-          <strong>Seller Entity:</strong> {settings.seller_legal_name}
-          <br />
-          <strong>Address:</strong> {settings.seller_address}
+        <p className="mt-2 text-sm leading-relaxed text-[#0B0B0F]/85">
+          In line with India&apos;s Consumer Protection (E-Commerce) Rules, 2020, consumer
+          grievances are acknowledged within <strong>48 hours</strong> of receipt and addressed
+          within <strong>one month</strong> from the date of receipt.
         </p>
-        <p className="mt-3 text-xs text-[#0B0B0F]/65">
-          [PLACEHOLDER — LEGAL REVIEW REQUIRED] Add statutory acknowledgement &amp; resolution SLAs
-          once confirmed with legal counsel.
-        </p>
+        {(hasGrievanceName || hasGrievanceContact || hasSellerName || hasSellerAddress) && (
+          <dl className="mt-4 space-y-1.5 text-sm text-[#0B0B0F]/85">
+            {hasGrievanceName && (
+              <div>
+                <dt className="inline font-bold">Grievance Officer: </dt>
+                <dd className="inline">{settings.grievance_officer_name}</dd>
+              </div>
+            )}
+            {hasGrievanceContact && (
+              <div>
+                <dt className="inline font-bold">Grievance Contact: </dt>
+                <dd className="inline">{settings.grievance_officer_contact}</dd>
+              </div>
+            )}
+            {hasSellerName && (
+              <div>
+                <dt className="inline font-bold">Legal Entity: </dt>
+                <dd className="inline">{settings.seller_legal_name}</dd>
+              </div>
+            )}
+            {hasSellerAddress && (
+              <div>
+                <dt className="inline font-bold">Registered Address: </dt>
+                <dd className="inline">{settings.seller_address}</dd>
+              </div>
+            )}
+          </dl>
+        )}
       </section>
     </PolicyPageShell>
   );

@@ -10,12 +10,12 @@ import type {
   StoreSettingsRow,
 } from '@alcamist/shared';
 import {
-  PLACEHOLDER_ARTICLES,
-  PLACEHOLDER_PRODUCTS,
-  PLACEHOLDER_PROMOTIONS,
-  PLACEHOLDER_REVIEWS,
-  PLACEHOLDER_STORE_SETTINGS,
-} from './placeholder-data';
+  DEFAULT_ARTICLES,
+  DEFAULT_PRODUCTS,
+  DEFAULT_PROMOTIONS,
+  DEFAULT_REVIEWS,
+  DEFAULT_STORE_SETTINGS,
+} from './store-data';
 import { createPublicSupabaseClient, hasPublicSupabaseEnv } from './supabase/server';
 
 export function getPublicProductImageUrl(storagePath: string | null | undefined): string | null {
@@ -31,7 +31,7 @@ export function getPublicProductImageUrl(storagePath: string | null | undefined)
  * (e.g. RootLayout + HomePage both calling `getStoreSettings()`).
  */
 export const getStoreSettings = cache(async (): Promise<StoreSettingsRow> => {
-  if (!hasPublicSupabaseEnv()) return PLACEHOLDER_STORE_SETTINGS;
+  if (!hasPublicSupabaseEnv()) return DEFAULT_STORE_SETTINGS;
   try {
     const supabase = createPublicSupabaseClient();
     const { data, error } = await supabase
@@ -41,16 +41,16 @@ export const getStoreSettings = cache(async (): Promise<StoreSettingsRow> => {
       )
       .eq('id', 1)
       .maybeSingle();
-    if (error || !data) return PLACEHOLDER_STORE_SETTINGS;
+    if (error || !data) return DEFAULT_STORE_SETTINGS;
     return data as StoreSettingsRow;
   } catch {
-    return PLACEHOLDER_STORE_SETTINGS;
+    return DEFAULT_STORE_SETTINGS;
   }
 });
 
 export const getAnnouncementPromotions = cache(async (): Promise<PromotionRow[]> => {
   if (!hasPublicSupabaseEnv()) {
-    return PLACEHOLDER_PROMOTIONS.filter((p) => p.is_active && p.show_in_announcement_bar);
+    return DEFAULT_PROMOTIONS.filter((p) => p.is_active && p.show_in_announcement_bar);
   }
   try {
     const supabase = createPublicSupabaseClient();
@@ -69,7 +69,7 @@ export const getAnnouncementPromotions = cache(async (): Promise<PromotionRow[]>
 });
 
 export const getActiveProducts = cache(async (): Promise<ProductWithVariants[]> => {
-  if (!hasPublicSupabaseEnv()) return PLACEHOLDER_PRODUCTS;
+  if (!hasPublicSupabaseEnv()) return DEFAULT_PRODUCTS;
   try {
     const supabase = createPublicSupabaseClient();
     const [{ data: products, error: pErr }, { data: variants, error: vErr }, { data: images }] =
@@ -94,7 +94,7 @@ export const getActiveProducts = cache(async (): Promise<ProductWithVariants[]> 
           .order('sort_order', { ascending: true }),
       ]);
 
-    if (pErr || vErr || !products) return PLACEHOLDER_PRODUCTS;
+    if (pErr || vErr || !products) return DEFAULT_PRODUCTS;
 
     const variantRows = (variants ?? []) as ProductVariantRow[];
     const imageRows = (images ?? []) as ProductImageRow[];
@@ -105,7 +105,7 @@ export const getActiveProducts = cache(async (): Promise<ProductWithVariants[]> 
       images: imageRows.filter((img) => img.product_id === product.id),
     }));
   } catch {
-    return PLACEHOLDER_PRODUCTS;
+    return DEFAULT_PRODUCTS;
   }
 });
 
@@ -114,11 +114,15 @@ export const getProductBySlug = cache(async (slug: string): Promise<ProductWithV
   return products.find((p) => p.slug === slug) ?? null;
 });
 
+/**
+ * Only returns real approved reviews (`is_placeholder = false`).
+ * When no real approved reviews exist, returns `[]` so the UI hides the section cleanly.
+ */
 export const getApprovedReviews = cache(async (productId?: string): Promise<ReviewRow[]> => {
   if (!hasPublicSupabaseEnv()) {
     return productId
-      ? PLACEHOLDER_REVIEWS.filter((r) => r.product_id === productId)
-      : PLACEHOLDER_REVIEWS;
+      ? DEFAULT_REVIEWS.filter((r) => r.product_id === productId)
+      : DEFAULT_REVIEWS;
   }
   try {
     const supabase = createPublicSupabaseClient();
@@ -128,6 +132,7 @@ export const getApprovedReviews = cache(async (productId?: string): Promise<Revi
         'id, product_id, author_name, author_city, rating, title, body, is_verified_purchase, is_placeholder, status, media_path, created_at, updated_at',
       )
       .eq('status', 'approved')
+      .eq('is_placeholder', false)
       .order('created_at', { ascending: false })
       .limit(12);
     if (productId) {
@@ -142,7 +147,7 @@ export const getApprovedReviews = cache(async (productId?: string): Promise<Revi
 });
 
 export const getPublishedArticles = cache(async (): Promise<ArticleRow[]> => {
-  if (!hasPublicSupabaseEnv()) return PLACEHOLDER_ARTICLES;
+  if (!hasPublicSupabaseEnv()) return DEFAULT_ARTICLES;
   try {
     const supabase = createPublicSupabaseClient();
     const { data, error } = await supabase
@@ -151,12 +156,13 @@ export const getPublishedArticles = cache(async (): Promise<ArticleRow[]> => {
         'id, slug, title, excerpt, content_markdown, category, cover_image_path, reading_time_min, is_placeholder, has_unverified_claims, is_published, published_at, seo_title, seo_description, created_at, updated_at',
       )
       .eq('is_published', true)
+      .eq('is_placeholder', false)
       .order('published_at', { ascending: false })
-      .limit(12);
-    if (error || !data) return PLACEHOLDER_ARTICLES;
+      .limit(20);
+    if (error || !data || data.length === 0) return DEFAULT_ARTICLES;
     return data as ArticleRow[];
   } catch {
-    return PLACEHOLDER_ARTICLES;
+    return DEFAULT_ARTICLES;
   }
 });
 

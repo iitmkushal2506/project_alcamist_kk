@@ -2,6 +2,9 @@ import Link from 'next/link';
 import { BRAND_NAME, formatInr, type StoreSettingsRow } from '@alcamist/shared';
 
 export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
+  const hasSellerName = settings.seller_legal_name.trim().length > 0;
+  const hasSellerAddress = settings.seller_address.trim().length > 0;
+
   return (
     <footer className="border-t-4 border-[#B6F000] bg-[#0B0B0F] pb-[env(safe-area-inset-bottom)] text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 sm:py-14 md:grid-cols-4">
@@ -10,15 +13,23 @@ export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
             {BRAND_NAME}
           </p>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/75">
-            Bold mineral alum personal care built for everyday India. Free prepaid shipping above{' '}
+            Potassium alum (phitkari) personal care for everyday India. Free prepaid shipping above{' '}
             {formatInr(settings.free_shipping_threshold_paise)}, otherwise{' '}
             {formatInr(settings.flat_shipping_fee_paise)}.
           </p>
           <p className="mt-5 text-xs leading-relaxed text-white/60">
-            <strong className="text-white/85">Seller:</strong> {settings.seller_legal_name}
-            <br />
-            <strong className="text-white/85">Address:</strong> {settings.seller_address}
-            <br />
+            {hasSellerName && (
+              <>
+                <strong className="text-white/85">Seller:</strong> {settings.seller_legal_name}
+                <br />
+              </>
+            )}
+            {hasSellerAddress && (
+              <>
+                <strong className="text-white/85">Address:</strong> {settings.seller_address}
+                <br />
+              </>
+            )}
             <strong className="text-white/85">Country of Origin:</strong>{' '}
             {settings.country_of_origin_default}
           </p>
@@ -40,6 +51,11 @@ export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
               </Link>
             </li>
             <li>
+              <Link href="/faq" className="hover:text-[#B6F000]">
+                FAQs
+              </Link>
+            </li>
+            <li>
               <Link href="/track-order" className="hover:text-[#B6F000]">
                 Track Order
               </Link>
@@ -54,7 +70,7 @@ export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
 
         <div>
           <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#B6F000]">
-            Policies (Drafts)
+            Policies
           </h3>
           <ul className="mt-4 space-y-2.5 text-sm font-medium text-white/85">
             <li>
@@ -82,8 +98,7 @@ export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
       </div>
 
       <div className="border-t border-white/10 px-4 py-4 text-center text-xs text-white/60">
-        © {new Date().getUTCFullYear()} {BRAND_NAME}. Prepaid orders only via Razorpay. Draft legal
-        policies marked for legal review.
+        © {new Date().getUTCFullYear()} {BRAND_NAME}. Prepaid orders only via Razorpay.
       </div>
     </footer>
   );
