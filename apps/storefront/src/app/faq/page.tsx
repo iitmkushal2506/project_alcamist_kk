@@ -7,7 +7,7 @@ import { getStoreSettings } from '@/lib/catalog';
 export const metadata: Metadata = {
   title: 'Frequently Asked Questions',
   description:
-    'Answers to common questions about ALUMIST potassium alum (phitkari) sticks, body bars, mouth paste, patch testing, prepaid shipping, and returns.',
+    'Answers to common questions about ALUMIST potassium alum (phitkari) roll-on sticks, body bars, spray deo packs, patch testing, prepaid shipping, and returns.',
 };
 
 export const revalidate = 300;
@@ -34,8 +34,8 @@ export default async function FaqPage() {
           a: 'All four Crystal Roll-On Sticks share the same solid potassium alum base in a 60g format. Natural is the plain mineral crystal; Aloe Vera, Turmeric, and Charcoal are variant-specific botanical options. Introduce one variant at a time after patch testing.',
         },
         {
-          q: 'Can I swallow the Alum Mouth Paste?',
-          a: 'No. Use a pea-sized amount on a soft toothbrush, brush gently for two minutes, spit thoroughly, and rinse well with plain water. Keep out of unsupervised reach of children. People with chronic kidney conditions should consult a physician or dentist before using alum-containing oral care products.',
+          q: 'How is the Alum Spray Deo different from the Crystal Roll-On Stick?',
+          a: 'Both rely on potassium alum (phitkari) for everyday odour control without blocking sweat ducts. The roll-on stick is a solid mineral stone you dampen lightly and glide on; the spray deo is a touch-free liquid mist offered as a Pack of 2 (2 × 100ml) or Single 100ml bottle. Spray 2 to 3 light mists onto clean, dry underarms from about 15 cm away and let air-dry before dressing.',
         },
       ],
     },

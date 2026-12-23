@@ -81,8 +81,8 @@ export default async function TermsPolicyPage() {
             days before regular use. Do not apply to broken, irritated, or freshly shaved skin.
           </li>
           <li>
-            For Alum Mouth Paste, use a pea-sized amount, brush gently, spit thoroughly, and rinse
-            with clean water. Do not swallow. Keep out of unsupervised reach of children.
+            For Alum Spray Deo, apply 2 to 3 light mists onto clean, dry skin from about 15 cm
+            away. For external use only; avoid eyes and broken or freshly shaved skin.
           </li>
           <li>
             Stop using any product immediately if redness, itching, burning, or irritation occurs.

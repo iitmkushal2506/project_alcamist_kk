@@ -106,12 +106,20 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
       path.resolve(process.cwd(), 'supabase/migrations/20261223000001_remove_placeholders.sql'),
       'utf8',
     );
+    const migration3Sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261223000002_replace_mouth_paste_with_spray_deo.sql',
+      ),
+      'utf8',
+    );
     const seedSql = readFileSync(path.resolve(process.cwd(), 'supabase/seed.sql'), 'utf8');
 
     await db.exec(schemaSql);
     await db.exec(rlsSql);
-    await db.exec(seedSql);
     await db.exec(migration2Sql);
+    await db.exec(migration3Sql);
+    await db.exec(seedSql);
 
     // Grant admin role manually just as documented in README
     await db.exec(

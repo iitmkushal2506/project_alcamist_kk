@@ -40,8 +40,8 @@ export default async function HomePage() {
               </h2>
             </div>
             <p className="max-w-xs text-xs font-medium leading-relaxed text-[#0B0B0F]/65">
-              Solid potassium alum (phitkari) essentials across everyday deodorants, body bars,
-              and rinse-out oral care.
+              Solid and liquid potassium alum (phitkari) essentials: roll-on sticks, body deo bars,
+              and touch-free spray deodorants.
             </p>
           </div>
 

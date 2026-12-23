@@ -18,8 +18,8 @@ export default async function RefundsPolicyPage() {
           1. Hygiene &amp; Personal Care Returns
         </h2>
         <p className="mt-2">
-          Because our products (crystal roll-on sticks, solid body deo bars, and mouth paste) are
-          personal care items used directly on skin or in oral care, opened, unsealed, or used
+          Because our products (crystal roll-on sticks, solid body deo bars, and spray deo
+          bottles) are personal care items used directly on skin, opened, unsealed, or used
           items cannot be returned for hygiene reasons.
         </p>
       </section>

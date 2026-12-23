@@ -78,6 +78,19 @@ export const VIVID_THEMES: Record<string, VividTheme> = {
     buttonText: '#FFFFFF',
     glow: 'rgba(255, 255, 255, 0.5)',
   },
+  'spray-deo': {
+    id: 'spray-deo',
+    label: 'Alum Spray Deo',
+    bg: '#00C2B8',
+    gradient: 'radial-gradient(circle at 50% 42%, #2AE0D6 0%, #00C2B8 58%, #009B93 100%)',
+    text: '#0B0B0F',
+    mutedText: 'rgba(11,11,15,0.82)',
+    chipBg: 'rgba(11,11,15,0.1)',
+    chipBorder: 'rgba(11,11,15,0.28)',
+    buttonBg: '#0B0B0F',
+    buttonText: '#FFFFFF',
+    glow: 'rgba(255, 255, 255, 0.54)',
+  },
   'mouth-paste': {
     id: 'mouth-paste',
     label: 'Mouth Paste',
@@ -100,6 +113,7 @@ export function getVividTheme(category: string, variantTitle = ''): VividTheme {
   if (key.includes('charcoal')) return VIVID_THEMES.charcoal!;
   if (key.includes('natural')) return VIVID_THEMES.natural!;
   if (category === 'body-bar') return VIVID_THEMES['body-bar']!;
+  if (category === 'spray-deo') return VIVID_THEMES['spray-deo']!;
   if (category === 'mouth-paste') return VIVID_THEMES['mouth-paste']!;
   return VIVID_THEMES.natural!;
 }

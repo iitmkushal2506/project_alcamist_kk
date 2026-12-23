@@ -6,7 +6,7 @@ import { getPublishedArticles } from '@/lib/catalog';
 export const metadata: Metadata = {
   title: 'Journal & Care Guides',
   description:
-    'Practical, plain-language guides on potassium alum (phitkari), deodorants vs antiperspirants, oral care safety, patch testing, and humid-weather storage.',
+    'Practical, plain-language guides on potassium alum (phitkari), deodorants vs antiperspirants, spray deo tips, patch testing, and humid-weather storage.',
 };
 
 export const revalidate = 300;
@@ -32,8 +32,8 @@ export default async function GuidesPage() {
         Short reads, zero fluff.
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#0B0B0F]/70 sm:text-base">
-        Plain-language guides covering potassium alum chemistry, everyday usage, patch testing, oral
-        care precautions, and keeping solid products dry in Indian humidity.
+        Plain-language guides covering potassium alum chemistry, everyday usage, spray vs stick
+        formats, patch testing, and keeping solid products dry in Indian humidity.
       </p>
 
       <div className="mt-10 grid gap-6 md:grid-cols-2">

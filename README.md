@@ -559,3 +559,24 @@ To finish it in 2 minutes:
   3. Have a qualified Indian lawyer review the 4 policy pages and Contact/Grievance details before commercial launch.
   4. Add real published Reel/Short URLs to `apps/storefront/src/lib/social-videos.ts` and approve real customer reviews in Admin → Reviews when available (both sections stay completely hidden until then).
 - **What comes next:** Insert your legal/seller details as soon as you reply, apply the Supabase migration to your live database, and drop in real ingredient photos/video reviews when ready.
+
+### Step 23 — 2026-12-23 — Replace Third Product With Alum Spray Deo (Pack of 2)
+- **What was done:** Kept **Crystal Roll-On Stick** and **Alum Body Deo Bar** unchanged, and replaced the third product (**Alum Mouth Paste**) with **Alum Spray Deo** (`/products/alum-spray-deo`, category `spray-deo`, default variant **`Pack of 2 (2 × 100ml)`** `ALC-SP-PK2-200`, plus `Single Bottle (100ml)` `ALC-SP-SGL-100`).
+  - Added clean white cutout spray bottle SVG artwork (single bottle and overlapping Pack of 2) in `ProductArtwork.tsx`, reusing the approved turquoise (`#00C2B8`) theme in `brand-theme.ts`. Kept `'mouth-paste'` fallback support in `ProductCategory`, `brand-theme.ts`, and `ProductArtwork.tsx` strictly for backwards compatibility with any historical rows.
+  - Updated `CartDrawer.tsx` empty-bag text and Pack of 2 upgrade nudge (`ALC-SP-SGL-100` → `/products/alum-spray-deo`).
+  - Updated homepage intro, **Day 1–21 Routine**, **About ALUMIST**, **FAQs** (homepage + `/faq`), **Guides** listing, **Refund Policy**, and **Terms of Service** to describe **Alum Spray Deo** (external use, 2–3 mists from ~15 cm, avoid eyes/broken skin).
+  - Replaced `alum-oral-care-safety-guide` with **`alum-spray-deo-vs-roll-on-stick`** (**645 words**), and updated `what-is-potassium-alum-phitkari`, `how-to-patch-test-mineral-care`, and `building-a-minimal-daily-routine` (all 7 guides **639–714 words**).
+  - Updated `supabase/seed.sql` and added idempotent migration `supabase/migrations/20261223000002_replace_mouth_paste_with_spray_deo.sql` (expands `products_category_check`, updates product #3 + variants, deletes old oral-care guide slug, upserts updated 7 guides).
+  - Updated `tests/db-schema-rls.test.ts` to apply all 3 migrations in order before seeding.
+- **Files created or changed:**
+  - `packages/shared/src/types/database.ts`
+  - `apps/storefront/src/lib/{brand-theme,store-data,articles-data}.ts`
+  - `apps/storefront/src/components/{ProductArtwork,CartDrawer,HomeSections}.tsx`
+  - `apps/storefront/src/app/{page,faq/page,guides/page,policies/refunds/page,policies/terms/page}.tsx`
+  - `supabase/seed.sql`, `supabase/migrations/20261223000002_replace_mouth_paste_with_spray_deo.sql` (new)
+  - `tests/db-schema-rls.test.ts`
+  - `README.md`
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**.
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 files, including PGlite test of all 3 migrations + seed + RLS), `build:storefront` PASS (31 routes including `/products/alum-spray-deo` and `/guides/alum-spray-deo-vs-roll-on-stick`), `build:admin` PASS (9 routes + `/robots.txt` + `Proxy`).
+- **What you need to do manually:** Run `supabase/migrations/20261223000002_replace_mouth_paste_with_spray_deo.sql` in your live Supabase SQL Editor (after `20261223000001_remove_placeholders.sql` if not yet run), and confirm actual net volume/pricing/ingredients for Alum Spray Deo.
+- **What comes next:** Add seller/legal entity details once provided, confirm live Supabase sync, and add real product photos when ready.

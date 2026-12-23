@@ -21,7 +21,13 @@ export type FulfillmentStatus =
   | 'rto'
   | 'cancelled';
 
-export type ProductCategory = 'roll-on' | 'body-bar' | 'mouth-paste' | 'bundle' | 'accessory';
+export type ProductCategory =
+  | 'roll-on'
+  | 'body-bar'
+  | 'spray-deo'
+  | 'mouth-paste'
+  | 'bundle'
+  | 'accessory';
 
 export type DiscountType = 'percent' | 'fixed_paise' | 'info_only';
 

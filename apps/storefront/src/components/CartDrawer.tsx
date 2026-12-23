@@ -45,7 +45,7 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
     : 0;
 
   const hasSingleBar = hydrated && items.some((i) => i.sku === 'ALC-BAR-SGL-100');
-  const hasSinglePaste = hydrated && items.some((i) => i.sku === 'ALC-MP-SGL-100');
+  const hasSingleSpray = hydrated && items.some((i) => i.sku === 'ALC-SP-SGL-100');
 
   return (
     <div
@@ -107,7 +107,7 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
               <ShoppingBag className="h-10 w-10 text-[#0B0B0F]/35" />
               <p className="mt-4 font-display text-2xl font-extrabold">Bag is empty</p>
               <p className="mt-1 text-sm text-[#0B0B0F]/65">
-                Pick a colour-blocked roll-on, bar pack, or mouth paste.
+                Pick a colour-blocked roll-on, bar pack, or spray deo pack.
               </p>
               <button
                 type="button"
@@ -195,7 +195,7 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
                 </div>
               ))}
 
-              {(hasSingleBar || hasSinglePaste) && (
+              {(hasSingleBar || hasSingleSpray) && (
                 <div className="rounded-2xl bg-[#B6F000] p-3.5 text-xs font-bold leading-relaxed text-[#0B0B0F]">
                   <p>Multi-pack value nudge</p>
                   {hasSingleBar && (
@@ -207,10 +207,10 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
                       to pay less per bar.
                     </p>
                   )}
-                  {hasSinglePaste && (
+                  {hasSingleSpray && (
                     <p className="mt-1 font-medium">
-                      Upgrade Mouth Paste to{' '}
-                      <Link href="/products/alum-mouth-paste" onClick={closeCart} className="underline">
+                      Upgrade Alum Spray Deo to{' '}
+                      <Link href="/products/alum-spray-deo" onClick={closeCart} className="underline">
                         Pack of 2
                       </Link>{' '}
                       for better daily value.

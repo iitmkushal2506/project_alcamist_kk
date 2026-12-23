@@ -228,6 +228,107 @@ export function ProductArtwork({
           </g>
         )}
 
+        {category === 'spray-deo' && (
+          <g>
+            {isPackOf2 ? (
+              <>
+                {/* Back spray bottle */}
+                <g transform="translate(38,-12) rotate(7 160 220)">
+                  <rect x="142" y="64" width="36" height="28" rx="6" fill="#F1F5F9" />
+                  <rect x="148" y="92" width="24" height="14" rx="2" fill="#E2E8F0" />
+                  <path
+                    d="M128 134C128 118 140 106 160 106C180 106 192 118 192 134V314C192 325 183 334 172 334H148C137 334 128 325 128 314V134Z"
+                    fill={`url(#bodyShade-${theme.id})`}
+                  />
+                  <rect x="134" y="160" width="52" height="96" rx="8" fill="#FFFFFF" opacity="0.5" />
+                </g>
+                {/* Front spray bottle */}
+                <g transform="translate(-28,6) rotate(-5 160 220)">
+                  <rect x="140" y="60" width="40" height="32" rx="7" fill="#FFFFFF" />
+                  <rect x="147" y="92" width="26" height="14" rx="2" fill="#E2E8F0" />
+                  <circle cx="172" cy="75" r="3" fill="#0B0B0F" opacity="0.35" />
+                  <path
+                    d="M124 134C124 116 138 106 160 106C182 106 196 116 196 134V316C196 327 187 336 176 336H144C133 336 124 327 124 316V134Z"
+                    fill={`url(#bodyShade-${theme.id})`}
+                  />
+                  <rect x="131" y="156" width="58" height="118" rx="9" fill="#FFFFFF" opacity="0.88" />
+                  <text
+                    x="160"
+                    y="196"
+                    textAnchor="middle"
+                    fill="#0B0B0F"
+                    fontSize="11"
+                    fontWeight="800"
+                    letterSpacing="2.2"
+                  >
+                    ALUMIST
+                  </text>
+                  <line x1="140" y1="208" x2="180" y2="208" stroke={theme.bg} strokeWidth="2.5" />
+                  <text
+                    x="160"
+                    y="226"
+                    textAnchor="middle"
+                    fill="#0B0B0F"
+                    fontSize="7.5"
+                    fontWeight="800"
+                    letterSpacing="1.3"
+                  >
+                    SPRAY DEO
+                  </text>
+                  <text
+                    x="160"
+                    y="246"
+                    textAnchor="middle"
+                    fill="#0B0B0F"
+                    fontSize="8"
+                    fontWeight="800"
+                    letterSpacing="1.4"
+                  >
+                    PACK OF 2
+                  </text>
+                </g>
+              </>
+            ) : (
+              <g>
+                <rect x="138" y="58" width="44" height="34" rx="8" fill="#FFFFFF" />
+                <circle cx="173" cy="75" r="3.5" fill="#0B0B0F" opacity="0.35" />
+                <rect x="146" y="92" width="28" height="16" rx="2" fill="#E2E8F0" />
+                <path
+                  d="M122 138C122 118 136 108 160 108C184 108 198 118 198 138V316C198 327 189 336 178 336H142C131 336 122 327 122 316V138Z"
+                  fill={`url(#bodyShade-${theme.id})`}
+                />
+                <rect x="130" y="156" width="60" height="122" rx="10" fill="#FFFFFF" opacity="0.9" />
+                <text
+                  x="160"
+                  y="196"
+                  textAnchor="middle"
+                  fill="#0B0B0F"
+                  fontSize="12"
+                  fontWeight="800"
+                  letterSpacing="2.4"
+                >
+                  ALUMIST
+                </text>
+                <line x1="138" y1="209" x2="182" y2="209" stroke={theme.bg} strokeWidth="2.5" />
+                <text
+                  x="160"
+                  y="229"
+                  textAnchor="middle"
+                  fill="#0B0B0F"
+                  fontSize="8"
+                  fontWeight="800"
+                  letterSpacing="1.5"
+                >
+                  SPRAY DEO
+                </text>
+                <text x="160" y="246" textAnchor="middle" fill="#4B5563" fontSize="7" fontWeight="600">
+                  100ML
+                </text>
+              </g>
+            )}
+          </g>
+        )}
+
         {category === 'mouth-paste' && (
           <g>
             {isPackOf2 ? (

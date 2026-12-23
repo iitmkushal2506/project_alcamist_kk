@@ -34,7 +34,7 @@ const JOURNEY_STEPS = [
     bg: '#6B2BD9',
     text: '#FFFFFF',
     title: 'Simple shelf, steady habit',
-    body: 'Pair your crystal stick with the Body Deo Bar on a slotted draining dish and Alum Mouth Paste (pea-sized, spit and rinse—never swallow). Keep only what you reach for daily, stored cool and dry.',
+    body: 'Pair your crystal stick with the Body Deo Bar on a slotted draining dish and keep an Alum Spray Deo bottle ready for quick post-shower or gym bag refreshes. Keep only what you reach for daily, stored cool and dry.',
   },
 ];
 
@@ -52,8 +52,8 @@ const CORE_FAQS = [
     a: 'Orders are prepaid only via Razorpay (UPI, cards, and netbanking—no Cash on Delivery). Shipping is free on prepaid orders above ₹699 and ₹60 flat below that. Once dispatched, track your shipment at /track-order using your order number and mobile number.',
   },
   {
-    q: 'Can I swallow the Alum Mouth Paste?',
-    a: 'No. Alum Mouth Paste is strictly a rinse-out oral care product. Use a pea-sized amount on a soft toothbrush, brush gently for two minutes, spit thoroughly, and rinse with plain water. Keep out of unsupervised reach of children and consult a doctor if you have kidney conditions.',
+    q: 'How is the Alum Spray Deo different from the Crystal Roll-On Stick?',
+    a: 'Both use potassium alum (phitkari) to help manage odour on clean skin without plugging sweat ducts. The Crystal Roll-On Stick is a solid mineral stone you dampen and glide on; the Alum Spray Deo is a touch-free liquid mist in a 100ml bottle (also sold as a Pack of 2) that dries quickly and travels easily in a gym or work bag.',
   },
 ];
 
@@ -174,7 +174,7 @@ export function TrustEditorialSections({
               Phitkari (potassium alum) has sat inside Indian bathroom shelves for generations—quiet,
               simple, and easy to rinse clean. ALUMIST brings that familiar mineral salt into three
               focused formats for modern daily routines: Crystal Roll-On Sticks, solid Body Deo
-              Bars, and rinse-out Alum Mouth Paste.
+              Bars, and Alum Spray Deo.
             </p>
             <p className="mt-3 max-w-2xl text-base font-medium leading-relaxed text-[#0B0B0F]/85">
               We keep descriptions plain and practical: how to dampen and dry your stick, why
