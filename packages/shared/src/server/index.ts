@@ -15,9 +15,15 @@ export const storefrontServerEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(20),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
   NEXT_PUBLIC_SITE_URL: z.string().url().default('http://localhost:3000'),
+  PAYMENT_GATEWAY: z.enum(['cashfree', 'razorpay']).default('cashfree'),
+  CASHFREE_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  CASHFREE_APP_ID: z.string().min(6).optional(),
+  CASHFREE_SECRET_KEY: z.string().min(10).optional(),
+  CASHFREE_API_VERSION: z.string().min(8).default('2025-01-01'),
   RAZORPAY_KEY_ID: z.string().min(10).optional(),
   RAZORPAY_KEY_SECRET: z.string().min(10).optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().min(10).optional(),
+  NEXT_PUBLIC_CONTACT_EMAIL: z.string().email().optional(),
   COURIER_WEBHOOK_TOKEN: z.string().min(16).optional(),
   TELEGRAM_BOT_TOKEN: z.string().min(10).optional(),
   TELEGRAM_CHAT_ID: z.string().min(3).optional(),
@@ -39,6 +45,10 @@ export function sha256Hex(payload: string): string {
 
 export function hmacSha256Hex(payload: string, secret: string): string {
   return createHmac('sha256', secret).update(payload, 'utf8').digest('hex');
+}
+
+export function hmacSha256Base64(payload: string, secret: string): string {
+  return createHmac('sha256', secret).update(payload, 'utf8').digest('base64');
 }
 
 export function safeEqualString(a: string, b: string): boolean {

@@ -48,7 +48,8 @@ export default async function TermsPolicyPage() {
           {formatInr(settings.flat_shipping_fee_paise)} flat below that threshold.
         </p>
         <p className="mt-2">
-          We accept <strong>prepaid orders only</strong> through Razorpay (UPI, debit/credit cards,
+          We accept <strong>prepaid orders only</strong> through secure online payment processed
+          by Cashfree Payments (UPI, debit/credit cards,
           and netbanking). Cash on Delivery (COD) is not offered. All product prices, stock levels,
           applicable discounts, and shipping fees are verified on the server before payment is
           created; client-side totals are informational only.
@@ -110,7 +111,13 @@ export default async function TermsPolicyPage() {
           To the fullest extent permitted by Indian law, ALUMIST&apos;s liability in connection with
           any order is limited to the amount paid for that order. These Terms are governed by the
           laws of India. Consumer disputes remain subject to applicable Indian consumer protection
-          frameworks and courts of competent jurisdiction.
+          frameworks and courts of competent jurisdiction. For questions about these Terms, contact{' '}
+          <a
+            href={`mailto:${settings.support_email}`}
+            className="font-semibold underline underline-offset-2 hover:opacity-70"
+          >
+            {settings.support_email}
+          </a>.
         </p>
       </section>
     </PolicyPageShell>

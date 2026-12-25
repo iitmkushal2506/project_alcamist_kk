@@ -246,7 +246,7 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
             </div>
 
             <p className="mt-2 text-[11px] font-medium text-black/60">
-              Prepaid orders only via Razorpay. No COD. Free shipping above{' '}
+              Prepaid orders via secure online payment. No COD. Free shipping above{' '}
               {formatInr(freeShippingThresholdPaise)}.
             </p>
 

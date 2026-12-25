@@ -24,8 +24,17 @@ export default async function ContactPage() {
           (for example, <code>ALC-XXXXXXXX-XXXXXX</code>) and the mobile number used at checkout
           ready. You can also check live tracking anytime at <code>/track-order</code>.
         </p>
+        <p className="mt-3 text-sm text-[#0B0B0F]/85">
+          <strong>Email:</strong>{' '}
+          <a
+            href={`mailto:${settings.support_email}`}
+            className="font-semibold underline underline-offset-2 hover:opacity-70"
+          >
+            {settings.support_email}
+          </a>
+        </p>
         {hasSupportPhone && (
-          <p className="mt-3 text-sm text-[#0B0B0F]/85">
+          <p className="mt-1.5 text-sm text-[#0B0B0F]/85">
             <strong>Support Phone:</strong> {settings.support_phone}
           </p>
         )}
@@ -40,34 +49,43 @@ export default async function ContactPage() {
           grievances are acknowledged within <strong>48 hours</strong> of receipt and addressed
           within <strong>one month</strong> from the date of receipt.
         </p>
-        {(hasGrievanceName || hasGrievanceContact || hasSellerName || hasSellerAddress) && (
-          <dl className="mt-4 space-y-1.5 text-sm text-[#0B0B0F]/85">
-            {hasGrievanceName && (
-              <div>
-                <dt className="inline font-bold">Grievance Officer: </dt>
-                <dd className="inline">{settings.grievance_officer_name}</dd>
-              </div>
-            )}
-            {hasGrievanceContact && (
-              <div>
-                <dt className="inline font-bold">Grievance Contact: </dt>
-                <dd className="inline">{settings.grievance_officer_contact}</dd>
-              </div>
-            )}
-            {hasSellerName && (
-              <div>
-                <dt className="inline font-bold">Legal Entity: </dt>
-                <dd className="inline">{settings.seller_legal_name}</dd>
-              </div>
-            )}
-            {hasSellerAddress && (
-              <div>
-                <dt className="inline font-bold">Registered Address: </dt>
-                <dd className="inline">{settings.seller_address}</dd>
-              </div>
-            )}
-          </dl>
-        )}
+        <dl className="mt-4 space-y-1.5 text-sm text-[#0B0B0F]/85">
+          <div>
+            <dt className="inline font-bold">Email: </dt>
+            <dd className="inline">
+              <a
+                href={`mailto:${settings.support_email}`}
+                className="font-semibold underline underline-offset-2 hover:opacity-70"
+              >
+                {settings.support_email}
+              </a>
+            </dd>
+          </div>
+          {hasGrievanceName && (
+            <div>
+              <dt className="inline font-bold">Grievance Officer: </dt>
+              <dd className="inline">{settings.grievance_officer_name}</dd>
+            </div>
+          )}
+          {hasGrievanceContact && (
+            <div>
+              <dt className="inline font-bold">Grievance Contact: </dt>
+              <dd className="inline">{settings.grievance_officer_contact}</dd>
+            </div>
+          )}
+          {hasSellerName && (
+            <div>
+              <dt className="inline font-bold">Legal Entity: </dt>
+              <dd className="inline">{settings.seller_legal_name}</dd>
+            </div>
+          )}
+          {hasSellerAddress && (
+            <div>
+              <dt className="inline font-bold">Registered Address: </dt>
+              <dd className="inline">{settings.seller_address}</dd>
+            </div>
+          )}
+        </dl>
       </section>
     </PolicyPageShell>
   );

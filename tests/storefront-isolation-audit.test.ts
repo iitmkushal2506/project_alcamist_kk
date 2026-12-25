@@ -46,6 +46,26 @@ describe('Two-app isolation & business compliance audit', () => {
       const rel = path.relative(process.cwd(), file);
       expect(content, `${rel} must not contain RAZORPAY_KEY_SECRET`).not.toContain('RAZORPAY_KEY_SECRET');
       expect(content, `${rel} must not contain RAZORPAY_WEBHOOK_SECRET`).not.toContain('RAZORPAY_WEBHOOK_SECRET');
+      expect(content, `${rel} must not contain CASHFREE_SECRET_KEY`).not.toContain('CASHFREE_SECRET_KEY');
+    }
+  });
+
+  it('public storefront pages contain zero Razorpay wording', () => {
+    const publicFiles = [
+      'apps/storefront/src/components/SiteFooter.tsx',
+      'apps/storefront/src/components/CartDrawer.tsx',
+      'apps/storefront/src/components/HomeSections.tsx',
+      'apps/storefront/src/components/ProductDetailClient.tsx',
+      'apps/storefront/src/app/about/page.tsx',
+      'apps/storefront/src/app/faq/page.tsx',
+      'apps/storefront/src/app/policies/privacy/page.tsx',
+      'apps/storefront/src/app/policies/terms/page.tsx',
+      'apps/storefront/src/app/policies/refunds/page.tsx',
+      'apps/storefront/src/app/policies/shipping/page.tsx',
+    ];
+    for (const rel of publicFiles) {
+      const text = readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+      expect(text, `${rel} must not display Razorpay on public pages`).not.toMatch(/razorpay/i);
     }
   });
 

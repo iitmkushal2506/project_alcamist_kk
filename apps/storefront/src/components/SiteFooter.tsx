@@ -30,6 +30,18 @@ export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
                 <br />
               </>
             )}
+            {settings.support_email && (
+              <>
+                <strong className="text-white/85">Email:</strong>{' '}
+                <a
+                  href={`mailto:${settings.support_email}`}
+                  className="underline decoration-white/30 underline-offset-2 hover:text-[#B6F000]"
+                >
+                  {settings.support_email}
+                </a>
+                <br />
+              </>
+            )}
             <strong className="text-white/85">Country of Origin:</strong>{' '}
             {settings.country_of_origin_default}
           </p>
@@ -108,7 +120,7 @@ export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
       </div>
 
       <div className="border-t border-white/10 px-4 py-4 text-center text-xs text-white/60">
-        © {new Date().getUTCFullYear()} {BRAND_NAME}. Prepaid orders only via Razorpay.
+        © {new Date().getUTCFullYear()} {BRAND_NAME}. Prepaid orders via secure online payment.
       </div>
     </footer>
   );

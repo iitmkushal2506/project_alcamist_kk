@@ -56,7 +56,7 @@ export default async function RefundsPolicyPage() {
         </h2>
         <p className="mt-2">
           All approved refunds are issued back to the original UPI account, debit/credit card, or
-          netbanking method via Razorpay. We do not issue cash refunds. After initiation, banks and
+          netbanking method via Cashfree Payments. We do not issue cash refunds. After initiation, banks and
           payment networks typically take 5 to 7 business days to reflect the credit in your
           statement.
         </p>
@@ -74,12 +74,24 @@ export default async function RefundsPolicyPage() {
         </p>
       </section>
 
-      {hasSupportPhone && (
-        <section>
-          <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">6. Support Contact</h2>
-          <p className="mt-2">{settings.support_phone}</p>
-        </section>
-      )}
+      <section>
+        <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">6. Support Contact</h2>
+        <p className="mt-2">
+          <strong>Email:</strong>{' '}
+          <a
+            href={`mailto:${settings.support_email}`}
+            className="font-semibold underline underline-offset-2 hover:opacity-70"
+          >
+            {settings.support_email}
+          </a>
+          {hasSupportPhone && (
+            <>
+              <br />
+              <strong>Phone:</strong> {settings.support_phone}
+            </>
+          )}
+        </p>
+      </section>
     </PolicyPageShell>
   );
 }

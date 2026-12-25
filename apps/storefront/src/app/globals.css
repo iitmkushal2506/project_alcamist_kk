@@ -147,6 +147,20 @@ body {
   animation: alcamist-backdrop-fade 0.2s ease-out both;
 }
 
+@keyframes alcamist-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.alcamist-backdrop-out {
+  animation: alcamist-backdrop-out 0.32s ease-out both;
+  will-change: opacity;
+}
+
 @keyframes alcamist-pdp-swap {
   from {
     opacity: 0;
@@ -169,6 +183,7 @@ body {
   .alcamist-ingredient-enter,
   .alcamist-drawer-in,
   .alcamist-backdrop-in,
+  .alcamist-backdrop-out,
   .alcamist-pdp-swap {
     animation: none !important;
     will-change: auto;

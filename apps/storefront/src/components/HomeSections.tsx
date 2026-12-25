@@ -62,7 +62,7 @@ const CORE_FAQS = [
   },
   {
     q: 'How long does shipping take and what does it cost?',
-    a: 'Orders are prepaid only via Razorpay (UPI, cards, and netbanking—no Cash on Delivery). Shipping is free on prepaid orders above ₹699 and ₹60 flat below that. Once dispatched, track your shipment at /track-order using your order number and mobile number.',
+    a: 'Orders are prepaid only via secure online payment (UPI, cards, and netbanking—no Cash on Delivery). Shipping is free on prepaid orders above ₹699 and ₹60 flat below that. Once dispatched, track your shipment at /track-order using your order number and mobile number.',
   },
   {
     q: 'How is the Alum Spray Deo different from the Crystal Roll-On Stick?',
@@ -316,7 +316,7 @@ export function TrustEditorialSections({
                 <div className="flex items-start gap-3">
                   <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#B6F000]" />
                   <div>
-                    <p className="text-sm font-extrabold">Prepaid only · Razorpay</p>
+                    <p className="text-sm font-extrabold">Prepaid · Secure online payment</p>
                     <p className="mt-0.5 text-xs leading-relaxed text-white/75">
                       UPI, Cards &amp; Netbanking. No Cash on Delivery. Personal care items are
                       non-returnable once opened unless damaged in transit or wrongly fulfilled.

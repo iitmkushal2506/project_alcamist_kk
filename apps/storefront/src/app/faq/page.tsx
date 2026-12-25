@@ -61,7 +61,7 @@ export default async function FaqPage() {
       items: [
         {
           q: 'What payment methods do you accept? Is Cash on Delivery (COD) available?',
-          a: 'We accept prepaid orders only through Razorpay (UPI, debit/credit cards, and netbanking). Cash on Delivery (COD) is not available.',
+          a: 'We accept prepaid orders only through secure online payment (UPI, debit/credit cards, and netbanking). Cash on Delivery (COD) is not available.',
         },
         {
           q: 'How much does shipping cost?',
@@ -73,7 +73,7 @@ export default async function FaqPage() {
         },
         {
           q: 'What is your return and refund policy?',
-          a: 'Because these are personal care items, opened or used products are generally non-returnable unless damaged in transit, defective, or incorrectly fulfilled. Approved refunds and out-of-stock refunds are issued back to the original prepaid payment method via Razorpay.',
+          a: 'Because these are personal care items, opened or used products are generally non-returnable unless damaged in transit, defective, or incorrectly fulfilled. Approved refunds and out-of-stock refunds are issued back to the original prepaid payment method via secure online payment.',
         },
       ],
     },

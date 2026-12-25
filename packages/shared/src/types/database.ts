@@ -37,6 +37,7 @@ export type ClaimVerificationStatus = 'needs_verification' | 'verified' | 'draft
 
 export type OrderEventSource =
   | 'storefront'
+  | 'cashfree_webhook'
   | 'razorpay_webhook'
   | 'courier_webhook'
   | 'admin'
@@ -62,6 +63,7 @@ export interface StoreSettingsRow {
   seller_address: string;
   country_of_origin_default: string;
   support_phone: string;
+  support_email: string;
   grievance_officer_name: string;
   grievance_officer_contact: string;
   updated_at: string;

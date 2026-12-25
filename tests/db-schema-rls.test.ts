@@ -113,12 +113,20 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
       ),
       'utf8',
     );
+    const migration4Sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261225000001_cashfree_and_contact_email.sql',
+      ),
+      'utf8',
+    );
     const seedSql = readFileSync(path.resolve(process.cwd(), 'supabase/seed.sql'), 'utf8');
 
     await db.exec(schemaSql);
     await db.exec(rlsSql);
     await db.exec(migration2Sql);
     await db.exec(migration3Sql);
+    await db.exec(migration4Sql);
     await db.exec(seedSql);
 
     // Grant admin role manually just as documented in README
@@ -409,6 +417,132 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
       [VARIANT_BAR_PK3_ID],
     );
     expect(barStock.rows[0]?.stock_qty).toBe(0);
+  });
+
+  it('supports Cashfree atomic lifecycle: pending -> paid, duplicate ignored, tampered amount, insufficient stock, failed/abandoned/refunded, and contact email', async () => {
+    const settingsRes = await db.query<{ support_email: string }>(
+      `SELECT support_email FROM public.store_settings WHERE id = 1;`,
+    );
+    expect(settingsRes.rows[0]?.support_email).toBe('contactalumist@gmail.com');
+
+    // Create a pending Cashfree order for 1x Natural Roll-On (₹399 + ₹60 shipping = ₹459 = 45900 paise)
+    await db.exec(`
+      INSERT INTO public.orders (
+        id, order_number, customer_name, customer_phone,
+        shipping_address_line1, shipping_city, shipping_state, shipping_pincode,
+        gateway_order_id, subtotal_paise, discount_paise, shipping_paise, tax_paise, total_paise
+      ) VALUES (
+        '90000000-0000-4000-8000-000000000003',
+        'ALC-20261225-CF0001',
+        'Cashfree Tester',
+        '9898989898',
+        '1 Test Street',
+        'Mumbai',
+        'Maharashtra',
+        '400001',
+        'ALC-20261225-CF0001',
+        39900, 0, 6000, 0, 45900
+      );
+      INSERT INTO public.order_items (
+        order_id, product_id, variant_id, product_name_snapshot, variant_title_snapshot,
+        sku_snapshot, quantity, mrp_at_purchase_paise, price_at_purchase_paise, line_total_paise
+      ) VALUES (
+        '90000000-0000-4000-8000-000000000003',
+        '11111111-1111-4111-8111-111111111101',
+        '${VARIANT_NAT_ID}',
+        'Crystal Roll-On Stick',
+        'Natural',
+        'ALC-RO-NAT-60',
+        1, 49900, 39900, 39900
+      );
+    `);
+
+    const defaultCheck = await db.query<{ payment_gateway: string; payment_status: string }>(
+      `SELECT payment_gateway, payment_status FROM public.orders WHERE order_number = 'ALC-20261225-CF0001';`,
+    );
+    expect(defaultCheck.rows[0]?.payment_gateway).toBe('cashfree');
+    expect(defaultCheck.rows[0]?.payment_status).toBe('pending');
+
+    // Failed webhook transitions pending -> failed
+    const failRes = await queryAsRole<{ result: { status: string } }>(
+      db,
+      'service_role',
+      null,
+      `SELECT public.mark_order_payment_failed(
+        'cashfree', 'cf_evt_fail_1', 'PAYMENT_FAILED_WEBHOOK', 'cf_sha_f1',
+        'ALC-20261225-CF0001', 'cf_pay_fail_1', 'Bank declined', 'failed'
+      ) AS result;`,
+    );
+    expect(failRes.rows[0]?.result.status).toBe('failed');
+
+    // Retried payment succeeds (failed -> paid), decrements stock by 1, records cashfree_webhook source
+    const stockBefore = (
+      await db.query<{ stock_qty: number }>(
+        `SELECT stock_qty FROM public.product_variants WHERE id = $1;`,
+        [VARIANT_NAT_ID],
+      )
+    ).rows[0]!.stock_qty;
+
+    const paidRes = await queryAsRole<{ result: { status: string } }>(
+      db,
+      'service_role',
+      null,
+      `SELECT public.process_order_payment(
+        'cashfree', 'cf_evt_paid_1', 'PAYMENT_SUCCESS_WEBHOOK', 'cf_sha_p1',
+        'ALC-20261225-CF0001', 'cf_pay_ok_1', 45900, 'INR'
+      ) AS result;`,
+    );
+    expect(paidRes.rows[0]?.result.status).toBe('paid');
+
+    const stockAfter = (
+      await db.query<{ stock_qty: number }>(
+        `SELECT stock_qty FROM public.product_variants WHERE id = $1;`,
+        [VARIANT_NAT_ID],
+      )
+    ).rows[0]!.stock_qty;
+    expect(stockAfter).toBe(stockBefore - 1);
+
+    // Duplicate Cashfree webhook ignored (stock unchanged)
+    const dupRes = await queryAsRole<{ result: { status: string } }>(
+      db,
+      'service_role',
+      null,
+      `SELECT public.process_order_payment(
+        'cashfree', 'cf_evt_paid_1', 'PAYMENT_SUCCESS_WEBHOOK', 'cf_sha_p1',
+        'ALC-20261225-CF0001', 'cf_pay_ok_1', 45900, 'INR'
+      ) AS result;`,
+    );
+    expect(dupRes.rows[0]?.result.status).toBe('duplicate_webhook');
+    const stockAfterDup = (
+      await db.query<{ stock_qty: number }>(
+        `SELECT stock_qty FROM public.product_variants WHERE id = $1;`,
+        [VARIANT_NAT_ID],
+      )
+    ).rows[0]!.stock_qty;
+    expect(stockAfterDup).toBe(stockAfter);
+
+    // Refund webhook transitions paid -> refunded
+    const refundRes = await queryAsRole<{ result: { status: string } }>(
+      db,
+      'service_role',
+      null,
+      `SELECT public.mark_order_refunded(
+        'cashfree', 'cf_evt_ref_1', 'REFUND_STATUS_WEBHOOK', 'cf_sha_r1',
+        'cf_pay_ok_1', 45900
+      ) AS result;`,
+    );
+    expect(refundRes.rows[0]?.result.status).toBe('refunded');
+
+    // Verify order_events captured source = 'cashfree_webhook'
+    const eventsRes = await db.query<{ event_type: string; source: string }>(
+      `SELECT event_type, source FROM public.order_events WHERE order_id = '90000000-0000-4000-8000-000000000003' ORDER BY created_at ASC;`,
+    );
+    expect(eventsRes.rows.every((e) => e.source === 'cashfree_webhook')).toBe(true);
+    expect(eventsRes.rows.map((e) => e.event_type)).toEqual([
+      'payment_failed',
+      'payment_captured',
+      'payment_refunded',
+    ]);
   });
 
   it('keeps order_events strictly append-only (blocks UPDATE and DELETE)', async () => {

@@ -1,13 +1,14 @@
 import { cache } from 'react';
-import type {
-  ArticleRow,
-  ProductImageRow,
-  ProductRow,
-  ProductVariantRow,
-  ProductWithVariants,
-  PromotionRow,
-  ReviewRow,
-  StoreSettingsRow,
+import {
+  DEFAULT_CONTACT_EMAIL,
+  type ArticleRow,
+  type ProductImageRow,
+  type ProductRow,
+  type ProductVariantRow,
+  type ProductWithVariants,
+  type PromotionRow,
+  type ReviewRow,
+  type StoreSettingsRow,
 } from '@alcamist/shared';
 import {
   DEFAULT_ARTICLES,
@@ -26,25 +27,36 @@ export function getPublicProductImageUrl(storagePath: string | null | undefined)
   return `${baseUrl}/storage/v1/object/public/product-images/${storagePath.replace(/^\/+/, '')}`;
 }
 
+function getFallbackContactEmail(): string {
+  return process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || DEFAULT_CONTACT_EMAIL;
+}
+
 /**
  * React `cache()` deduplicates identical calls within a single request/render
  * (e.g. RootLayout + HomePage both calling `getStoreSettings()`).
  */
 export const getStoreSettings = cache(async (): Promise<StoreSettingsRow> => {
-  if (!hasPublicSupabaseEnv()) return DEFAULT_STORE_SETTINGS;
+  const fallback: StoreSettingsRow = {
+    ...DEFAULT_STORE_SETTINGS,
+    support_email: getFallbackContactEmail(),
+  };
+  if (!hasPublicSupabaseEnv()) return fallback;
   try {
     const supabase = createPublicSupabaseClient();
     const { data, error } = await supabase
       .from('store_settings')
-      .select(
-        'id, brand_name, currency, free_shipping_threshold_paise, flat_shipping_fee_paise, tax_enabled, tax_label, tax_rate_bps, tax_inclusive, seller_legal_name, seller_address, country_of_origin_default, support_phone, grievance_officer_name, grievance_officer_contact, updated_at',
-      )
+      .select('*')
       .eq('id', 1)
       .maybeSingle();
-    if (error || !data) return DEFAULT_STORE_SETTINGS;
-    return data as StoreSettingsRow;
+    if (error || !data) return fallback;
+    const row = data as Partial<StoreSettingsRow>;
+    return {
+      ...fallback,
+      ...row,
+      support_email: row.support_email?.trim() || getFallbackContactEmail(),
+    };
   } catch {
-    return DEFAULT_STORE_SETTINGS;
+    return fallback;
   }
 });
 

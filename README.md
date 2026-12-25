@@ -646,3 +646,61 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`42/42` across 7 files), `build:storefront` PASS (33 routes).
 - **What you need to do manually:** Refresh `http://localhost:3000` and `/about` to verify the updated header and About ALUMIST layout.
 - **What comes next:** Await user review and explicit commit approval.
+
+### Step 28 — 2026-12-25 — Switch Active Gateway to Cashfree, Add Single Contact Email, Remove Unused `framer-motion` (Uncommitted)
+- **What was done:**
+  - Implemented `CashfreeGateway` (`apps/storefront/src/lib/payments/cashfree.ts`) strictly from official Cashfree PG docs (`cashfree.com/docs`):
+    - `POST {base}/orders` (`https://sandbox.cashfree.com/pg/orders` or `https://api.cashfree.com/pg/orders`) with headers `x-client-id`, `x-client-secret`, `x-api-version: 2025-01-01`
+    - `GET {base}/orders/{order_id}/payments` for authoritative server-side payment reconciliation (never trusting browser redirect/modal alone)
+    - Webhook signature verification: `Base64(HMAC-SHA256(x-webhook-timestamp + rawBody, CASHFREE_SECRET_KEY))` using constant-time compare against `x-webhook-signature`
+    - Stores merchant `order_id` (`ALC-...`, 3–45 chars) in `orders.gateway_order_id` and Cashfree `cf_payment_id` in `orders.gateway_payment_id` (`cf_order_id` logged in `order_events.metadata`)
+  - Kept Razorpay code (`razorpay.ts`, `/api/webhooks/razorpay`) dormant and switchable via `PAYMENT_GATEWAY=cashfree | razorpay` (`apps/storefront/src/lib/payments/index.ts`).
+  - Added `/api/webhooks/cashfree` handling `PAYMENT_SUCCESS_WEBHOOK`, `PAYMENT_FAILED_WEBHOOK`, `PAYMENT_USER_DROPPED_WEBHOOK`, and `REFUND_STATUS_WEBHOOK`, calling the existing atomic PostgreSQL RPCs (`process_order_payment`, `mark_order_payment_failed`, `mark_order_refunded`).
+  - Updated `CheckoutClient.tsx` to load Cashfree JS SDK v3 (`https://sdk.cashfree.com/js/v3/cashfree.js`) ONLY on `/checkout` (`redirectTarget: '_modal'`), handling return URL, closed window, failed, and pending states with server-side reconciliation via `/api/checkout/verify`.
+  - Converted `/order-success` to `force-dynamic`, performing server-side status lookup and Cashfree payment reconciliation before rendering `Order Confirmed` / `Under Review` / `Checking Your Payment` / `Payment Not Completed`.
+  - Added idempotent migration `supabase/migrations/20261225000001_cashfree_and_contact_email.sql` (adds `store_settings.support_email` defaulted to `'contactalumist@gmail.com'`, sets `orders.payment_gateway` default to `'cashfree'`, allows `order_events.source = 'cashfree_webhook'`, and updates all 3 payment RPCs).
+  - Removed unused `framer-motion` from `apps/storefront/package.json`.
+  - Wired single contact email `contactalumist@gmail.com` (`store_settings.support_email` with `NEXT_PUBLIC_CONTACT_EMAIL` fallback) as `mailto:` links across Footer, Contact page, and all 4 policy pages, plus editable field in Admin → Settings. Zero customer email collection or outbound emails added.
+  - Replaced all `"Razorpay"` wording on public pages with `"secure online payment"` (and Cashfree Payments processor disclosure in policy pages).
+  - Updated `apps/storefront/.env.example` separating public keys from server-only secrets.
+  - Expanded tests to **47 passing tests** (added Cashfree signature, order creation, payment reconciliation, forged webhook `400`, PGlite Cashfree `pending → failed → paid → duplicate → refunded` lifecycle + `cashfree_webhook` event source + `support_email`, and public Razorpay-free wording audit).
+- **Files created or changed:**
+  - `packages/shared/src/{constants,validation,types/database,contracts/payment,server/index}.ts`
+  - `apps/storefront/src/lib/payments/{cashfree,index,reconcile,razorpay}.ts`
+  - `apps/storefront/src/app/api/webhooks/cashfree/route.ts` (new)
+  - `apps/storefront/src/app/api/checkout/{create-order,verify}/route.ts`
+  - `apps/storefront/src/app/{order-success,about,faq,contact,policies/{privacy,refunds,shipping,terms}}/page.tsx`
+  - `apps/storefront/src/components/{CheckoutClient,CartDrawer,HomeSections,ProductDetailClient,SiteFooter}.tsx`
+  - `apps/storefront/src/lib/{catalog,store-data}.ts`
+  - `apps/storefront/package.json`, `apps/storefront/.env.example`
+  - `apps/admin/src/app/{settings/page,actions}.ts`
+  - `supabase/migrations/20261225000001_cashfree_and_contact_email.sql` (new)
+  - `tests/{payments-and-webhooks,db-schema-rls,storefront-isolation-audit}.test.ts`
+  - `README.md`
+- **Commands run:** `npm uninstall framer-motion --workspace=@alcamist/storefront`; `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed** (per earlier instruction: wait for explicit user approval before committing/pushing).
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (`0 errors`, 1 minor warning cleaned in `cashfree.ts`), `test` PASS (`47/47` across 7 files), `build:storefront` PASS (33 routes including `/api/webhooks/cashfree`), `build:admin` PASS (9 routes + `/robots.txt` + `Proxy`).
+- **What you need to do manually:** Follow the Cashfree sandbox setup & live testing walkthrough (run migration `20261225000001_cashfree_and_contact_email.sql` in Supabase, add Cashfree sandbox env vars in Vercel, register webhook URL `/api/webhooks/cashfree`, approve commit/push when ready).
+- **What comes next:** Confirm whether to clean up the dormant `mouth-paste` fallback alias, approve commit/push, and walk through live Cashfree sandbox testing step by step.
+
+### Step 29 — 2026-12-26 — Make Product Card Variant & Pack Chips Selectable (Uncommitted)
+- **What was done:**
+  - Added pure selection helpers in `apps/storefront/src/lib/product-card-selection.ts` (`getInitialVariant`, `resolveSelectedVariant`, `selectVariantById`, `getAdjacentInStockVariantId`, `getCardTags`, `buildProductHref`, `buildCartItemFromVariant`).
+  - Kept `ProductCard.tsx` as a Server Component shell (`ScrollReveal`) wrapping a small client island `ProductCardInteractive.tsx` (zero `framer-motion`).
+  - Made every variant/pack chip a real keyboard-accessible `<button role="radio">` (`role="radiogroup"`, `aria-checked`, `aria-disabled`, `disabled` for out-of-stock, `ArrowLeft`/`ArrowRight` navigation skipping out-of-stock items, `>= 44px` touch targets, colour swatch dots on Roll-On chips, visible focus ring).
+  - Roll-On Stick chips cross-fade card backdrop colour (`alcamist-backdrop-out`, GPU `opacity` only, `prefers-reduced-motion` compliant), swap artwork & label (`alcamist-pdp-swap`, `transform` + `opacity` only) matching hero colours (`Natural` `#1F5BFF`, `Aloe Vera` `#00875A`, `Turmeric` `#FF8A00`, `Charcoal` `#6B2BD9`).
+  - Body Deo Bar (`Single Bar`, `Pack of 3`) and Spray Deo (`Single`, `Pack of 2`) chips swap pack artwork, price, MRP, and `% Off` discount badge live.
+  - Deduplicated ingredient tags and benefit pills case-insensitively (`getCardTags`) so `Potassium Alum (Phitkari)` renders **once, not twice**.
+  - Wired both image and title links to `/products/[slug]?variant=<sku>`, and added `ProductDetailQueryWrapper.tsx` inside `<Suspense>` in `apps/storefront/src/app/products/[slug]/page.tsx` so PDP pre-selects the exact variant while staying SSG/ISR (`revalidate = 300`).
+  - `Add to Cart` adds the currently selected variant (`qty: 1`); checkout pricing remains strictly server-verified.
+  - Added 6 unit tests in `tests/product-card-selection.test.ts` (default selection, hero colour parity, variant/pack switching, out-of-stock blocking + keyboard arrow skipping, ingredient deduplication, cart item + PDP link builders).
+- **Files created or changed:**
+  - `apps/storefront/src/lib/product-card-selection.ts` (new)
+  - `apps/storefront/src/components/{ProductCardInteractive,ProductDetailQueryWrapper}.tsx` (new)
+  - `apps/storefront/src/components/{ProductCard,ProductDetailClient}.tsx`
+  - `apps/storefront/src/app/{globals.css,products/[slug]/page.tsx}`
+  - `tests/product-card-selection.test.ts` (new)
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**. **Not committed or pushed** (per explicit user instruction).
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`53/53` across 8 files), `build:storefront` PASS (33 routes; `/products/[slug]` remains SSG/ISR `5m`). **Not visually tested in a real browser viewport** (no Playwright/Chrome DevTools port in this environment); responsive audit tests + `min-h-[44px]`/`flex-wrap` rules verified in code.
+- **What you need to do manually:** Test clicking/tapping chips across phone, tablet, and laptop widths at `http://localhost:3000`, verify clicking image/title opens the pre-selected variant on the PDP, and confirm Add to Cart shows the right variant in the bag drawer.
+- **What comes next:** Await user review and explicit commit/push approval.

@@ -22,15 +22,20 @@ export function ProductDetailClient({
   product,
   reviews,
   settings,
+  initialVariantId,
 }: {
   product: ProductWithVariants;
   reviews: ReviewRow[];
   settings: StoreSettingsRow;
+  initialVariantId?: string;
 }) {
   const addItem = useCartStore((s) => s.addItem);
   const defaultVariant =
     product.variants.find((v) => v.is_default) ?? product.variants[0]!;
-  const [selectedVariantId, setSelectedVariantId] = useState(defaultVariant.id);
+  const resolvedInitial =
+    (initialVariantId ? product.variants.find((v) => v.id === initialVariantId) : undefined) ??
+    defaultVariant;
+  const [selectedVariantId, setSelectedVariantId] = useState(resolvedInitial.id);
   const [quantity, setQuantity] = useState(1);
 
   const selectedVariant =
@@ -287,7 +292,7 @@ export function ProductDetailClient({
               <div className="flex items-start gap-3">
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#B6F000]" />
                 <div>
-                  <p className="font-bold">Prepaid Only (Razorpay)</p>
+                  <p className="font-bold">Secure Online Payment</p>
                   <p className="text-xs text-white/75">UPI, Cards &amp; Netbanking. No COD.</p>
                 </div>
               </div>

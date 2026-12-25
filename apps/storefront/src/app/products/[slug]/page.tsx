@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import {
   getActiveProducts,
@@ -7,6 +8,7 @@ import {
   getStoreSettings,
 } from '@/lib/catalog';
 import { ProductDetailClient } from '@/components/ProductDetailClient';
+import { ProductDetailQueryWrapper } from '@/components/ProductDetailQueryWrapper';
 
 export const revalidate = 300;
 
@@ -71,7 +73,11 @@ export default async function ProductPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ProductDetailClient product={product} reviews={reviews} settings={settings} />
+      <Suspense
+        fallback={<ProductDetailClient product={product} reviews={reviews} settings={settings} />}
+      >
+        <ProductDetailQueryWrapper product={product} reviews={reviews} settings={settings} />
+      </Suspense>
     </>
   );
 }

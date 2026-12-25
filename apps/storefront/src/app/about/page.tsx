@@ -34,7 +34,7 @@ const PRINCIPLES = [
     bg: '#00C2B8',
     text: '#0B0B0F',
     title: 'Simple guest checkout & clear pricing',
-    body: 'INR pricing, prepaid orders via Razorpay, free shipping above ₹699 (₹60 flat below), and live order tracking using only your order number and mobile number—no account wall required.',
+    body: 'INR pricing, prepaid orders via secure online payment, free shipping above ₹699 (₹60 flat below), and live order tracking using only your order number and mobile number—no account wall required.',
   },
 ];
 

@@ -17,8 +17,9 @@ export default async function ShippingPolicyPage() {
           1. Shipping Charges &amp; Payment Mode
         </h2>
         <p className="mt-2">
-          We ship <strong>prepaid orders only</strong> (UPI, cards, and netbanking via Razorpay)
-          across India. Cash on Delivery (COD) is not available.
+          We ship <strong>prepaid orders only</strong> (UPI, cards, and netbanking via secure
+          online payment processed by Cashfree Payments) across India. Cash on Delivery (COD) is
+          not available.
         </p>
         <ul className="mt-2 list-disc space-y-1.5 pl-6">
           <li>
@@ -75,7 +76,13 @@ export default async function ShippingPolicyPage() {
         <p className="mt-2">
           If your parcel arrives visibly crushed, wet, or tampered with, take clear photos before
           discarding the outer carton and contact us via the Contact &amp; Grievance page with your
-          order number so we can review a replacement or refund.
+          order number so we can review a replacement or refund. Email:{' '}
+          <a
+            href={`mailto:${settings.support_email}`}
+            className="font-semibold underline underline-offset-2 hover:opacity-70"
+          >
+            {settings.support_email}
+          </a>.
         </p>
       </section>
     </PolicyPageShell>

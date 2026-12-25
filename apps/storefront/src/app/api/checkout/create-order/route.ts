@@ -8,7 +8,11 @@ import {
   type StoreSettingsRow,
 } from '@alcamist/shared';
 import { generateOrderNumber } from '@alcamist/shared/server';
-import { createPaymentGateway, hasRazorpayEnv } from '@/lib/payments/razorpay';
+import {
+  getActivePaymentGateway,
+  getActivePaymentGatewayName,
+  hasActiveGatewayEnv,
+} from '@/lib/payments';
 import { enforceRateLimit, getClientIp } from '@/lib/rate-limit';
 import { createServiceSupabaseClient, hasServiceRoleEnv } from '@/lib/supabase/server';
 
@@ -40,11 +44,14 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!hasServiceRoleEnv() || !hasRazorpayEnv()) {
+  if (!hasServiceRoleEnv() || !hasActiveGatewayEnv()) {
+    const activeGateway = getActivePaymentGatewayName();
     return NextResponse.json(
       {
         error:
-          'Checkout is not configured yet. Add Supabase service-role and Razorpay test keys to apps/storefront/.env.local.',
+          activeGateway === 'cashfree'
+            ? 'Checkout is not configured yet. Add Supabase service-role and Cashfree sandbox keys in environment variables.'
+            : 'Checkout is not configured yet. Add Supabase service-role and payment gateway keys in environment variables.',
       },
       { status: 503 },
     );
@@ -175,14 +182,21 @@ export async function POST(request: Request) {
   }
 
   const orderNumber = generateOrderNumber();
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin
+  ).replace(/\/$/, '');
 
   let gatewayResult;
   try {
-    const gateway = createPaymentGateway();
+    const gateway = getActivePaymentGateway();
     gatewayResult = await gateway.createOrder({
       orderNumber,
       amountPaise: totals.totalPaise,
       currency: 'INR',
+      customerName: input.customerName,
+      customerPhone: input.customerPhone,
+      returnUrl: `${siteUrl}/order-success?order={order_id}`,
+      notifyUrl: `${siteUrl}/api/webhooks/${gateway.name}`,
       notes: {
         order_number: orderNumber,
         phone: input.customerPhone,
@@ -260,12 +274,18 @@ export async function POST(request: Request) {
     status_to: 'pending',
     message: 'Order initiated and awaiting prepaid payment confirmation.',
     event_key: `order_created:${orderRow.id}`,
+    metadata: {
+      gateway: gatewayResult.gateway,
+      provider_reference_id: gatewayResult.providerReferenceId ?? null,
+    },
   });
 
   return NextResponse.json({
     orderNumber: orderRow.order_number,
     gateway: gatewayResult.gateway,
     gatewayOrderId: gatewayResult.gatewayOrderId,
+    paymentSessionId: gatewayResult.paymentSessionId,
+    checkoutMode: gatewayResult.checkoutMode,
     amountPaise: gatewayResult.amountPaise,
     currency: gatewayResult.currency,
     publicCheckoutKey: gatewayResult.publicCheckoutKey,

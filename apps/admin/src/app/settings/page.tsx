@@ -93,6 +93,17 @@ export default async function AdminSettingsPage() {
             />
           </label>
           <label className="text-sm">
+            <span className="font-medium">Support email (single public contact)</span>
+            <input
+              type="email"
+              inputMode="email"
+              name="supportEmail"
+              required
+              defaultValue={settings.support_email ?? 'contactalumist@gmail.com'}
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-border-warm px-3 py-2 text-base"
+            />
+          </label>
+          <label className="text-sm">
             <span className="font-medium">Support phone</span>
             <input
               type="tel"

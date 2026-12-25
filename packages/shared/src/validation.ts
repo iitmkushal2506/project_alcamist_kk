@@ -101,6 +101,7 @@ export const adminStoreSettingsSchema = z.object({
   sellerLegalName: z.string().trim().min(2).max(200),
   sellerAddress: z.string().trim().min(5).max(500),
   supportPhone: z.string().trim().min(5).max(80),
+  supportEmail: z.string().trim().email().max(160),
   grievanceOfficerName: z.string().trim().min(2).max(120),
   grievanceOfficerContact: z.string().trim().min(5).max(200),
 });

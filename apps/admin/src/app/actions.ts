@@ -34,6 +34,7 @@ export async function updateStoreSettingsAction(formData: FormData) {
     sellerLegalName: String(formData.get('sellerLegalName') ?? ''),
     sellerAddress: String(formData.get('sellerAddress') ?? ''),
     supportPhone: String(formData.get('supportPhone') ?? ''),
+    supportEmail: String(formData.get('supportEmail') ?? 'contactalumist@gmail.com'),
     grievanceOfficerName: String(formData.get('grievanceOfficerName') ?? ''),
     grievanceOfficerContact: String(formData.get('grievanceOfficerContact') ?? ''),
   });
@@ -55,6 +56,7 @@ export async function updateStoreSettingsAction(formData: FormData) {
       seller_legal_name: parsed.data.sellerLegalName,
       seller_address: parsed.data.sellerAddress,
       support_phone: parsed.data.supportPhone,
+      support_email: parsed.data.supportEmail,
       grievance_officer_name: parsed.data.grievanceOfficerName,
       grievance_officer_contact: parsed.data.grievanceOfficerContact,
     })

@@ -69,9 +69,9 @@ export default async function PrivacyPolicyPage() {
         </p>
         <ul className="mt-2 list-disc space-y-1.5 pl-6">
           <li>
-            <strong>Payments (Razorpay):</strong> UPI, card, and netbanking details are processed
-            directly by Razorpay. ALUMIST never receives or stores your card numbers, CVV, or UPI
-            PINs.
+            <strong>Payments (Cashfree Payments):</strong> UPI, card, and netbanking details are
+            processed directly by Cashfree Payments. ALUMIST never receives or stores your card
+            numbers, CVV, or UPI PINs.
           </li>
           <li>
             <strong>Shipping &amp; Logistics:</strong> Your name, delivery address, PIN code, and
@@ -113,26 +113,27 @@ export default async function PrivacyPolicyPage() {
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
           7. Grievance Redressal Contact
         </h2>
-        {hasGrievanceName || hasGrievanceContact ? (
-          <p className="mt-2">
-            {hasGrievanceName && (
-              <>
-                <strong>Grievance Officer:</strong> {settings.grievance_officer_name}
-                <br />
-              </>
-            )}
-            {hasGrievanceContact && (
-              <>
-                <strong>Contact:</strong> {settings.grievance_officer_contact}
-              </>
-            )}
-          </p>
-        ) : (
-          <p className="mt-2">
-            Please see our Contact &amp; Grievance page for current officer details and response
-            timelines.
-          </p>
-        )}
+        <p className="mt-2">
+          <strong>Email:</strong>{' '}
+          <a
+            href={`mailto:${settings.support_email}`}
+            className="font-semibold underline underline-offset-2 hover:opacity-70"
+          >
+            {settings.support_email}
+          </a>
+          {hasGrievanceName && (
+            <>
+              <br />
+              <strong>Grievance Officer:</strong> {settings.grievance_officer_name}
+            </>
+          )}
+          {hasGrievanceContact && (
+            <>
+              <br />
+              <strong>Contact:</strong> {settings.grievance_officer_contact}
+            </>
+          )}
+        </p>
       </section>
     </PolicyPageShell>
   );

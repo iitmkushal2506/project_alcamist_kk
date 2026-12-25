@@ -1,8 +1,9 @@
-import type {
-  ProductWithVariants,
-  PromotionRow,
-  ReviewRow,
-  StoreSettingsRow,
+import {
+  DEFAULT_CONTACT_EMAIL,
+  type ProductWithVariants,
+  type PromotionRow,
+  type ReviewRow,
+  type StoreSettingsRow,
 } from '@alcamist/shared';
 import { STORE_ARTICLES } from './articles-data';
 
@@ -27,6 +28,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsRow = {
   seller_address: '',
   country_of_origin_default: 'India',
   support_phone: '',
+  support_email: DEFAULT_CONTACT_EMAIL,
   grievance_officer_name: '',
   grievance_officer_contact: '',
   updated_at: NOW_ISO,

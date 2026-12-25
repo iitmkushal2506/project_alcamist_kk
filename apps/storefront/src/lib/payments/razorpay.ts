@@ -75,7 +75,7 @@ export class RazorpayGateway implements PaymentGateway {
   }
 }
 
-export function createPaymentGateway(): PaymentGateway {
+export function createRazorpayGateway(): RazorpayGateway {
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
@@ -85,3 +85,6 @@ export function createPaymentGateway(): PaymentGateway {
   }
   return new RazorpayGateway(keyId, keySecret, webhookSecret);
 }
+
+/** Backwards-compatible alias kept dormant for Razorpay fallback. */
+export const createPaymentGateway = createRazorpayGateway;
