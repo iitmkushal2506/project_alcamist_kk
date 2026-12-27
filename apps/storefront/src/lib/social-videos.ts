@@ -1,9 +1,11 @@
-export type SocialVideoPlatform = 'instagram_reel' | 'youtube_short';
+export type SocialVideoPlatform = 'instagram_reel' | 'youtube_short' | 'uploaded_video';
 
 export interface SocialVideoItem {
   id: string;
+  sourceType?: 'url' | 'upload';
   platform: SocialVideoPlatform;
   url: string;
+  videoSrc?: string | null;
   caption: string;
   creatorHandle: string;
   accentBg: string;
@@ -11,7 +13,7 @@ export interface SocialVideoItem {
 }
 
 export interface ParsedSocialVideo {
-  platform: SocialVideoPlatform;
+  platform: 'instagram_reel' | 'youtube_short';
   embedUrl: string;
   thumbnailUrl: string | null;
   externalUrl: string;
@@ -75,8 +77,7 @@ export function parseSocialVideoUrl(rawUrl: string): ParsedSocialVideo | null {
 }
 
 /**
- * Add verified, published Instagram Reel or YouTube Shorts entries here.
- * Leave empty until real customer or creator videos exist — no empty slots
- * or fabricated entries are shown on the storefront.
+ * Fallback static list (empty — reels and uploaded videos are now managed in Admin
+ * via the `social_videos` table and `social-videos` Supabase Storage bucket).
  */
 export const SOCIAL_REVIEW_VIDEOS: SocialVideoItem[] = [];

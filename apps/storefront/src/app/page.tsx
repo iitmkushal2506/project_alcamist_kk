@@ -1,5 +1,6 @@
 import {
   getActiveProducts,
+  getActiveSocialVideos,
   getApprovedReviews,
   getPublishedArticles,
   getStoreSettings,
@@ -11,11 +12,12 @@ import { TrustEditorialSections } from '@/components/HomeSections';
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const [settings, products, reviews, articles] = await Promise.all([
+  const [settings, products, reviews, articles, socialVideos] = await Promise.all([
     getStoreSettings(),
     getActiveProducts(),
     getApprovedReviews(),
     getPublishedArticles(),
+    getActiveSocialVideos(),
   ]);
 
   const rollOn = products.find((p) => p.category === 'roll-on') ?? products[0];
@@ -56,6 +58,7 @@ export default async function HomePage() {
       <TrustEditorialSections
         reviews={reviews}
         articles={articles}
+        socialVideos={socialVideos}
         freeShippingThresholdPaise={settings.free_shipping_threshold_paise}
         flatShippingFeePaise={settings.flat_shipping_fee_paise}
       />

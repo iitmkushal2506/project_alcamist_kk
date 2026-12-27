@@ -283,3 +283,22 @@ export interface NotificationLogRow {
   created_at: string;
   updated_at: string;
 }
+
+export type SocialVideoSourceType = 'url' | 'upload';
+export type SocialVideoDbPlatform = 'instagram_reel' | 'youtube_short' | 'uploaded_video';
+
+export interface SocialVideoRow {
+  id: string;
+  source_type: SocialVideoSourceType;
+  platform: SocialVideoDbPlatform;
+  video_url: string | null;
+  storage_path: string | null;
+  caption: string;
+  creator_handle: string;
+  accent_bg: string;
+  accent_text: '#FFFFFF' | '#0B0B0F';
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}

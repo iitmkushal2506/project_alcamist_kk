@@ -3,8 +3,12 @@ import Link from 'next/link';
 import { ArrowRight, BookOpen, ChevronDown, ShieldCheck, Truck } from 'lucide-react';
 import type { ArticleRow, ReviewRow } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
-import { SOCIAL_REVIEW_VIDEOS } from '@/lib/social-videos';
+import { parseSocialVideoUrl, SOCIAL_REVIEW_VIDEOS, type SocialVideoItem } from '@/lib/social-videos';
 import { LineupPosterShowcase } from './LineupPosterShowcase';
+import {
+  PreviewReelsCarousel,
+  PreviewWrittenReviewsCarousel,
+} from './ReviewsPreviewCarousels';
 import { ScrollReveal } from './ScrollReveal';
 import { SocialVideoReviews } from './SocialVideoReviews';
 import { WrittenReviewsCarousel } from './WrittenReviewsCarousel';
@@ -89,41 +93,54 @@ const BRAND_PRINCIPLES = [
 export function TrustEditorialSections({
   reviews,
   articles,
+  socialVideos = [],
   freeShippingThresholdPaise = 69900,
   flatShippingFeePaise = 6000,
 }: {
   reviews: ReviewRow[];
   articles: ArticleRow[];
+  socialVideos?: SocialVideoItem[];
   freeShippingThresholdPaise?: number;
   flatShippingFeePaise?: number;
 }) {
   const realReviews = reviews.filter((r) => !r.is_placeholder);
-  const realVideos = SOCIAL_REVIEW_VIDEOS.filter((v) => v.url.trim().length > 0);
+  const candidateVideos = socialVideos.length > 0 ? socialVideos : SOCIAL_REVIEW_VIDEOS;
+  const realVideos = candidateVideos.filter((v) =>
+    v.sourceType === 'upload'
+      ? Boolean(v.videoSrc?.trim())
+      : parseSocialVideoUrl(v.url) !== null,
+  );
   const hasRealFeedback = realReviews.length > 0 || realVideos.length > 0;
 
   return (
     <>
-      {/* Reviews — rendered only when verified real reviews or videos exist */}
-      {hasRealFeedback && (
-        <section className="border-t border-black/10 bg-white py-16 sm:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="inline-flex rounded-full bg-[#00C2B8] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
-                  Verified Feedback
-                </p>
-                <h2 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-5xl">
-                  Real feedback lives here.
-                </h2>
-              </div>
+      {/* Reviews & Reels — always visible; shows clean neutral preview frames until real content is added in Admin */}
+      <section className="border-t border-black/10 bg-white py-16 sm:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="inline-flex rounded-full bg-[#00C2B8] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
+                {hasRealFeedback ? 'Verified Feedback' : 'Reels & Reviews'}
+              </p>
+              <h2 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-5xl">
+                Real feedback lives here.
+              </h2>
             </div>
-
-            {realVideos.length > 0 && <SocialVideoReviews videos={realVideos} />}
-
-            {realReviews.length > 0 && <WrittenReviewsCarousel reviews={realReviews} />}
           </div>
-        </section>
-      )}
+
+          {realVideos.length > 0 ? (
+            <SocialVideoReviews videos={realVideos} />
+          ) : (
+            <PreviewReelsCarousel />
+          )}
+
+          {realReviews.length > 0 ? (
+            <WrittenReviewsCarousel reviews={realReviews} />
+          ) : (
+            <PreviewWrittenReviewsCarousel />
+          )}
+        </div>
+      </section>
 
       {/* Interactive official product poster showcase */}
       <section className="border-t border-black/10 bg-white py-16 sm:py-24">

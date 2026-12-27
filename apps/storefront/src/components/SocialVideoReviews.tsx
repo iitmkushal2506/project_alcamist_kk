@@ -14,7 +14,12 @@ function PlatformBadge({
   platform: SocialVideoItem['platform'];
   onLight: boolean;
 }) {
-  const label = platform === 'instagram_reel' ? 'IG Reel' : 'YT Short';
+  const label =
+    platform === 'instagram_reel'
+      ? 'IG Reel'
+      : platform === 'youtube_short'
+        ? 'YT Short'
+        : 'Video';
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] ${
@@ -28,15 +33,20 @@ function PlatformBadge({
 }
 
 /**
- * Independent click-to-play carousel for Instagram Reels & YouTube Shorts.
- * Zero iframes load on initial paint; stops off-screen playback when navigating.
+ * Independent click-to-play carousel for Instagram Reels, YouTube Shorts,
+ * and admin-uploaded vertical videos. Zero iframes or heavy video bytes load
+ * on initial paint; stops off-screen playback when navigating.
  */
 export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  const playableVideos = videos.filter((v) => parseSocialVideoUrl(v.url) !== null);
+  const playableVideos = videos.filter((v) =>
+    v.sourceType === 'upload'
+      ? Boolean(v.videoSrc?.trim())
+      : parseSocialVideoUrl(v.url) !== null,
+  );
   if (playableVideos.length === 0) return null;
 
   const scrollToSlide = (nextIdx: number) => {
@@ -112,9 +122,16 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
         style={{ scrollbarWidth: 'none' }}
       >
         {playableVideos.map((item, idx) => {
-          const parsed = parseSocialVideoUrl(item.url);
-          const isPlaying = activeVideoId === item.id && parsed !== null;
+          const isUpload = item.sourceType === 'upload' && Boolean(item.videoSrc);
+          const parsed = isUpload ? null : parseSocialVideoUrl(item.url);
+          const isPlaying = activeVideoId === item.id && (isUpload || parsed !== null);
           const isLightAccent = item.accentText === '#0B0B0F';
+          const accessibleKind =
+            item.platform === 'instagram_reel'
+              ? 'Instagram Reel'
+              : item.platform === 'youtube_short'
+                ? 'YouTube Short'
+                : 'Video';
 
           return (
             <article
@@ -124,7 +141,17 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
               className="relative flex aspect-[9/16] w-[74vw] max-w-[270px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[2rem] shadow-md sm:w-[250px] lg:w-[calc((100%-2rem)/3)] lg:max-w-[300px]"
               style={{ backgroundColor: item.accentBg, color: item.accentText }}
             >
-              {isPlaying && parsed ? (
+              {isPlaying && isUpload && item.videoSrc ? (
+                <video
+                  src={item.videoSrc}
+                  controls
+                  autoPlay
+                  playsInline
+                  preload="metadata"
+                  className="h-full w-full bg-black object-cover"
+                  aria-label={item.caption || 'Customer video'}
+                />
+              ) : isPlaying && parsed ? (
                 <iframe
                   src={parsed.embedUrl}
                   title={item.caption}
@@ -160,40 +187,27 @@ export function SocialVideoReviews({ videos }: { videos: SocialVideoItem[] }) {
                   </div>
 
                   <div className="relative z-10 flex flex-1 items-center justify-center px-4">
-                    {parsed ? (
-                      <button
-                        type="button"
-                        onClick={() => setActiveVideoId(item.id)}
-                        aria-label={`Play ${item.platform === 'instagram_reel' ? 'Instagram Reel' : 'YouTube Short'}: ${item.caption}`}
-                        className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-[#B6F000] text-[#0B0B0F] shadow-xl transition-transform active:scale-95 [@media(hover:hover)]:hover:scale-105"
-                      >
-                        <Play className="ml-1 h-7 w-7 fill-current" />
-                      </button>
-                    ) : (
-                      <div
-                        className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-5 text-center ${
-                          isLightAccent
-                            ? 'border-[#0B0B0F]/35 bg-[#0B0B0F]/5'
-                            : 'border-white/40 bg-white/10'
-                        }`}
-                      >
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#B6F000] text-[#0B0B0F]">
-                          <Play className="ml-0.5 h-5 w-5 fill-current" />
-                        </div>
-                        <p className="mt-3 text-[11px] font-extrabold uppercase tracking-[0.1em]">
-                          Add Video URL
-                        </p>
-                      </div>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setActiveVideoId(item.id)}
+                      aria-label={`Play ${accessibleKind}: ${item.caption || item.creatorHandle || 'video'}`}
+                      className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-[#B6F000] text-[#0B0B0F] shadow-xl transition-transform active:scale-95 [@media(hover:hover)]:hover:scale-105"
+                    >
+                      <Play className="ml-1 h-7 w-7 fill-current" />
+                    </button>
                   </div>
 
                   <div className={`relative z-10 p-4 pt-2 ${parsed?.thumbnailUrl ? 'text-white' : ''}`}>
-                    <p className="text-xs font-extrabold tracking-[0.04em] opacity-90">
-                      {item.creatorHandle}
-                    </p>
-                    <p className="mt-1 line-clamp-2 text-xs font-medium leading-snug opacity-90">
-                      {item.caption}
-                    </p>
+                    {item.creatorHandle && (
+                      <p className="text-xs font-extrabold tracking-[0.04em] opacity-90">
+                        {item.creatorHandle}
+                      </p>
+                    )}
+                    {item.caption && (
+                      <p className="mt-1 line-clamp-2 text-xs font-medium leading-snug opacity-90">
+                        {item.caption}
+                      </p>
+                    )}
                     {parsed && (
                       <a
                         href={parsed.externalUrl}

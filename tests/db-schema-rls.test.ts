@@ -148,6 +148,13 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
       ),
       'utf8',
     );
+    const migration9Sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261227000006_social_videos_and_storage.sql',
+      ),
+      'utf8',
+    );
     const seedSql = readFileSync(path.resolve(process.cwd(), 'supabase/seed.sql'), 'utf8');
 
     await db.exec(schemaSql);
@@ -158,6 +165,7 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
     await db.exec(migration5Sql);
     await db.exec(migration7Sql);
     await db.exec(migration8Sql);
+    await db.exec(migration9Sql);
     await db.exec(seedSql);
     await db.exec(migration6Sql);
 
@@ -859,5 +867,58 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
     expect(r2.rows[0]?.result.allowed).toBe(true);
     expect(r3.rows[0]?.result.allowed).toBe(false);
     expect(r3.rows[0]?.result.remaining).toBe(0);
+  });
+
+  it('enforces RLS and source constraints on social_videos (anon reads active only, cannot mutate)', async () => {
+    // Upload row without storage_path MUST fail CHECK constraint
+    await expect(
+      queryAsRole(
+        db,
+        'authenticated',
+        ADMIN_ID,
+        `INSERT INTO public.social_videos (source_type, platform, video_url, caption, creator_handle, is_active)
+         VALUES ('upload', 'uploaded_video', NULL, 'Invalid upload', '@alumist', false);`,
+      ),
+    ).rejects.toThrow();
+
+    await queryAsRole(
+      db,
+      'authenticated',
+      ADMIN_ID,
+      `INSERT INTO public.social_videos (source_type, platform, video_url, caption, creator_handle, is_active)
+       VALUES ('url', 'youtube_short', 'https://www.youtube.com/shorts/dQw4w9WgXcQ', 'Active short', '@alumist', true);`,
+    );
+    await queryAsRole(
+      db,
+      'authenticated',
+      ADMIN_ID,
+      `INSERT INTO public.social_videos (source_type, platform, storage_path, caption, creator_handle, is_active)
+       VALUES ('upload', 'uploaded_video', 'reels/sample.mp4', 'Hidden upload', '@alumist', false);`,
+    );
+
+    const anonRows = await queryAsRole<{ caption: string }>(
+      db,
+      'anon',
+      null,
+      `SELECT caption FROM public.social_videos;`,
+    );
+    expect(anonRows.rows.map((r) => r.caption)).toEqual(['Active short']);
+
+    await expect(
+      execAsRole(
+        db,
+        'anon',
+        null,
+        `INSERT INTO public.social_videos (source_type, platform, video_url) VALUES ('url', 'instagram_reel', 'https://www.instagram.com/reel/ABC/');`,
+      ),
+    ).rejects.toThrow();
+
+    const adminRows = await queryAsRole<{ caption: string }>(
+      db,
+      'authenticated',
+      ADMIN_ID,
+      `SELECT caption FROM public.social_videos ORDER BY caption ASC;`,
+    );
+    expect(adminRows.rows.map((r) => r.caption)).toEqual(['Active short', 'Hidden upload']);
   });
 });

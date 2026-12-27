@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import {
   DEFAULT_CONTACT_EMAIL,
+  STORAGE_BUCKET_SOCIAL_VIDEOS,
   type ArticleRow,
   type ProductImageRow,
   type ProductRow,
@@ -9,8 +10,10 @@ import {
   type ProductWithVariants,
   type PromotionRow,
   type ReviewRow,
+  type SocialVideoRow,
   type StoreSettingsRow,
 } from '@alcamist/shared';
+import type { SocialVideoItem } from './social-videos';
 import {
   DEFAULT_ARTICLES,
   DEFAULT_PRODUCTS,
@@ -26,6 +29,14 @@ export function getPublicProductImageUrl(storagePath: string | null | undefined)
   const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!baseUrl) return null;
   return `${baseUrl}/storage/v1/object/public/product-images/${storagePath.replace(/^\/+/, '')}`;
+}
+
+export function getPublicSocialVideoUrl(storagePath: string | null | undefined): string | null {
+  if (!storagePath) return null;
+  if (storagePath.startsWith('http://') || storagePath.startsWith('https://')) return storagePath;
+  const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!baseUrl) return null;
+  return `${baseUrl}/storage/v1/object/public/${STORAGE_BUCKET_SOCIAL_VIDEOS}/${storagePath.replace(/^\/+/, '')}`;
 }
 
 function getFallbackContactEmail(): string {
@@ -218,5 +229,62 @@ export const getArticleBySlug = cache(async (slug: string): Promise<ArticleRow |
     return data as ArticleRow;
   } catch {
     return DEFAULT_ARTICLES.find((a) => a.slug === slug) ?? null;
+  }
+});
+
+/**
+ * Loads active Instagram Reels, YouTube Shorts, and direct video uploads
+ * managed inside Admin (`public.social_videos`). Gracefully returns `[]` if
+ * the table has not been migrated yet or has no active videos.
+ */
+export const getActiveSocialVideos = cache(async (): Promise<SocialVideoItem[]> => {
+  if (!hasPublicSupabaseEnv()) return [];
+  try {
+    const supabase = createPublicSupabaseClient();
+    const { data, error } = await supabase
+      .from('social_videos')
+      .select(
+        'id, source_type, platform, video_url, storage_path, caption, creator_handle, accent_bg, accent_text, sort_order',
+      )
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    if (error || !data) return [];
+    const rows = data as SocialVideoRow[];
+    return rows
+      .map((row): SocialVideoItem | null => {
+        if (row.source_type === 'upload') {
+          const src = getPublicSocialVideoUrl(row.storage_path);
+          if (!src) return null;
+          return {
+            id: row.id,
+            sourceType: 'upload',
+            platform: 'uploaded_video',
+            url: '',
+            videoSrc: src,
+            caption: row.caption,
+            creatorHandle: row.creator_handle,
+            accentBg: row.accent_bg || '#00875A',
+            accentText: row.accent_text === '#0B0B0F' ? '#0B0B0F' : '#FFFFFF',
+          };
+        }
+        if (!row.video_url) return null;
+        return {
+          id: row.id,
+          sourceType: 'url',
+          platform: row.platform,
+          url: row.video_url,
+          videoSrc: null,
+          caption: row.caption,
+          creatorHandle: row.creator_handle,
+          accentBg: row.accent_bg || '#00875A',
+          accentText: row.accent_text === '#0B0B0F' ? '#0B0B0F' : '#FFFFFF',
+        };
+      })
+      .filter((v): v is SocialVideoItem => v !== null);
+  } catch {
+    return [];
   }
 });

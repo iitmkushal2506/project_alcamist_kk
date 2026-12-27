@@ -28,7 +28,7 @@ const NAV_ITEMS = [
   { href: '/products', label: 'Products & Stock', icon: Package },
   { href: '/pincodes', label: 'PIN Codes', icon: MapPin },
   { href: '/promotions', label: 'Promotions', icon: Tag },
-  { href: '/reviews', label: 'Reviews', icon: MessageSquareCheck },
+  { href: '/reviews', label: 'Reels & Reviews', icon: MessageSquareCheck },
   { href: '/settings', label: 'Delivery & Settings', icon: Settings },
 ];
 

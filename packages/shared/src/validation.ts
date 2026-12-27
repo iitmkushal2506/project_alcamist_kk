@@ -91,6 +91,11 @@ export const submitReviewSchema = z.object({
   body: z.string().trim().min(10, 'Please share a few more words').max(1500),
 });
 
+export const adminCreateReviewSchema = submitReviewSchema.extend({
+  isVerifiedPurchase: z.boolean().optional().default(false),
+  status: z.enum(['approved', 'pending']).optional().default('approved'),
+});
+
 export const adminStoreSettingsSchema = z.object({
   freeShippingThresholdPaise: z.number().int().min(0).max(10_000_000),
   flatShippingFeePaise: z.number().int().min(0).max(1_000_000),

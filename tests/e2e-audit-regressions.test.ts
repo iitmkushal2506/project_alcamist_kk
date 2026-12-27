@@ -31,16 +31,16 @@ afterEach(() => {
 });
 
 describe('E2E audit regressions', () => {
-  it('HomeSections hides Reviews & Reels completely when no real reviews or videos exist', () => {
+  it('HomeSections always displays Reels & Reviews with neutral preview frames until real data exists', () => {
     const src = readFileSync(
       path.resolve(process.cwd(), 'apps/storefront/src/components/HomeSections.tsx'),
       'utf8',
     );
-    expect(src).not.toContain('PreviewReelsCarousel');
-    expect(src).not.toContain('PreviewWrittenReviewsCarousel');
+    expect(src).toContain('SocialVideoReviews');
+    expect(src).toContain('WrittenReviewsCarousel');
+    expect(src).toContain('PreviewReelsCarousel');
+    expect(src).toContain('PreviewWrittenReviewsCarousel');
     expect(src).not.toMatch(/empty preview frames/i);
-    expect(src).not.toMatch(/layout preview/i);
-    expect(src).toContain('hasRealFeedback');
   });
 
   it('POST /api/orders/track excludes unpaid orders and returns generic 404 with no data leaked', async () => {

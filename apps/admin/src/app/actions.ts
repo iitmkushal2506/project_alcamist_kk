@@ -1,8 +1,10 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
+  adminCreateReviewSchema,
   adminPromotionSchema,
   adminStoreSettingsSchema,
   deliveryDetailsSchema,
@@ -10,6 +12,7 @@ import {
   mapCourierCheckpointToStatus,
   parsePincodeBulkInput,
   STORAGE_BUCKET_PRODUCT_IMAGES,
+  STORAGE_BUCKET_SOCIAL_VIDEOS,
 } from '@alcamist/shared';
 import { createAdminAuthServerClient, createAdminServiceClient, requireAdminOrThrow } from '@/lib/auth';
 import { getShippingProvider } from '@/lib/shipping/shiprocket';
@@ -826,4 +829,236 @@ export async function deleteServiceablePincodeAction(formData: FormData) {
 
   if (error) throw new Error(error.message);
   revalidatePath('/pincodes');
+}
+
+const ACCENT_TEXT_BY_BG: Record<string, '#FFFFFF' | '#0B0B0F'> = {
+  '#00875A': '#FFFFFF',
+  '#FF8A00': '#0B0B0F',
+  '#1F5BFF': '#FFFFFF',
+  '#6B2BD9': '#FFFFFF',
+  '#FF4D5A': '#0B0B0F',
+  '#00C2B8': '#0B0B0F',
+};
+
+const ALLOWED_VIDEO_TYPES: Record<string, string> = {
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+};
+
+const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB (Supabase Storage limit)
+
+function detectSocialPlatform(rawUrl: string): 'instagram_reel' | 'youtube_short' | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return null;
+  }
+  const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+  if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be') {
+    if (
+      host === 'youtu.be' ||
+      parsed.pathname.startsWith('/shorts/') ||
+      (parsed.pathname === '/watch' && parsed.searchParams.get('v'))
+    ) {
+      return 'youtube_short';
+    }
+    return null;
+  }
+  if (host === 'instagram.com' || host === 'm.instagram.com') {
+    if (/^\/(?:reel|reels)\/[a-zA-Z0-9_-]+/.test(parsed.pathname)) {
+      return 'instagram_reel';
+    }
+    return null;
+  }
+  return null;
+}
+
+export async function addSocialVideoUrlAction(formData: FormData) {
+  await requireAdminOrThrow();
+
+  const videoUrl = String(formData.get('videoUrl') ?? '').trim();
+  const caption = String(formData.get('caption') ?? '').trim().slice(0, 180);
+  const creatorHandle = String(formData.get('creatorHandle') ?? '').trim().slice(0, 60);
+  const accentBg = String(formData.get('accentBg') ?? '#00875A').trim();
+
+  const platform = detectSocialPlatform(videoUrl);
+  if (!platform) {
+    throw new Error('Paste a valid Instagram Reel or YouTube Shorts / YouTube URL.');
+  }
+  const safeAccentBg = ACCENT_TEXT_BY_BG[accentBg] ? accentBg : '#00875A';
+  const accentText = ACCENT_TEXT_BY_BG[safeAccentBg] ?? '#FFFFFF';
+
+  const supabase = createAdminServiceClient();
+  const { data: maxRow } = await supabase
+    .from('social_videos')
+    .select('sort_order')
+    .order('sort_order', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const nextSort = typeof maxRow?.sort_order === 'number' ? maxRow.sort_order + 1 : 0;
+
+  const { error } = await supabase.from('social_videos').insert({
+    source_type: 'url',
+    platform,
+    video_url: videoUrl,
+    storage_path: null,
+    caption,
+    creator_handle: creatorHandle,
+    accent_bg: safeAccentBg,
+    accent_text: accentText,
+    sort_order: nextSort,
+    is_active: true,
+  });
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/reviews');
+}
+
+export async function createSocialVideoUploadUrlAction(params: {
+  contentType: string;
+  fileSizeBytes: number;
+}): Promise<{ storagePath: string; token: string }> {
+  await requireAdminOrThrow();
+
+  const ext = ALLOWED_VIDEO_TYPES[params.contentType];
+  if (!ext) {
+    throw new Error('Only MP4, WebM, or MOV video files are supported.');
+  }
+  if (!Number.isFinite(params.fileSizeBytes) || params.fileSizeBytes <= 0 || params.fileSizeBytes > MAX_VIDEO_SIZE_BYTES) {
+    throw new Error('Video file must be smaller than 50 MB.');
+  }
+
+  const storagePath = `reels/${Date.now()}-${randomUUID()}.${ext}`;
+  const supabase = createAdminServiceClient();
+  const { data, error } = await supabase.storage
+    .from(STORAGE_BUCKET_SOCIAL_VIDEOS)
+    .createSignedUploadUrl(storagePath);
+
+  if (error || !data) {
+    throw new Error(error?.message ?? 'Could not prepare video upload. Run the social_videos migration first.');
+  }
+
+  return { storagePath, token: data.token };
+}
+
+export async function saveUploadedSocialVideoAction(params: {
+  storagePath: string;
+  caption: string;
+  creatorHandle: string;
+  accentBg: string;
+}) {
+  await requireAdminOrThrow();
+
+  const storagePath = params.storagePath.trim();
+  if (!storagePath || !storagePath.startsWith('reels/') || storagePath.includes('..')) {
+    throw new Error('Invalid uploaded video path.');
+  }
+
+  const caption = params.caption.trim().slice(0, 180);
+  const creatorHandle = params.creatorHandle.trim().slice(0, 60);
+  const safeAccentBg = ACCENT_TEXT_BY_BG[params.accentBg] ? params.accentBg : '#00875A';
+  const accentText = ACCENT_TEXT_BY_BG[safeAccentBg] ?? '#FFFFFF';
+
+  const supabase = createAdminServiceClient();
+  const { data: maxRow } = await supabase
+    .from('social_videos')
+    .select('sort_order')
+    .order('sort_order', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const nextSort = typeof maxRow?.sort_order === 'number' ? maxRow.sort_order + 1 : 0;
+
+  const { error } = await supabase.from('social_videos').insert({
+    source_type: 'upload',
+    platform: 'uploaded_video',
+    video_url: null,
+    storage_path: storagePath,
+    caption,
+    creator_handle: creatorHandle,
+    accent_bg: safeAccentBg,
+    accent_text: accentText,
+    sort_order: nextSort,
+    is_active: true,
+  });
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/reviews');
+}
+
+export async function toggleSocialVideoActiveAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const id = String(formData.get('videoId') ?? '').trim();
+  const nextActive = formData.get('nextActive') === 'true';
+  if (!id) throw new Error('Invalid video ID.');
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('social_videos')
+    .update({ is_active: nextActive })
+    .eq('id', id);
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/reviews');
+}
+
+export async function deleteSocialVideoAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const id = String(formData.get('videoId') ?? '').trim();
+  if (!id) throw new Error('Invalid video ID.');
+
+  const supabase = createAdminServiceClient();
+  const { data: row } = await supabase
+    .from('social_videos')
+    .select('id, source_type, storage_path')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (!row) throw new Error('Video not found.');
+
+  if (row.source_type === 'upload' && row.storage_path) {
+    await supabase.storage.from(STORAGE_BUCKET_SOCIAL_VIDEOS).remove([row.storage_path]);
+  }
+
+  const { error } = await supabase.from('social_videos').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+  revalidatePath('/reviews');
+}
+
+export async function createAdminReviewAction(formData: FormData) {
+  await requireAdminOrThrow();
+
+  const parsed = adminCreateReviewSchema.safeParse({
+    productId: String(formData.get('productId') ?? ''),
+    authorName: String(formData.get('authorName') ?? ''),
+    authorCity: String(formData.get('authorCity') ?? ''),
+    rating: Number(formData.get('rating') ?? 5),
+    title: String(formData.get('title') ?? ''),
+    body: String(formData.get('body') ?? ''),
+    isVerifiedPurchase: formData.get('isVerifiedPurchase') === 'on',
+    status: formData.get('status') === 'pending' ? 'pending' : 'approved',
+  });
+
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? 'Please fill in all required review fields.');
+  }
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase.from('reviews').insert({
+    product_id: parsed.data.productId,
+    author_name: parsed.data.authorName,
+    author_city: parsed.data.authorCity || null,
+    rating: parsed.data.rating,
+    title: parsed.data.title,
+    body: parsed.data.body,
+    is_verified_purchase: parsed.data.isVerifiedPurchase,
+    is_placeholder: false,
+    status: parsed.data.status,
+  });
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/reviews');
 }
