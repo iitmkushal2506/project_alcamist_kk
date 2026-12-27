@@ -8,6 +8,8 @@ const bodySchema = z.object({
   pincode: indianPincodeSchema,
 });
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   const limit = await enforceRateLimit(`pincode:${ip}`, 60, 40);

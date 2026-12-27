@@ -43,11 +43,37 @@ export default async function AdminOrdersPage({
   const supabase = createAdminServiceClient();
   const { data: orders } = await supabase
     .from('orders')
-    .select('*, order_items(*)')
+    .select(
+      'id, order_number, payment_status, fulfillment_status, customer_name, customer_phone, shipping_city, shipping_state, shipping_pincode, total_paise, needs_review_reason, awb_tracking_code, courier_name, label_url, delivery_person_name, delivery_person_phone, expected_delivery_time, created_at, order_items(id, product_name_snapshot, variant_title_snapshot, quantity)',
+    )
     .order('created_at', { ascending: false })
     .limit(150);
 
-  type OrderWithItems = OrderRow & { order_items?: OrderItemRow[] };
+  type OrderListItem = Pick<
+    OrderItemRow,
+    'id' | 'product_name_snapshot' | 'variant_title_snapshot' | 'quantity'
+  >;
+  type OrderWithItems = Pick<
+    OrderRow,
+    | 'id'
+    | 'order_number'
+    | 'payment_status'
+    | 'fulfillment_status'
+    | 'customer_name'
+    | 'customer_phone'
+    | 'shipping_city'
+    | 'shipping_state'
+    | 'shipping_pincode'
+    | 'total_paise'
+    | 'needs_review_reason'
+    | 'awb_tracking_code'
+    | 'courier_name'
+    | 'label_url'
+    | 'delivery_person_name'
+    | 'delivery_person_phone'
+    | 'expected_delivery_time'
+    | 'created_at'
+  > & { order_items?: OrderListItem[] };
   const allRows = (orders ?? []) as unknown as OrderWithItems[];
 
   const activeRows = allRows.filter((o) => o.payment_status === 'paid');

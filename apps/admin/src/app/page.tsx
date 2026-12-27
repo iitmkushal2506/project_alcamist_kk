@@ -37,7 +37,7 @@ export default async function AdminOverviewPage() {
       .lte('stock_qty', 10)
       .order('stock_qty', { ascending: true })
       .limit(10),
-    supabase.from('store_settings').select('*').eq('id', 1).maybeSingle(),
+    supabase.from('store_settings').select('free_shipping_threshold_paise').eq('id', 1).maybeSingle(),
     supabase
       .from('orders')
       .select('id, order_number, customer_name, total_paise, payment_status, needs_review_reason, updated_at')
@@ -46,7 +46,7 @@ export default async function AdminOverviewPage() {
       .limit(10),
     supabase
       .from('notification_logs')
-      .select('*')
+      .select('id, order_number, alert_type, status, error_message, created_at')
       .in('status', ['failed', 'skipped'])
       .order('created_at', { ascending: false })
       .limit(10),
@@ -58,7 +58,9 @@ export default async function AdminOverviewPage() {
       'id' | 'order_number' | 'customer_name' | 'total_paise' | 'payment_status' | 'needs_review_reason' | 'updated_at'
     >
   >;
-  const notifFailures = (failedNotifications ?? []) as NotificationLogRow[];
+  const notifFailures = (failedNotifications ?? []) as Array<
+    Pick<NotificationLogRow, 'id' | 'order_number' | 'alert_type' | 'status' | 'error_message' | 'created_at'>
+  >;
 
   return (
     <AdminShell adminEmail={admin.email}>

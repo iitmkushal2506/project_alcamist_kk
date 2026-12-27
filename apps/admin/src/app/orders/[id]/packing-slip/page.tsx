@@ -24,13 +24,41 @@ export default async function PackingSlipPage({
   const supabase = createAdminServiceClient();
   const { data: order } = await supabase
     .from('orders')
-    .select('*, order_items(*)')
+    .select(
+      'id, order_number, created_at, payment_status, fulfillment_status, customer_name, customer_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, delivery_person_name, delivery_person_phone, expected_delivery_time, subtotal_paise, discount_paise, shipping_paise, total_paise, order_items(id, product_name_snapshot, variant_title_snapshot, sku_snapshot, quantity, line_total_paise)',
+    )
     .eq('id', id)
     .maybeSingle();
 
   if (!order) notFound();
 
-  const row = order as unknown as OrderRow & { order_items?: OrderItemRow[] };
+  type SlipItem = Pick<
+    OrderItemRow,
+    'id' | 'product_name_snapshot' | 'variant_title_snapshot' | 'sku_snapshot' | 'quantity' | 'line_total_paise'
+  >;
+  type SlipOrder = Pick<
+    OrderRow,
+    | 'id'
+    | 'order_number'
+    | 'created_at'
+    | 'payment_status'
+    | 'fulfillment_status'
+    | 'customer_name'
+    | 'customer_phone'
+    | 'shipping_address_line1'
+    | 'shipping_address_line2'
+    | 'shipping_city'
+    | 'shipping_state'
+    | 'shipping_pincode'
+    | 'delivery_person_name'
+    | 'delivery_person_phone'
+    | 'expected_delivery_time'
+    | 'subtotal_paise'
+    | 'discount_paise'
+    | 'shipping_paise'
+    | 'total_paise'
+  > & { order_items?: SlipItem[] };
+  const row = order as unknown as SlipOrder;
   const items = row.order_items ?? [];
 
   return (

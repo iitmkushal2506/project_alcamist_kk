@@ -3,6 +3,8 @@ import { trackOrderLookupSchema } from '@alcamist/shared';
 import { enforceRateLimit, getClientIp } from '@/lib/rate-limit';
 import { createServiceSupabaseClient, hasServiceRoleEnv } from '@/lib/supabase/server';
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   const limit = await enforceRateLimit(`track:${ip}`, 60, 15);
@@ -39,15 +41,16 @@ export async function POST(request: Request) {
 
   const supabase = createServiceSupabaseClient();
 
-  // Strictly match BOTH order_number and customer_phone server-side;
-  // return ONLY minimal safe fields (no street address, internal notes, or raw customer phone).
+  // Single embedded query strictly matching BOTH order_number and customer_phone server-side;
+  // returns ONLY minimal safe fields (no street address, internal notes, or raw customer phone).
   const { data: order, error } = await supabase
     .from('orders')
     .select(
-      'id, order_number, payment_status, fulfillment_status, awb_tracking_code, courier_name, delivery_person_name, delivery_person_phone, expected_delivery_time, shipping_city, shipping_state, subtotal_paise, discount_paise, shipping_paise, total_paise, created_at, paid_at, shipped_at, delivered_at',
+      'order_number, payment_status, fulfillment_status, awb_tracking_code, courier_name, delivery_person_name, delivery_person_phone, expected_delivery_time, shipping_city, shipping_state, subtotal_paise, discount_paise, shipping_paise, total_paise, created_at, paid_at, shipped_at, delivered_at, order_items(id, product_name_snapshot, variant_title_snapshot, sku_snapshot, quantity, line_total_paise), order_events(id, event_type, status_to, message, courier_checkpoint, courier_location, occurred_at)',
     )
     .eq('order_number', parsed.data.orderNumber)
     .eq('customer_phone', parsed.data.phone)
+    .order('occurred_at', { referencedTable: 'order_events', ascending: true })
     .maybeSingle();
 
   if (error || !order) {
@@ -56,18 +59,6 @@ export async function POST(request: Request) {
       { status: 404 },
     );
   }
-
-  const [{ data: items }, { data: events }] = await Promise.all([
-    supabase
-      .from('order_items')
-      .select('id, product_name_snapshot, variant_title_snapshot, sku_snapshot, quantity, line_total_paise')
-      .eq('order_id', order.id),
-    supabase
-      .from('order_events')
-      .select('id, event_type, status_to, message, courier_checkpoint, courier_location, occurred_at')
-      .eq('order_id', order.id)
-      .order('occurred_at', { ascending: true }),
-  ]);
 
   return NextResponse.json({
     order: {
@@ -88,8 +79,8 @@ export async function POST(request: Request) {
       paidAt: order.paid_at,
       shippedAt: order.shipped_at,
       deliveredAt: order.delivered_at,
-      items: items ?? [],
-      timeline: events ?? [],
+      items: order.order_items ?? [],
+      timeline: order.order_events ?? [],
     },
   });
 }

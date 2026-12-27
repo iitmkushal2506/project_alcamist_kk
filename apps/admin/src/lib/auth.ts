@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
@@ -53,60 +54,58 @@ export interface VerifiedAdmin {
   email: string;
 }
 
+type AuthCheckResult =
+  | { status: 'unconfigured' }
+  | { status: 'unauthenticated' }
+  | { status: 'unauthorized' }
+  | { status: 'ok'; admin: VerifiedAdmin };
+
+/**
+ * Per-request memoized admin verification so layout, pages, and helpers
+ * share a single Auth + user_roles lookup per render pass.
+ */
+const getCachedAuthCheck = cache(async (): Promise<AuthCheckResult> => {
+  if (!hasAdminSupabaseEnv()) return { status: 'unconfigured' };
+
+  const supabase = await createAdminAuthServerClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) return { status: 'unauthenticated' };
+
+  const service = createAdminServiceClient();
+  const { data: roleRow } = await service
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (roleRow?.role !== 'admin') return { status: 'unauthorized' };
+
+  return {
+    status: 'ok',
+    admin: { userId: user.id, email: user.email ?? 'admin' },
+  };
+});
+
 /**
  * Server-verified admin check.
  * Checks Supabase Auth JWT via getUser() AND verifies role === 'admin' in public.user_roles.
  * Never relies on hidden routes or client claims.
  */
 export async function getVerifiedAdmin(): Promise<VerifiedAdmin | null> {
-  if (!hasAdminSupabaseEnv()) return null;
-
-  const supabase = await createAdminAuthServerClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) return null;
-
-  const service = createAdminServiceClient();
-  const { data: roleRow } = await service
-    .from('user_roles')
-    .select('role')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  if (roleRow?.role !== 'admin') return null;
-
-  return { userId: user.id, email: user.email ?? 'admin' };
+  const result = await getCachedAuthCheck();
+  return result.status === 'ok' ? result.admin : null;
 }
 
 export async function requireAdminPage(): Promise<VerifiedAdmin> {
-  if (!hasAdminSupabaseEnv()) {
-    redirect('/login?reason=unconfigured');
-  }
-  const supabase = await createAdminAuthServerClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
-    redirect('/login');
-  }
-
-  const service = createAdminServiceClient();
-  const { data: roleRow } = await service
-    .from('user_roles')
-    .select('role')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  if (roleRow?.role !== 'admin') {
-    redirect('/login?reason=unauthorized');
-  }
-
-  return { userId: user.id, email: user.email ?? 'admin' };
+  const result = await getCachedAuthCheck();
+  if (result.status === 'unconfigured') redirect('/login?reason=unconfigured');
+  if (result.status === 'unauthenticated') redirect('/login');
+  if (result.status === 'unauthorized') redirect('/login?reason=unauthorized');
+  return result.admin;
 }
 
 export async function requireAdminOrThrow(): Promise<VerifiedAdmin> {

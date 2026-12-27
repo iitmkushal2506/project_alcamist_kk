@@ -1009,3 +1009,27 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** Verified clean (see final reply for exact counts).
 - **What you need to do manually:** Hard-refresh (`Ctrl+Shift+R`) the storefront after Vercel finishes deploying (or locally on `http://localhost:3000`).
 - **What comes next:** Complete remaining Supabase SQL migrations and Vercel test-mode env vars.
+
+### Step 43 — 2026-12-27 — Pin Both Apps to Tokyo (`hnd1`) & Reduce DB Round Trips (Uncommitted)
+- **What was done:**
+  - Changed Vercel function region from `"bom1"` (Mumbai) to **`"hnd1"` (Tokyo)** in both `apps/storefront/vercel.json` and `apps/admin/vercel.json` so server code runs right next to Supabase (`ap-northeast-1` Tokyo).
+  - Kept catalog/content pages cached (`revalidate = 300`: `/`, `/products/[slug]`, `/guides`, `/guides/[slug]`, `/about`, `/faq`, `/policies/*`) and enforced dynamic/no-cache behavior on all dynamic/private routes:
+    - Added explicit `export const dynamic = 'force-dynamic';` to `track-order/page.tsx`, `api/checkout/create-order/route.ts`, `api/checkout/verify/route.ts`, `api/orders/track/route.ts`, and `api/pincode/check/route.ts`.
+    - Added `Cache-Control: private, no-store, max-age=0, must-revalidate` globally in `apps/admin/next.config.ts`.
+  - Reduced DB round trips and trimmed column projections:
+    - `apps/storefront/src/app/api/checkout/create-order/route.ts`: batched `serviceable_pincodes`, `store_settings`, `product_variants`, and optional `promotions` into one `Promise.all` (instead of 3 sequential waits), ran `order_items.insert` + `order_events.insert` in parallel (saves 3 full sequential round trips per checkout: 7 → 4 DB waits), and replaced `select('*')` with explicit needed columns.
+    - `apps/storefront/src/app/api/orders/track/route.ts`: collapsed `orders` + `order_items` + `order_events` into a single embedded PostgREST query with strict `order_number` + `customer_phone` match and minimal safe projections (saves 1 full round trip on matched lookups).
+    - `apps/admin/src/lib/auth.ts`: memoized `getCachedAuthCheck` with React `cache()` so Auth + `user_roles` runs at most once per request render.
+    - `apps/admin/src/app/orders/page.tsx`, `apps/admin/src/app/orders/[id]/packing-slip/page.tsx`, and `apps/admin/src/app/page.tsx`: replaced `select('*')` / `select('*, order_items(*)')` with explicit minimal column projections.
+- **Files created or changed:**
+  - `apps/storefront/vercel.json`, `apps/admin/vercel.json`
+  - `apps/admin/next.config.ts`, `apps/admin/src/lib/auth.ts`
+  - `apps/admin/src/app/orders/page.tsx`, `apps/admin/src/app/orders/[id]/packing-slip/page.tsx`, `apps/admin/src/app/page.tsx`
+  - `apps/storefront/src/app/api/checkout/create-order/route.ts`, `apps/storefront/src/app/api/checkout/verify/route.ts`, `apps/storefront/src/app/api/orders/track/route.ts`, `apps/storefront/src/app/api/pincode/check/route.ts`
+  - `apps/storefront/src/app/track-order/page.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** `typecheck` PASS (3 workspaces), `lint` PASS (`0` errors, 1 pre-existing warning on `apps/admin/src/components/LoginForm.tsx:45`), `test` **62/62 PASS** (9 files), `build` PASS (storefront 29/29 + admin 4/4).
+- **Benchmark note:** `https://project-alcamist-store-kk.vercel.app/` returned HTTP `404 DEPLOYMENT_NOT_FOUND` (`X-Vercel-Id: bom1::...`), and no live admin URL is configured locally — so live deployed before/after numbers could not be measured here (and changes are uncommitted per instructions). See final reply for local baseline/after measurements against live Tokyo Supabase.
+- **What you need to do manually:** Provide the current live storefront & admin Vercel URLs if you want deployed measurements, and explicitly approve commit/push so Vercel redeploys into `hnd1`.
+- **What comes next:** Await commit/push approval and live deployed URLs for post-deploy verification.

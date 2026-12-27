@@ -13,6 +13,8 @@ import { getActivePaymentGateway, hasActiveGatewayEnv } from '@/lib/payments';
 import { enforceRateLimit, getClientIp } from '@/lib/rate-limit';
 import { createServiceSupabaseClient, hasServiceRoleEnv } from '@/lib/supabase/server';
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   const limit = await enforceRateLimit(`checkout:${ip}`, 60, 10);
@@ -53,14 +55,48 @@ export async function POST(request: Request) {
   const input = parsed.data;
   const supabase = createServiceSupabaseClient();
 
-  // Enforce serviceable PIN code allowlist strictly server-side before creating any order
-  const { data: serviceablePin } = await supabase
-    .from('serviceable_pincodes')
-    .select('pincode')
-    .eq('pincode', input.pincode)
-    .eq('is_active', true)
-    .maybeSingle();
+  // Deduplicate requested quantities per variant
+  const qtyByVariant = new Map<string, number>();
+  for (const item of input.items) {
+    qtyByVariant.set(item.variantId, (qtyByVariant.get(item.variantId) ?? 0) + item.quantity);
+  }
+  const variantIds = Array.from(qtyByVariant.keys());
 
+  // Batch PIN check, authoritative pricing/stock, store settings, and optional promo
+  // into a single parallel round trip with minimal column projections.
+  const [
+    { data: serviceablePin },
+    { data: settingsRow, error: settingsErr },
+    { data: variantRows, error: variantsErr },
+    promoQueryResult,
+  ] = await Promise.all([
+    supabase
+      .from('serviceable_pincodes')
+      .select('pincode')
+      .eq('pincode', input.pincode)
+      .eq('is_active', true)
+      .maybeSingle(),
+    supabase
+      .from('store_settings')
+      .select('free_shipping_threshold_paise, flat_shipping_fee_paise, tax_enabled, tax_rate_bps, tax_inclusive')
+      .eq('id', 1)
+      .single(),
+    supabase
+      .from('product_variants')
+      .select('id, product_id, sku, title, mrp_paise, price_paise, stock_qty, products!inner(id, name, is_active)')
+      .in('id', variantIds)
+      .eq('is_active', true),
+    input.promoCode
+      ? supabase
+          .from('promotions')
+          .select('id, code, discount_type, discount_value, min_order_paise, max_discount_paise, usage_limit, used_count, starts_at, ends_at')
+          .eq('code', input.promoCode)
+          .eq('is_active', true)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  // Enforce serviceable PIN code allowlist strictly server-side before creating any order
   if (!serviceablePin) {
     return NextResponse.json(
       {
@@ -70,26 +106,6 @@ export async function POST(request: Request) {
       { status: 422 },
     );
   }
-
-  // Deduplicate requested quantities per variant
-  const qtyByVariant = new Map<string, number>();
-  for (const item of input.items) {
-    qtyByVariant.set(item.variantId, (qtyByVariant.get(item.variantId) ?? 0) + item.quantity);
-  }
-  const variantIds = Array.from(qtyByVariant.keys());
-
-  // Re-fetch authoritative prices, stock, store settings, and promo from DB
-  const [
-    { data: settingsRow, error: settingsErr },
-    { data: variantRows, error: variantsErr },
-  ] = await Promise.all([
-    supabase.from('store_settings').select('*').eq('id', 1).single(),
-    supabase
-      .from('product_variants')
-      .select('*, products!inner(id, name, is_active)')
-      .in('id', variantIds)
-      .eq('is_active', true),
-  ]);
 
   if (settingsErr || !settingsRow) {
     return NextResponse.json({ error: 'Could not load store shipping settings.' }, { status: 500 });
@@ -101,8 +117,14 @@ export async function POST(request: Request) {
     );
   }
 
-  const settings = settingsRow as StoreSettingsRow;
-  type VariantWithProduct = ProductVariantRow & {
+  const settings = settingsRow as Pick<
+    StoreSettingsRow,
+    'free_shipping_threshold_paise' | 'flat_shipping_fee_paise' | 'tax_enabled' | 'tax_rate_bps' | 'tax_inclusive'
+  >;
+  type VariantWithProduct = Pick<
+    ProductVariantRow,
+    'id' | 'product_id' | 'sku' | 'title' | 'mrp_paise' | 'price_paise' | 'stock_qty'
+  > & {
     products: { id: string; name: string; is_active: boolean };
   };
   const variants = variantRows as unknown as VariantWithProduct[];
@@ -125,24 +147,31 @@ export async function POST(request: Request) {
     }
   }
 
-  // Optional promo code validated strictly server-side
+  // Optional promo code validated strictly server-side from batched lookup
   let applicablePromo: ApplicablePromotion | null = null;
   let promoId: string | null = null;
   let promoCode: string | null = null;
 
   if (input.promoCode) {
-    const { data: promoRow } = await supabase
-      .from('promotions')
-      .select('*')
-      .eq('code', input.promoCode)
-      .eq('is_active', true)
-      .maybeSingle();
+    const promoRow = promoQueryResult.data;
 
     if (!promoRow) {
       return NextResponse.json({ error: 'Promo code is invalid or inactive.' }, { status: 400 });
     }
 
-    const promo = promoRow as PromotionRow;
+    const promo = promoRow as Pick<
+      PromotionRow,
+      | 'id'
+      | 'code'
+      | 'discount_type'
+      | 'discount_value'
+      | 'min_order_paise'
+      | 'max_discount_paise'
+      | 'usage_limit'
+      | 'used_count'
+      | 'starts_at'
+      | 'ends_at'
+    >;
     const now = Date.now();
     if (promo.starts_at && new Date(promo.starts_at).getTime() > now) {
       return NextResponse.json({ error: 'Promo code is not active yet.' }, { status: 400 });
@@ -271,25 +300,28 @@ export async function POST(request: Request) {
     };
   });
 
-  const { error: itemsErr } = await supabase.from('order_items').insert(itemsPayload);
+  // Persist item snapshots and initial order event in parallel
+  const [{ error: itemsErr }] = await Promise.all([
+    supabase.from('order_items').insert(itemsPayload),
+    supabase.from('order_events').insert({
+      order_id: orderRow.id,
+      event_type: 'order_created',
+      source: 'storefront',
+      status_from: null,
+      status_to: 'pending',
+      message: 'Order initiated and awaiting prepaid payment confirmation.',
+      event_key: `order_created:${orderRow.id}`,
+      metadata: {
+        gateway: gatewayResult.gateway,
+        provider_reference_id: gatewayResult.providerReferenceId ?? null,
+      },
+    }),
+  ]);
+
   if (itemsErr) {
     console.error('[checkout] Order items insert error:', itemsErr);
     return NextResponse.json({ error: 'Could not save order items.' }, { status: 500 });
   }
-
-  await supabase.from('order_events').insert({
-    order_id: orderRow.id,
-    event_type: 'order_created',
-    source: 'storefront',
-    status_from: null,
-    status_to: 'pending',
-    message: 'Order initiated and awaiting prepaid payment confirmation.',
-    event_key: `order_created:${orderRow.id}`,
-    metadata: {
-      gateway: gatewayResult.gateway,
-      provider_reference_id: gatewayResult.providerReferenceId ?? null,
-    },
-  });
 
   return NextResponse.json({
     orderNumber: orderRow.order_number,

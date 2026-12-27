@@ -14,6 +14,8 @@ const verifySchema = z.object({
   signature: z.string().min(10).optional(),
 });
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   const limit = await enforceRateLimit(`verify:${ip}`, 60, 20);
