@@ -1,29 +1,22 @@
-import { createAdminServiceClient } from '@/lib/auth';
 import { isManualShippingMode, isMockShiprocketMode } from '@/lib/shipping/shiprocket';
 import { AdminNav } from './AdminNav';
 
-export async function AdminShell({
+/**
+ * Intentionally avoids running a redundant sequential orders COUNT query on
+ * every page render. Pages that already load orders pass `initialNewOrdersCount`;
+ * otherwise AdminNav refreshes the badge asynchronously after paint.
+ */
+export function AdminShell({
   adminEmail,
+  initialNewOrdersCount,
   children,
 }: {
   adminEmail: string;
+  initialNewOrdersCount?: number;
   children: React.ReactNode;
 }) {
   const manualMode = isManualShippingMode();
   const mockMode = !manualMode && isMockShiprocketMode();
-
-  let initialNewOrdersCount = 0;
-  try {
-    const supabase = createAdminServiceClient();
-    const { count } = await supabase
-      .from('orders')
-      .select('id', { count: 'exact', head: true })
-      .eq('payment_status', 'paid')
-      .eq('fulfillment_status', 'unfulfilled');
-    initialNewOrdersCount = count ?? 0;
-  } catch {
-    initialNewOrdersCount = 0;
-  }
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-cream lg:flex-row">

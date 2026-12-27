@@ -62,8 +62,8 @@ const CORE_FAQS = [
     a: 'Apply a small amount to the inside of your forearm or bend of your elbow twice daily for 7 to 10 days using the same light pressure you plan to use regularly. Stop using immediately and wash with plain water if redness, itching, stinging, swelling, or irritation occurs.',
   },
   {
-    q: 'How much does delivery cost and how do I track my order?',
-    a: 'Orders are prepaid only via secure online payment (UPI, cards, and netbanking—no Cash on Delivery). Delivery is free on prepaid orders above ₹699 and ₹60 flat below that. Once confirmed, track your order at /track-order using your order number and mobile number.',
+    q: 'How much does delivery cost and where do you deliver?',
+    a: 'We currently deliver across Delhi, Gurgaon, Faridabad, Noida, Greater Noida, Ghaziabad, and Chandigarh (verified by PIN code in the bag drawer and at checkout). Orders are prepaid only via secure online payment (UPI, cards, and netbanking—no Cash on Delivery). Delivery is free above ₹699 and ₹60 flat below that.',
   },
   {
     q: 'How is the Alum Spray Deo different from the Crystal Roll-On Stick?',
@@ -316,8 +316,12 @@ export function TrustEditorialSections({
                       {formatInr(flatShippingFeePaise)} below
                     </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-white/75">
-                      Live order status and delivery updates at /track-order using your order number
-                      and mobile number.
+                      Currently delivering in Delhi, Gurgaon, Faridabad, Noida, Greater Noida,
+                      Ghaziabad, and Chandigarh. Track live updates on our{' '}
+                      <Link href="/track-order" className="underline underline-offset-2 hover:text-[#B6F000]">
+                        Track Order
+                      </Link>{' '}
+                      page using your order number and mobile number.
                     </p>
                   </div>
                 </div>

@@ -2,7 +2,9 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+let cachedAdminServiceClient: SupabaseClient | null = null;
 
 export function hasAdminSupabaseEnv(): boolean {
   return Boolean(
@@ -12,15 +14,17 @@ export function hasAdminSupabaseEnv(): boolean {
   );
 }
 
-export function createAdminServiceClient() {
+export function createAdminServiceClient(): SupabaseClient {
+  if (cachedAdminServiceClient) return cachedAdminServiceClient;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) {
     throw new Error('Admin Supabase service-role environment variables are missing.');
   }
-  return createClient(url, serviceKey, {
+  cachedAdminServiceClient = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  return cachedAdminServiceClient;
 }
 
 export async function createAdminAuthServerClient() {

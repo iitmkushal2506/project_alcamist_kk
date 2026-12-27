@@ -929,6 +929,10 @@ To finish it in 2 minutes:
 - **What you need to do manually:** Hard-refresh (`Ctrl+Shift+R`) `http://localhost:3000` and review the cleaned hero, showcase pills, and PDP ingredient thumbnails.
 - **What comes next:** Await explicit commit/push approval.
 
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
+
 ### Step 39 — 2026-12-27 — Make 5-Variant Lineup Poster Showcase Pills Interactive With Individual Posters (Uncommitted)
 - **What was done:**
   - Optimized all 5 individual Roll-On variant posters (unaltered packaging and labels) into `apps/storefront/public/images/posters/` at `864×1152` (`3:4` matching `alumist-lineup-poster.webp`):
@@ -949,6 +953,10 @@ To finish it in 2 minutes:
 - **What you need to do manually:** Hard-refresh (`Ctrl+Shift+R`) `http://localhost:3000` and click through `All 5` / `Crystal` / `Aloe Vera` / `Turmeric` / `Rose` / `Charcoal` inside the black lineup showcase card.
 - **What comes next:** Await explicit commit/push approval.
 
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
+
 ### Step 40 — 2026-12-27 — Add Deo Bar & Spray Deo Posters to Interactive Lineup Showcase (Uncommitted)
 - **What was done:**
   - Optimized both remaining `3:4` official product posters into `apps/storefront/public/images/posters/` (`864×1152` WebP, unaltered packaging and labels):
@@ -963,6 +971,10 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** `typecheck` PASS, `lint` PASS (`0 errors`, `0 warnings`), `test` PASS (`58/58` across 8 files), `build:storefront` PASS (34 routes).
 - **What you need to do manually:** Hard-refresh (`Ctrl+Shift+R`) `http://localhost:3000` and click `Deo Bar` and `Spray Deo` in the showcase card.
 - **What comes next:** Await explicit commit/push approval.
+
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
 
 ### Step 41 — 2026-12-27 — Fix CRLF Markdown Rendering & Normalize Sitewide Copy (Uncommitted)
 - **What was done:**
@@ -994,6 +1006,10 @@ To finish it in 2 minutes:
   - Hard-refresh (`Ctrl+Shift+R`) `/guides/alum-spray-deo-vs-roll-on-stick` and `/` on `http://localhost:3000`.
   - Still pending in Supabase SQL Editor (`alumist-store1`): `20261227000001_add_rose_rename_crystal.sql` (renames `ALC-RO-NAT-60` variant row `Natural` → `Crystal` and inserts `Rose`) and `20261227000002_update_brief_manual_razorpay_alerts.sql` (adds `serviceable_pincodes`, manual delivery columns, and `notification_logs`).
 - **What comes next:** Await explicit commit/push approval.
+
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
 
 ### Step 42 — 2026-12-27 — Move Black Poster Showcase Below Reels & Reviews Section (Committed & Pushed)
 - **What was done:**
@@ -1050,6 +1066,10 @@ To finish it in 2 minutes:
 - **What you need to do manually:** Review `/checkout` locally on `http://localhost:3000/checkout` and confirm when ready to commit & push.
 - **What comes next:** Await explicit commit/push approval.
 
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
+
 ### Step 45 — 2026-12-27 — Add Non-Guaranteed 7 Working Days Delivery Note After Payment (Uncommitted)
 - **What was done:** Added a calm, honest delivery estimate callout on `/order-success` (`apps/storefront/src/app/order-success/page.tsx`) shown when `paymentStatus === 'paid'`: states we aim to deliver within 7 working days without guaranteeing an exact date, and asks customers for patience while the order is fulfilled.
 - **Files created or changed:**
@@ -1059,3 +1079,163 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** Verified clean (see final reply).
 - **What you need to do manually:** Review alongside Step 44's `/checkout` fixes and confirm when ready to commit & push.
 - **What comes next:** Await explicit commit/push approval.
+
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
+
+### Step 46 — 2026-12-27 — Upgrade Admin Panel (Order Detail, Search/Filter, CSV Export, Revenue KPIs, Active Nav) (Uncommitted)
+- **What was done:**
+  - **Orders (`/orders`):** added server-side search (order #, name, phone, city, PIN) + fulfillment status filter bar, displayed **full street address** directly on each order card, linked each order to its new detail view, and added an **Export CSV** button.
+  - **New Order Detail & Timeline page (`/orders/[id]`):** shows full shipping address, itemized price snapshot, gateway/payment IDs, status & delivery person controls, quick Packing Slip / WhatsApp buttons, and chronological `order_events` audit timeline.
+  - **New CSV Export API (`/api/orders/export`):** server-verified admin-only (`requireAdminOrThrow`), `private, no-store`, formula-injection sanitized RFC-4180 CSV download (`?tab=active|other`).
+  - **Overview (`/`):** added live **Total Paid Revenue**, **Last 7 Days**, **Paid Orders**, and **Avg. Order Value** KPI cards plus quick-action buttons (`Active Queue`, `Update Stock`, `PIN Codes`).
+  - **Active Nav Highlight (`AdminNav.tsx`):** highlights the current page with `usePathname()` and `aria-current="page"` on both desktop and mobile nav.
+  - **Products & Reviews polish:** highlighted low-stock variants (`stock_qty <= low_stock_threshold`) in `/products` and added an empty-state card in `/reviews`.
+  - **Actions (`actions.ts`):** revalidated `/orders/[id]` alongside `/orders` on manual status & delivery detail updates.
+- **Files created or changed:**
+  - `apps/admin/src/app/api/orders/export/route.ts` (new)
+  - `apps/admin/src/app/orders/[id]/page.tsx` (new)
+  - `apps/admin/src/app/orders/page.tsx`
+  - `apps/admin/src/app/page.tsx`
+  - `apps/admin/src/app/products/page.tsx`
+  - `apps/admin/src/app/reviews/page.tsx`
+  - `apps/admin/src/app/actions.ts`
+  - `apps/admin/src/components/AdminNav.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/admin; npm run lint --workspace=@alcamist/admin; npm test; npm run build --workspace=@alcamist/admin` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** Verified clean (see final reply).
+- **What you need to do manually:** Add env vars to `project-alcamist-kk-zk8n` on Vercel and redeploy; preview locally on `http://localhost:3001`.
+- **What comes next:** Await explicit commit/push approval.
+
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
+
+### Step 47 — 2026-12-27 — Eliminate Admin Waterfall, Cache Display Config & Add Instant Loading Skeletons (Uncommitted)
+- **What was done:**
+  - Measured raw RTT from India to Tokyo Supabase (`ap-northeast-1`): **`202–269ms`** per REST call (`693ms` cold) and **`186–211ms`** per Auth call.
+  - **Admin waterfall eliminated (`AdminShell.tsx`, `AdminNav.tsx`, `page.tsx`, `orders/page.tsx`):** removed the extra sequential `orders` COUNT query inside `AdminShell` that previously blocked every admin page load (~200–250ms extra per click). `Overview` and `Orders` now pass `initialNewOrdersCount` from data they already loaded (zero extra DB query), and other pages fetch the badge asynchronously in `AdminNav`.
+  - **Display config cached (`apps/storefront/src/lib/catalog.ts`):** wrapped public non-PII `store_settings` and `promotions` display reads in `unstable_cache(..., { revalidate: 300 })` so dynamic pages (`/checkout`, `/track-order`, `/order-success`) keep `force-dynamic` + `private, no-store` while skipping 2 live DB calls on page chrome. Checkout API (`create-order`) continues fetching live authoritative values directly from DB.
+  - **Lighter article listing (`catalog.ts`):** stopped selecting `content_markdown` on `getPublishedArticles()` (used by `/` and `/guides`); `getArticleBySlug()` fetches the full body only for `/guides/[slug]`.
+  - **Stateless Supabase client singletons:** cached module-level clients in `apps/storefront/src/lib/supabase/server.ts` and `apps/admin/src/lib/auth.ts`.
+  - **Instant navigation feedback:** added `apps/admin/src/app/loading.tsx` and `apps/storefront/src/app/loading.tsx`.
+- **Files created or changed:**
+  - `apps/storefront/src/lib/supabase/server.ts`, `apps/storefront/src/lib/catalog.ts`, `apps/storefront/src/app/loading.tsx` (new)
+  - `apps/admin/src/lib/auth.ts`, `apps/admin/src/components/AdminShell.tsx`, `apps/admin/src/components/AdminNav.tsx`, `apps/admin/src/app/page.tsx`, `apps/admin/src/app/orders/page.tsx`, `apps/admin/src/app/loading.tsx` (new)
+  - `README.md`
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** Verified clean (see final reply).
+- **What you need to do manually:** Review locally; for the single biggest remaining speedup for Indian users/admins, consider migrating Supabase from Tokyo (`ap-northeast-1`) to Mumbai (`ap-south-1`) and switching both `vercel.json` files back to `bom1`.
+- **What comes next:** Await explicit commit/push approval.
+
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
+
+### Step 48 — 2026-12-27 — Remove All Raw `<code>` Pills & `/track-order` Dev Text Sitewide (Uncommitted)
+- **What was done:** Audited all storefront TSX, API error messages, and live Supabase `articles` rows for raw `<code>` tags, raw URL paths (`/track-order`), and placeholder examples (`ALC-XXXXXXXX-XXXXXX`). Removed every remaining customer-facing instance and replaced them with friendly **`Track Order`** links/wording.
+- **Files created or changed:**
+  - `apps/storefront/src/components/CheckoutClient.tsx`
+  - `apps/storefront/src/components/HomeSections.tsx`
+  - `apps/storefront/src/components/ProductDetailClient.tsx`
+  - `apps/storefront/src/app/order-success/page.tsx`
+  - `apps/storefront/src/app/faq/page.tsx`
+  - `apps/storefront/src/app/contact/page.tsx`
+  - `apps/storefront/src/app/policies/privacy/page.tsx`
+  - `apps/storefront/src/app/policies/shipping/page.tsx`
+  - `apps/storefront/src/app/api/checkout/verify/route.ts`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** Verified clean (see final reply).
+- **What you need to do manually:** Confirm when ready to commit & push Steps 46, 47, and 48 together.
+- **What comes next:** Await explicit commit/push approval.
+
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
+
+### Step 49 — 2026-12-27 — Add Double-Confirmation Popup for All Admin Changes (Uncommitted)
+- **What was done:**
+  - Created reusable Client Component `apps/admin/src/components/ConfirmActionForm.tsx`:
+    - Intercepts every Admin mutation `<form>` submit (including multi-button forms and Enter key submissions).
+    - Automatically computes a human-readable diff (`old → new`) for inputs, selects, checkboxes, and file uploads (plus clicked button action label) and displays it in an accessible modal (`role="dialog"`, `aria-modal="true"`, Escape/backdrop cancel).
+    - Only invokes the real Server Action after clicking the confirmation button inside the popup (`Confirm & Save Changes`, destructive red styling for Hide/Disable/Remove/Delete), shows `Saving...` while running, displays inline errors on failure, and flashes a green `Changes saved.` confirmation toast on success.
+  - Wrapped every Admin mutation form across all 7 pages (`/orders`, `/orders/[id]`, `/products`, `/pincodes`, `/promotions`, `/reviews`, `/settings`) and standardized primary form buttons to **`Save Changes`**.
+  - Intentionally left `Sign In`, `Sign Out`, and read-only search/filter forms unprompted.
+- **Files created or changed:**
+  - `apps/admin/src/components/ConfirmActionForm.tsx` (new)
+  - `apps/admin/src/app/orders/page.tsx`
+  - `apps/admin/src/app/orders/[id]/page.tsx`
+  - `apps/admin/src/app/products/page.tsx`
+  - `apps/admin/src/app/pincodes/page.tsx`
+  - `apps/admin/src/app/promotions/page.tsx`
+  - `apps/admin/src/app/reviews/page.tsx`
+  - `apps/admin/src/app/settings/page.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/admin; npm run lint --workspace=@alcamist/admin; npm test; npm run build --workspace=@alcamist/admin` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** Verified clean (see final reply).
+- **What you need to do manually:** Test any change locally on `http://localhost:3001` (click `Save Changes`, review popup diff, confirm); confirm when ready to commit & push Steps 46–49.
+- **What comes next:** Await explicit commit/push approval.
+
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
+
+### Step 50 — 2026-12-27 — Full Product, Variant & Targeted Image Management (Admin + Live Storefront Override) (Uncommitted)
+- **What was done:**
+  - **Admin Products & Variants CRUD (`apps/admin/src/app/actions.ts` & `apps/admin/src/app/products/page.tsx`):**
+    - **`+ Add New Product`** collapsible form creates a 4th/5th/etc. product plus its first sellable variant (`SKU`, price, MRP, stock, category, ingredients, bestseller toggle).
+    - **Edit Product Details** (`updateProductDetailsAction`): name, subtitle, description, bestseller badge.
+    - **Hide / Activate** & **Delete Product** (`deleteProductAction`, safely blocked if any `order_items` reference it — prompts hiding instead to preserve order history).
+    - **`+ Add New Variant`** (`createVariantAction`), **Hide / Show Variant** (`toggleVariantActiveAction`), and **Delete Variant** (`deleteVariantAction`, safely blocked if referenced by past orders).
+  - **Targeted Image Upload / Replace / Gallery / Delete:**
+    - Added styled pill file button (`Choose file` → clean pill) and **`Upload Image`** button.
+    - Added **`Apply Image To`** dropdown (`Product Cover` or any specific **Variant**, e.g. `Crystal`, `Aloe Vera`, `Rose`, `Pack of 3`, etc.) + **`Set as active photo immediately`** toggle.
+    - Upgraded **Uploaded Gallery** to show badges (`Product Cover` / `Active: <variant>`), let admins reassign any gallery photo with **`Use`**, **Reset Photo** on variants back to built-in default WebPs, and **Delete** (removes DB row, Storage file, and resets any variant referencing it).
+    - Every action runs through `<ConfirmActionForm>` double confirmation!
+  - **Storefront live image override (`ProductArtwork.tsx`, `ProductCardInteractive.tsx`, `ProductDetailClient.tsx`):**
+    - Storefront now checks `selectedVariant.image_path` → `product.images` primary cover URL from Supabase Storage first, falling back cleanly to built-in `/images/products/*.webp` assets when unset.
+- **Files created or changed:**
+  - `apps/admin/src/app/actions.ts`, `apps/admin/src/app/products/page.tsx`, `apps/admin/src/components/ConfirmActionForm.tsx`
+  - `apps/storefront/src/components/ProductArtwork.tsx`, `apps/storefront/src/components/ProductCardInteractive.tsx`, `apps/storefront/src/components/ProductDetailClient.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** Verified clean (see final reply).
+- **What you need to do manually:** Preview locally on `http://localhost:3001/products` and `http://localhost:3000`; note storefront ISR cache refreshes within 5 minutes after live edits. Confirm when ready to commit & push.
+- **What comes next:** Await explicit commit/push approval.
+
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
+
+### Step 51 — 2026-12-27 — Add Delhi NCR Delivery Areas & 77 Verified PIN Codes (Uncommitted)
+- **What was done:**
+  - Added idempotent migration `supabase/migrations/20261227000004_add_ncr_pincodes.sql` and upserted **77 verified India Post NCR PIN codes** into live Supabase (`alumist-store1`), bringing total active serviceable PIN codes from **97 → 174**:
+    - **Gurgaon (Gurugram):** `122001`–`122018`, `122051`, `122101`–`122103`, `122503`, `122505` (24)
+    - **Faridabad:** `121001`–`121015` (15)
+    - **Ghaziabad:** `201001`–`201020` (20)
+    - **Noida & Greater Noida:** `201301`–`201318` (18)
+  - Updated storefront delivery copy (`HomeSections.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`) and `CLIENT_GO_LIVE_QUESTIONS.md` to state delivery is currently available in **Delhi, Gurgaon, Faridabad, Noida, Greater Noida, and Ghaziabad**.
+  - Updated `tests/storefront-isolation-audit.test.ts` to allow those 6 explicitly approved delivery cities while continuing to block unserved cities and gateway/Telegram mentions.
+- **Files created or changed:**
+  - `supabase/migrations/20261227000004_add_ncr_pincodes.sql` (new)
+  - `apps/storefront/src/components/HomeSections.tsx`
+  - `apps/storefront/src/components/CartDrawer.tsx`
+  - `apps/storefront/src/components/CheckoutClient.tsx`
+  - `apps/storefront/src/app/faq/page.tsx`
+  - `apps/storefront/src/app/policies/shipping/page.tsx`
+  - `CLIENT_GO_LIVE_QUESTIONS.md`
+  - `tests/storefront-isolation-audit.test.ts`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** Verified clean (see final reply).
+- **What you need to do manually:** Review and approve commit & push of Steps 46–51.
+- **What comes next:** Await explicit commit/push approval.
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
+
+### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
+- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**

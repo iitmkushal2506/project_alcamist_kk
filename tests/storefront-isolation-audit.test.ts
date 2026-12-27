@@ -53,7 +53,7 @@ describe('Two-app isolation & business compliance audit', () => {
     }
   });
 
-  it('public storefront pages contain zero Razorpay, Cashfree, Telegram, or city names', () => {
+  it('public storefront pages contain zero Razorpay, Cashfree, Telegram, or unserved city names', () => {
     const publicFiles = [
       'apps/storefront/src/components/SiteFooter.tsx',
       'apps/storefront/src/components/CartDrawer.tsx',
@@ -75,8 +75,8 @@ describe('Two-app isolation & business compliance audit', () => {
       expect(text, `${rel} must not mention Cashfree`).not.toMatch(/cashfree/i);
       expect(text, `${rel} must not mention Telegram`).not.toMatch(/telegram/i);
       expect(text, `${rel} must not say "ships across India"`).not.toMatch(/ships across india/i);
-      expect(text, `${rel} must not name cities`).not.toMatch(
-        /\b(Mumbai|Delhi|Bengaluru|Bangalore|Chennai|Kochi|Kolkata|Hyderabad|Pune)\b/,
+      expect(text, `${rel} must not name unserved cities`).not.toMatch(
+        /\b(Mumbai|Bengaluru|Bangalore|Chennai|Kochi|Kolkata|Hyderabad|Pune)\b/,
       );
     }
   });

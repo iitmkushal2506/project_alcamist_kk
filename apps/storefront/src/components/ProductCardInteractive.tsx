@@ -55,6 +55,17 @@ export function ProductCardInteractive({
   const tags = getCardTags(product.ingredients, product.benefit_pills);
   const productHref = buildProductHref(product.slug, selectedVariant);
   const isRollOn = product.category === 'roll-on';
+  const supabaseBase = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '');
+  const toPublicUrl = (p: string | null | undefined) => {
+    if (!p) return null;
+    if (p.startsWith('http://') || p.startsWith('https://')) return p;
+    return supabaseBase
+      ? `${supabaseBase}/storage/v1/object/public/product-images/${p.replace(/^\/+/, '')}`
+      : null;
+  };
+  const primaryImg = product.images?.find((img) => img.is_primary);
+  const customImageSrc =
+    toPublicUrl(selectedVariant.image_path) ?? toPublicUrl(primaryImg?.storage_path);
 
   const handleSelectVariant = (nextId: string) => {
     const resolvedId = selectVariantById(product.variants, selectedVariant.id, nextId);
@@ -124,6 +135,7 @@ export function ProductCardInteractive({
             <ProductArtwork
               category={product.category}
               variantTitle={selectedVariant.title}
+              imageSrc={customImageSrc}
               transparentStage
               sizes="(max-width: 640px) 88vw, (max-width: 1024px) 44vw, 360px"
             />

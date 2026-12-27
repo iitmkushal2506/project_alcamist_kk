@@ -5,6 +5,7 @@ import {
   toggleServiceablePincodeAction,
 } from '@/app/actions';
 import { AdminShell } from '@/components/AdminShell';
+import { ConfirmActionForm } from '@/components/ConfirmActionForm';
 import { createAdminServiceClient, requireAdminPage } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -29,8 +30,11 @@ export default async function AdminPincodesPage() {
         <strong>{activeCount}</strong> active PIN codes ({rows.length} total).
       </p>
 
-      <form
+      <ConfirmActionForm
         action={addServiceablePincodesAction}
+        confirmTitle="Add / Enable PIN Codes"
+        confirmDescription="These PIN codes will immediately be allowed at checkout."
+        confirmButtonLabel="Confirm & Save Changes"
         className="mt-6 rounded-2xl border border-border-warm bg-surface p-4 sm:p-5"
       >
         <label className="block text-sm">
@@ -50,9 +54,9 @@ export default async function AdminPincodesPage() {
           type="submit"
           className="mt-3 min-h-[44px] rounded-full bg-espresso px-5 text-xs font-semibold text-cream hover:bg-terracotta"
         >
-          Add / Enable PIN Codes
+          Save Changes
         </button>
-      </form>
+      </ConfirmActionForm>
 
       <section className="mt-6 rounded-2xl border border-border-warm bg-surface p-4 sm:p-5">
         <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -69,7 +73,16 @@ export default async function AdminPincodesPage() {
                 {row.pincode}
               </span>
               <div className="flex items-center gap-1.5">
-                <form action={toggleServiceablePincodeAction}>
+                <ConfirmActionForm
+                  action={toggleServiceablePincodeAction}
+                  confirmTitle={`${row.is_active ? 'Pause' : 'Enable'} PIN ${row.pincode}?`}
+                  confirmDescription={
+                    row.is_active
+                      ? 'Customers using this PIN code will be blocked from checking out until re-enabled.'
+                      : 'Customers using this PIN code will be able to place orders.'
+                  }
+                  confirmButtonLabel={row.is_active ? 'Confirm Pause' : 'Confirm Enable'}
+                >
                   <input type="hidden" name="pincode" value={row.pincode} />
                   <input
                     type="hidden"
@@ -82,8 +95,14 @@ export default async function AdminPincodesPage() {
                   >
                     {row.is_active ? 'Pause' : 'Enable'}
                   </button>
-                </form>
-                <form action={deleteServiceablePincodeAction}>
+                </ConfirmActionForm>
+                <ConfirmActionForm
+                  action={deleteServiceablePincodeAction}
+                  confirmTitle={`Remove PIN ${row.pincode}?`}
+                  confirmDescription="This will delete the PIN code from the serviceable delivery list."
+                  confirmButtonLabel="Confirm Remove"
+                  destructive
+                >
                   <input type="hidden" name="pincode" value={row.pincode} />
                   <button
                     type="submit"
@@ -91,7 +110,7 @@ export default async function AdminPincodesPage() {
                   >
                     Remove
                   </button>
-                </form>
+                </ConfirmActionForm>
               </div>
             </div>
           ))}

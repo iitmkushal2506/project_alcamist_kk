@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import {
   DEFAULT_CONTACT_EMAIL,
   type ArticleRow,
@@ -31,54 +32,72 @@ function getFallbackContactEmail(): string {
   return process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || DEFAULT_CONTACT_EMAIL;
 }
 
-/**
- * React `cache()` deduplicates identical calls within a single request/render
- * (e.g. RootLayout + HomePage both calling `getStoreSettings()`).
- */
-export const getStoreSettings = cache(async (): Promise<StoreSettingsRow> => {
-  const fallback: StoreSettingsRow = {
-    ...DEFAULT_STORE_SETTINGS,
-    support_email: getFallbackContactEmail(),
-  };
-  if (!hasPublicSupabaseEnv()) return fallback;
-  try {
-    const supabase = createPublicSupabaseClient();
-    const { data, error } = await supabase
-      .from('store_settings')
-      .select('*')
-      .eq('id', 1)
-      .maybeSingle();
-    if (error || !data) return fallback;
-    const row = data as Partial<StoreSettingsRow>;
-    return {
-      ...fallback,
-      ...row,
-      support_email: row.support_email?.trim() || getFallbackContactEmail(),
+const fetchStoreSettingsCached = unstable_cache(
+  async (): Promise<StoreSettingsRow> => {
+    const fallback: StoreSettingsRow = {
+      ...DEFAULT_STORE_SETTINGS,
+      support_email: getFallbackContactEmail(),
     };
-  } catch {
-    return fallback;
-  }
-});
+    if (!hasPublicSupabaseEnv()) return fallback;
+    try {
+      const supabase = createPublicSupabaseClient();
+      const { data, error } = await supabase
+        .from('store_settings')
+        .select(
+          'id, brand_name, currency, free_shipping_threshold_paise, flat_shipping_fee_paise, tax_enabled, tax_label, tax_rate_bps, tax_inclusive, seller_legal_name, seller_address, country_of_origin_default, support_phone, support_email, grievance_officer_name, grievance_officer_contact, updated_at',
+        )
+        .eq('id', 1)
+        .maybeSingle();
+      if (error || !data) return fallback;
+      const row = data as Partial<StoreSettingsRow>;
+      return {
+        ...fallback,
+        ...row,
+        support_email: row.support_email?.trim() || getFallbackContactEmail(),
+      };
+    } catch {
+      return fallback;
+    }
+  },
+  ['store-settings-v1'],
+  { revalidate: 300 },
+);
 
-export const getAnnouncementPromotions = cache(async (): Promise<PromotionRow[]> => {
-  if (!hasPublicSupabaseEnv()) {
-    return DEFAULT_PROMOTIONS.filter((p) => p.is_active && p.show_in_announcement_bar);
-  }
-  try {
-    const supabase = createPublicSupabaseClient();
-    const { data, error } = await supabase
-      .from('promotions')
-      .select('id, title, announcement_text, show_in_announcement_bar, is_active')
-      .eq('is_active', true)
-      .eq('show_in_announcement_bar', true)
-      .order('created_at', { ascending: false })
-      .limit(5);
-    if (error || !data) return [];
-    return data as PromotionRow[];
-  } catch {
-    return [];
-  }
-});
+/**
+ * Deduplicated per-request (React `cache`) and cached across requests (300s)
+ * so dynamic page chrome (`/checkout`, `/track-order`, `/order-success`)
+ * never pays a live DB round trip just for header/footer display settings.
+ * Checkout API routes always query live DB settings directly.
+ */
+export const getStoreSettings = cache(async (): Promise<StoreSettingsRow> => fetchStoreSettingsCached());
+
+const fetchAnnouncementsCached = unstable_cache(
+  async (): Promise<PromotionRow[]> => {
+    if (!hasPublicSupabaseEnv()) {
+      return DEFAULT_PROMOTIONS.filter((p) => p.is_active && p.show_in_announcement_bar);
+    }
+    try {
+      const supabase = createPublicSupabaseClient();
+      const { data, error } = await supabase
+        .from('promotions')
+        .select('id, title, announcement_text, show_in_announcement_bar, is_active')
+        .eq('is_active', true)
+        .eq('show_in_announcement_bar', true)
+        .order('created_at', { ascending: false })
+        .limit(5);
+      if (error || !data) return [];
+      return data as PromotionRow[];
+    } catch {
+      return [];
+    }
+  },
+  ['announcement-promotions-v1'],
+  { revalidate: 300 },
+);
+
+export const getAnnouncementPromotions = cache(
+  async (): Promise<PromotionRow[]> => fetchAnnouncementsCached(),
+);
 
 export const getActiveProducts = cache(async (): Promise<ProductWithVariants[]> => {
   if (!hasPublicSupabaseEnv()) return DEFAULT_PRODUCTS;
@@ -165,20 +184,39 @@ export const getPublishedArticles = cache(async (): Promise<ArticleRow[]> => {
     const { data, error } = await supabase
       .from('articles')
       .select(
-        'id, slug, title, excerpt, content_markdown, category, cover_image_path, reading_time_min, is_placeholder, has_unverified_claims, is_published, published_at, seo_title, seo_description, created_at, updated_at',
+        'id, slug, title, excerpt, category, cover_image_path, reading_time_min, is_placeholder, has_unverified_claims, is_published, published_at, seo_title, seo_description, created_at, updated_at',
       )
       .eq('is_published', true)
       .eq('is_placeholder', false)
       .order('published_at', { ascending: false })
       .limit(20);
     if (error || !data || data.length === 0) return DEFAULT_ARTICLES;
-    return data as ArticleRow[];
+    return data.map((row) => ({ ...row, content_markdown: '' })) as ArticleRow[];
   } catch {
     return DEFAULT_ARTICLES;
   }
 });
 
 export const getArticleBySlug = cache(async (slug: string): Promise<ArticleRow | null> => {
-  const articles = await getPublishedArticles();
-  return articles.find((a) => a.slug === slug) ?? null;
+  if (!hasPublicSupabaseEnv()) {
+    return DEFAULT_ARTICLES.find((a) => a.slug === slug) ?? null;
+  }
+  try {
+    const supabase = createPublicSupabaseClient();
+    const { data, error } = await supabase
+      .from('articles')
+      .select(
+        'id, slug, title, excerpt, content_markdown, category, cover_image_path, reading_time_min, is_placeholder, has_unverified_claims, is_published, published_at, seo_title, seo_description, created_at, updated_at',
+      )
+      .eq('slug', slug)
+      .eq('is_published', true)
+      .eq('is_placeholder', false)
+      .maybeSingle();
+    if (error || !data) {
+      return DEFAULT_ARTICLES.find((a) => a.slug === slug) ?? null;
+    }
+    return data as ArticleRow;
+  } catch {
+    return DEFAULT_ARTICLES.find((a) => a.slug === slug) ?? null;
+  }
 });

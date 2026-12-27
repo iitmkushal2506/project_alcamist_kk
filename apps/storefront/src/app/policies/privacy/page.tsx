@@ -53,7 +53,7 @@ export default async function PrivacyPolicyPage() {
         <ul className="mt-2 list-disc space-y-1.5 pl-6">
           <li>To verify PIN code serviceability, pricing, stock availability, and delivery fees server-side.</li>
           <li>To process prepaid transactions and handle payment confirmations or refunds.</li>
-          <li>To fulfil orders, coordinate local delivery, and display status updates at <code>/track-order</code>.</li>
+          <li>To fulfil orders, coordinate local delivery, and display status updates on our Track Order page.</li>
           <li>To respond to support enquiries, damaged-item claims, and statutory grievances.</li>
           <li>To prevent abuse, spam, or fraudulent requests via server-side rate limiting.</li>
         </ul>

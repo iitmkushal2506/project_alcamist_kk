@@ -103,7 +103,7 @@ export default async function OrderSuccessPage({
         {isNeedsReview &&
           'Your payment was received, and our team is reviewing inventory/order details before dispatch or refund. Save your order number below.'}
         {isPending &&
-          'We have not confirmed final bank capture yet. Wait a minute and refresh this page, or check /track-order with your mobile number.'}
+          'We have not confirmed final bank capture yet. Wait a minute and refresh this page, or check the Track Order page with your mobile number.'}
         {isFailed &&
           'No confirmed payment was received for this order. You can return to checkout to try again securely with UPI, card, or netbanking.'}
       </p>

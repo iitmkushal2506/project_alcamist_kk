@@ -18,6 +18,7 @@ import {
   updateManualOrderStatusAction,
 } from '@/app/actions';
 import { AdminShell } from '@/components/AdminShell';
+import { ConfirmActionForm } from '@/components/ConfirmActionForm';
 import { createAdminServiceClient, requireAdminPage } from '@/lib/auth';
 import { isManualShippingMode, isMockShiprocketMode } from '@/lib/shipping/shiprocket';
 
@@ -26,11 +27,13 @@ export const dynamic = 'force-dynamic';
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; order?: string }>;
+  searchParams: Promise<{ tab?: string; order?: string; q?: string; status?: string }>;
 }) {
   const admin = await requireAdminPage();
-  const { tab, order: highlightOrder } = await searchParams;
+  const { tab, order: highlightOrder, q: rawQuery, status: rawStatus } = await searchParams;
   const activeTab = tab === 'other' ? 'other' : 'active';
+  const searchQuery = (rawQuery ?? '').trim().toLowerCase();
+  const statusFilter = (rawStatus ?? '').trim().toLowerCase();
   const manualMode = isManualShippingMode();
   const mockMode = !manualMode && isMockShiprocketMode();
 
@@ -44,7 +47,7 @@ export default async function AdminOrdersPage({
   const { data: orders } = await supabase
     .from('orders')
     .select(
-      'id, order_number, payment_status, fulfillment_status, customer_name, customer_phone, shipping_city, shipping_state, shipping_pincode, total_paise, needs_review_reason, awb_tracking_code, courier_name, label_url, delivery_person_name, delivery_person_phone, expected_delivery_time, created_at, order_items(id, product_name_snapshot, variant_title_snapshot, quantity)',
+      'id, order_number, payment_status, fulfillment_status, customer_name, customer_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, total_paise, needs_review_reason, awb_tracking_code, courier_name, label_url, delivery_person_name, delivery_person_phone, expected_delivery_time, created_at, order_items(id, product_name_snapshot, variant_title_snapshot, quantity)',
     )
     .order('created_at', { ascending: false })
     .limit(150);
@@ -61,6 +64,8 @@ export default async function AdminOrdersPage({
     | 'fulfillment_status'
     | 'customer_name'
     | 'customer_phone'
+    | 'shipping_address_line1'
+    | 'shipping_address_line2'
     | 'shipping_city'
     | 'shipping_state'
     | 'shipping_pincode'
@@ -78,43 +83,114 @@ export default async function AdminOrdersPage({
 
   const activeRows = allRows.filter((o) => o.payment_status === 'paid');
   const otherRows = allRows.filter((o) => o.payment_status !== 'paid');
-  const displayedRows = activeTab === 'active' ? activeRows : otherRows;
+  const tabRows = activeTab === 'active' ? activeRows : otherRows;
+  const displayedRows = tabRows.filter((o) => {
+    if (statusFilter && o.fulfillment_status !== statusFilter) return false;
+    if (!searchQuery) return true;
+    const haystack = [
+      o.order_number,
+      o.customer_name,
+      o.customer_phone,
+      o.shipping_pincode,
+      o.shipping_city,
+      o.shipping_address_line1,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(searchQuery);
+  });
+
+  const unfulfilledPaidCount = activeRows.filter((o) => o.fulfillment_status === 'unfulfilled').length;
 
   return (
-    <AdminShell adminEmail={admin.email}>
+    <AdminShell adminEmail={admin.email} initialNewOrdersCount={unfulfilledPaidCount}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-espresso">Orders</h1>
           <p className="mt-1 text-sm text-espresso/70">
             {manualMode
-              ? 'Manage paid orders with one-click delivery status updates, packing slips, and WhatsApp updates.'
+              ? 'Manage paid orders with full shipping address, one-click delivery updates, packing slips, CSV export, and WhatsApp updates.'
               : 'Manage paid orders, AWBs, courier scans, and delivery status.'}
           </p>
         </div>
 
-        <div className="inline-flex rounded-full border border-border-warm bg-surface p-1 text-xs font-semibold">
-          <Link
-            href="/orders?tab=active"
-            className={`min-h-[38px] inline-flex items-center rounded-full px-4 transition-colors ${
-              activeTab === 'active'
-                ? 'bg-espresso text-cream'
-                : 'text-espresso/70 hover:text-espresso'
-            }`}
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`/api/orders/export?tab=${activeTab}`}
+            className="inline-flex min-h-[40px] items-center rounded-full border border-border-warm bg-surface px-4 text-xs font-semibold text-espresso hover:border-espresso"
           >
-            Active Queue ({activeRows.length})
-          </Link>
-          <Link
-            href="/orders?tab=other"
-            className={`min-h-[38px] inline-flex items-center rounded-full px-4 transition-colors ${
-              activeTab === 'other'
-                ? 'bg-espresso text-cream'
-                : 'text-espresso/70 hover:text-espresso'
-            }`}
-          >
-            Pending &amp; Failed ({otherRows.length})
-          </Link>
+            Export CSV
+          </a>
+
+          <div className="inline-flex rounded-full border border-border-warm bg-surface p-1 text-xs font-semibold">
+            <Link
+              href="/orders?tab=active"
+              className={`min-h-[38px] inline-flex items-center rounded-full px-4 transition-colors ${
+                activeTab === 'active'
+                  ? 'bg-espresso text-cream'
+                  : 'text-espresso/70 hover:text-espresso'
+              }`}
+            >
+              Active Queue ({activeRows.length})
+            </Link>
+            <Link
+              href="/orders?tab=other"
+              className={`min-h-[38px] inline-flex items-center rounded-full px-4 transition-colors ${
+                activeTab === 'other'
+                  ? 'bg-espresso text-cream'
+                  : 'text-espresso/70 hover:text-espresso'
+              }`}
+            >
+              Pending &amp; Failed ({otherRows.length})
+            </Link>
+          </div>
         </div>
       </div>
+
+      {/* Search & status filter */}
+      <form
+        method="GET"
+        action="/orders"
+        className="mt-4 grid gap-2.5 rounded-2xl border border-border-warm bg-surface p-3 sm:grid-cols-12 sm:items-center"
+      >
+        <input type="hidden" name="tab" value={activeTab} />
+        <input
+          type="search"
+          name="q"
+          defaultValue={rawQuery ?? ''}
+          placeholder="Search order #, name, phone, city, or PIN..."
+          className="min-h-[42px] rounded-xl border border-border-warm bg-white px-3 text-base sm:col-span-6 sm:text-sm"
+        />
+        <select
+          name="status"
+          defaultValue={statusFilter}
+          className="min-h-[42px] rounded-xl border border-border-warm bg-white px-3 text-base sm:col-span-4 sm:text-sm"
+        >
+          <option value="">All statuses</option>
+          {MANUAL_FULFILLMENT_STATUSES.map((st) => (
+            <option key={st} value={st}>
+              {FULFILLMENT_STATUS_LABELS[st]}
+            </option>
+          ))}
+          <option value="unfulfilled">Unfulfilled</option>
+        </select>
+        <div className="flex gap-2 sm:col-span-2">
+          <button
+            type="submit"
+            className="min-h-[42px] flex-1 rounded-full bg-espresso px-4 text-xs font-semibold text-cream hover:bg-terracotta"
+          >
+            Filter
+          </button>
+          {(searchQuery || statusFilter) && (
+            <Link
+              href={`/orders?tab=${activeTab}`}
+              className="inline-flex min-h-[42px] items-center rounded-full border border-border-warm bg-cream px-3 text-xs font-medium text-espresso"
+            >
+              Reset
+            </Link>
+          )}
+        </div>
+      </form>
 
       {displayedRows.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-border-warm bg-surface p-8 text-sm text-espresso/70">
@@ -146,20 +222,39 @@ export default async function AdminOrdersPage({
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1 break-words">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-mono text-sm font-semibold text-espresso">
+                      <Link
+                        href={`/orders/${order.id}`}
+                        className="font-mono text-sm font-semibold text-espresso underline decoration-border-warm underline-offset-2 hover:decoration-espresso"
+                      >
                         {order.order_number}
-                      </p>
+                      </Link>
                       <span className="rounded-full bg-cream px-2.5 py-0.5 text-[11px] font-semibold text-espresso">
                         {PAYMENT_STATUS_LABELS[order.payment_status]}
                       </span>
                       <span className="rounded-full bg-espresso/10 px-2.5 py-0.5 text-[11px] font-semibold text-espresso">
                         {FULFILLMENT_STATUS_LABELS[order.fulfillment_status]}
                       </span>
+                      <span className="text-[11px] font-medium text-espresso/60">
+                        {new Date(order.created_at).toLocaleString('en-IN', {
+                          timeZone: 'Asia/Kolkata',
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}{' '}
+                        IST
+                      </span>
                     </div>
 
                     <p className="mt-1.5 text-sm text-espresso/85">
-                      <strong>{order.customer_name}</strong> · {order.customer_phone} ·{' '}
-                      {order.shipping_city}, {order.shipping_state} ({order.shipping_pincode})
+                      <strong>{order.customer_name}</strong> ·{' '}
+                      <a href={`tel:${order.customer_phone}`} className="underline-offset-2 hover:underline">
+                        {order.customer_phone}
+                      </a>
+                    </p>
+                    <p className="mt-0.5 text-xs text-espresso/75">
+                      {order.shipping_address_line1}
+                      {order.shipping_address_line2 ? `, ${order.shipping_address_line2}` : ''},{' '}
+                      {order.shipping_city}, {order.shipping_state} —{' '}
+                      <span className="font-mono font-semibold">{order.shipping_pincode}</span>
                     </p>
 
                     <p className="mt-1 text-xs text-espresso/70">
@@ -202,6 +297,12 @@ export default async function AdminOrdersPage({
 
                   <div className="flex flex-wrap gap-2">
                     <Link
+                      href={`/orders/${order.id}`}
+                      className="inline-flex min-h-[40px] items-center rounded-full border border-border-warm bg-white px-3.5 py-2 text-xs font-semibold text-espresso hover:border-espresso"
+                    >
+                      Details
+                    </Link>
+                    <Link
                       href={`/orders/${order.id}/packing-slip`}
                       className="inline-flex min-h-[40px] items-center rounded-full border border-border-warm bg-cream px-3.5 py-2 text-xs font-semibold text-espresso hover:border-espresso"
                     >
@@ -221,7 +322,13 @@ export default async function AdminOrdersPage({
 
                 {manualMode && order.payment_status === 'paid' && (
                   <div className="mt-4 space-y-4 border-t border-border-warm pt-4">
-                    <form action={updateManualOrderStatusAction} className="space-y-3">
+                    <ConfirmActionForm
+                      action={updateManualOrderStatusAction}
+                      confirmTitle={`Update Order ${order.order_number}`}
+                      confirmDescription="Please confirm the new delivery status and optional note before saving."
+                      confirmButtonLabel="Confirm & Update Status"
+                      className="space-y-3"
+                    >
                       <input type="hidden" name="orderId" value={order.id} />
                       <div className="flex flex-wrap items-center gap-2">
                         <input
@@ -257,10 +364,13 @@ export default async function AdminOrdersPage({
                           );
                         })}
                       </div>
-                    </form>
+                    </ConfirmActionForm>
 
-                    <form
+                    <ConfirmActionForm
                       action={updateDeliveryDetailsAction}
+                      confirmTitle={`Save Delivery Info (${order.order_number})`}
+                      confirmDescription="These details will be shown to the customer on the Track Order page."
+                      confirmButtonLabel="Confirm & Save Changes"
                       className="grid gap-2 sm:grid-cols-4 sm:items-end"
                     >
                       <input type="hidden" name="orderId" value={order.id} />
@@ -299,16 +409,21 @@ export default async function AdminOrdersPage({
                         type="submit"
                         className="min-h-[40px] rounded-full bg-espresso px-4 text-xs font-semibold text-cream hover:bg-terracotta"
                       >
-                        Save Delivery Info
+                        Save Changes
                       </button>
-                    </form>
+                    </ConfirmActionForm>
                   </div>
                 )}
 
                 {!manualMode && (
                   <div className="mt-4 flex flex-wrap gap-2 border-t border-border-warm pt-4">
                     {order.payment_status === 'paid' && !order.awb_tracking_code && (
-                      <form action={createShipmentAwbAction}>
+                      <ConfirmActionForm
+                        action={createShipmentAwbAction}
+                        confirmTitle={`Create AWB (${order.order_number})`}
+                        confirmDescription="Please confirm generating a shipment AWB and label for this order."
+                        confirmButtonLabel="Confirm & Create AWB"
+                      >
                         <input type="hidden" name="orderId" value={order.id} />
                         <button
                           type="submit"
@@ -316,12 +431,17 @@ export default async function AdminOrdersPage({
                         >
                           {mockMode ? 'Create Sandbox AWB' : 'Create Shiprocket AWB & Label'}
                         </button>
-                      </form>
+                      </ConfirmActionForm>
                     )}
 
                     {order.awb_tracking_code && (
                       <>
-                        <form action={syncOrderTrackingAction}>
+                        <ConfirmActionForm
+                          action={syncOrderTrackingAction}
+                          confirmTitle={`Sync AWB (${order.awb_tracking_code})`}
+                          confirmDescription="Fetch latest courier tracking events for this order."
+                          confirmButtonLabel="Confirm & Sync"
+                        >
                           <input type="hidden" name="awbCode" value={order.awb_tracking_code} />
                           <button
                             type="submit"
@@ -329,10 +449,15 @@ export default async function AdminOrdersPage({
                           >
                             Sync AWB
                           </button>
-                        </form>
+                        </ConfirmActionForm>
 
                         {order.fulfillment_status !== 'delivered' && (
-                          <form action={recordManualDeliveryStatusAction}>
+                          <ConfirmActionForm
+                            action={recordManualDeliveryStatusAction}
+                            confirmTitle={`Mark Delivered (${order.order_number})`}
+                            confirmDescription="Delivered orders cannot move backwards to an earlier status."
+                            confirmButtonLabel="Confirm Delivered"
+                          >
                             <input type="hidden" name="awbCode" value={order.awb_tracking_code} />
                             <input type="hidden" name="status" value="delivered" />
                             <button
@@ -341,7 +466,7 @@ export default async function AdminOrdersPage({
                             >
                               Mark Delivered
                             </button>
-                          </form>
+                          </ConfirmActionForm>
                         )}
                       </>
                     )}

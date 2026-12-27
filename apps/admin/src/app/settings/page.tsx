@@ -1,6 +1,7 @@
 import { type StoreSettingsRow } from '@alcamist/shared';
 import { updateStoreSettingsAction } from '@/app/actions';
 import { AdminShell } from '@/components/AdminShell';
+import { ConfirmActionForm } from '@/components/ConfirmActionForm';
 import { createAdminServiceClient, requireAdminPage } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,13 @@ export default async function AdminSettingsPage() {
         Changes here apply immediately to server-side checkout pricing and storefront policy pages.
       </p>
 
-      <form action={updateStoreSettingsAction} className="mt-6 space-y-6 rounded-2xl border border-border-warm bg-surface p-4 sm:p-6">
+      <ConfirmActionForm
+        action={updateStoreSettingsAction}
+        confirmTitle="Save Store Settings"
+        confirmDescription="These settings immediately affect server-side checkout pricing, footer info, and policy pages."
+        confirmButtonLabel="Confirm & Save Changes"
+        className="mt-6 space-y-6 rounded-2xl border border-border-warm bg-surface p-4 sm:p-6"
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
             <span className="font-medium">Free shipping threshold (₹)</span>
@@ -146,9 +153,9 @@ export default async function AdminSettingsPage() {
           type="submit"
           className="min-h-[48px] w-full rounded-full bg-espresso px-6 py-3 text-sm font-semibold text-cream hover:bg-terracotta sm:w-auto"
         >
-          Save Settings
+          Save Changes
         </button>
-      </form>
+      </ConfirmActionForm>
     </AdminShell>
   );
 }

@@ -6,6 +6,7 @@ import { getProductFrameBg, getProductPhotoPath } from '@/lib/product-photos';
 interface ProductArtworkProps {
   category: string;
   variantTitle?: string;
+  imageSrc?: string | null;
   className?: string;
   transparentStage?: boolean;
   priority?: boolean;
@@ -14,14 +15,14 @@ interface ProductArtworkProps {
 }
 
 /**
- * Displays the official unaltered Alumist product photo inside a consistent
- * `aspect-square` rounded frame with `object-contain` so zero pixels of any
- * bottle, cap, carton, or ingredient are ever cropped across 360–1280px.
- * Backdrop colour matches each photo's exact edge tone seamlessly.
+ * Displays the official unaltered Alumist product photo (or a custom uploaded
+ * image override from Admin when configured) inside a consistent `aspect-square`
+ * rounded frame with `object-contain` so zero pixels are ever cropped.
  */
 export function ProductArtwork({
   category,
   variantTitle = '',
+  imageSrc,
   className = '',
   transparentStage = false,
   priority = false,
@@ -30,7 +31,9 @@ export function ProductArtwork({
 }: ProductArtworkProps) {
   const theme = getVividTheme(category, variantTitle);
   const photoSrc =
-    getProductPhotoPath(category, variantTitle) ?? '/images/products/roll-on-crystal.webp';
+    imageSrc ||
+    getProductPhotoPath(category, variantTitle) ||
+    '/images/products/roll-on-crystal.webp';
   const frameBg = getProductFrameBg(photoSrc);
   const isPackOf3 = variantTitle.toLowerCase().includes('pack of 3');
   const isPackOf2 = variantTitle.toLowerCase().includes('pack of 2');

@@ -67,11 +67,11 @@ export default async function FaqPage() {
         },
         {
           q: 'How much does delivery cost and do you deliver to my PIN code?',
-          a: `Delivery is free on prepaid orders above ${freeThreshold}. Orders at or below ${freeThreshold} have a flat delivery fee of ${flatFee}. Check your 6-digit PIN code in the bag drawer or at checkout before paying.`,
+          a: `We currently deliver in Delhi, Gurgaon, Faridabad, Noida, Greater Noida, Ghaziabad, and Chandigarh (verified by 6-digit PIN code in the bag drawer and at checkout). Delivery is free on prepaid orders above ${freeThreshold}, and ${flatFee} flat at or below ${freeThreshold}.`,
         },
         {
           q: 'How do I track my order without an email account?',
-          a: 'Save the tracking link shown on your order confirmation page, or visit /track-order and enter your order number along with the 10-digit mobile number used at checkout. Delivery status updates and assigned delivery details appear there when available.',
+          a: 'Save the tracking link shown on your order confirmation page, or visit our Track Order page and enter your order number along with the 10-digit mobile number used at checkout. Delivery status updates and assigned delivery details appear there when available.',
         },
         {
           q: 'What is your return and refund policy?',

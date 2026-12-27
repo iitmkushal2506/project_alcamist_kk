@@ -230,7 +230,7 @@ export function CheckoutClient({
 
     setError(
       verifyData.error ||
-        `We could not confirm payment yet for order ${orderNumber}. Check /track-order with your mobile number before retrying.`,
+        `We could not confirm payment yet for order ${orderNumber}. Check the Track Order page with your mobile number before retrying.`,
     );
     setSubmitting(false);
   };
@@ -401,7 +401,14 @@ export function CheckoutClient({
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#0B0B0F]/70">
           No account or email needed. Enter your mobile number so you can track your order anytime
-          at <code className="rounded bg-black/5 px-1.5 py-0.5 text-xs font-semibold">/track-order</code>.
+          on our{' '}
+          <Link
+            href="/track-order"
+            className="font-semibold text-[#0B0B0F] underline underline-offset-2 hover:opacity-70"
+          >
+            Track Order
+          </Link>{' '}
+          page.
         </p>
       </div>
 
@@ -719,7 +726,9 @@ export function CheckoutClient({
                 <p>
                   {remainingForFreeShipping === 0
                     ? 'You qualify for free delivery on this order.'
-                    : `Add ${formatInr(remainingForFreeShipping)} more for free delivery (free above ${formatInr(freeShippingThresholdPaise)}).`}
+                    : `Add ${formatInr(remainingForFreeShipping)} more for free delivery (free above ${formatInr(freeShippingThresholdPaise)}).`}{' '}
+                  Currently delivering in Delhi, Gurgaon, Faridabad, Noida, Greater Noida,
+                  Ghaziabad, and Chandigarh.
                 </p>
               </div>
               <div className="flex items-start gap-2.5">

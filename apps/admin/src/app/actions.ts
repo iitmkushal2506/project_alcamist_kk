@@ -112,8 +112,10 @@ export async function toggleProductActiveAction(formData: FormData) {
 
 export async function uploadProductImageAction(formData: FormData) {
   await requireAdminOrThrow();
-  const productId = String(formData.get('productId') ?? '');
+  const productId = String(formData.get('productId') ?? '').trim();
+  const target = String(formData.get('target') ?? 'product').trim();
   const altText = String(formData.get('altText') ?? '').trim();
+  const setAsActive = formData.get('setAsActive') === 'on' || formData.get('setAsActive') === 'true';
   const file = formData.get('image');
 
   if (!productId || !(file instanceof File) || file.size === 0) {
@@ -124,6 +126,7 @@ export async function uploadProductImageAction(formData: FormData) {
   }
 
   const ext = (file.name.split('.').pop() || 'webp').replace(/[^a-z0-9]/gi, '').toLowerCase();
+  const variantId = target && target !== 'product' ? target : null;
   const storagePath = `products/${productId}/${Date.now()}.${ext}`;
 
   const supabase = createAdminServiceClient();
@@ -133,14 +136,381 @@ export async function uploadProductImageAction(formData: FormData) {
 
   if (uploadErr) throw new Error(uploadErr.message);
 
+  if (setAsActive && !variantId) {
+    await supabase
+      .from('product_images')
+      .update({ is_primary: false })
+      .eq('product_id', productId);
+  }
+
   const { error: dbErr } = await supabase.from('product_images').insert({
     product_id: productId,
+    variant_id: variantId,
     storage_path: storagePath,
-    alt_text: altText || 'ALUMIST product image',
-    is_primary: false,
+    alt_text: altText || 'Alumist product image',
+    is_primary: Boolean(setAsActive && !variantId),
   });
 
   if (dbErr) throw new Error(dbErr.message);
+
+  if (setAsActive && variantId) {
+    const { error: vErr } = await supabase
+      .from('product_variants')
+      .update({ image_path: storagePath })
+      .eq('id', variantId)
+      .eq('product_id', productId);
+    if (vErr) throw new Error(vErr.message);
+  }
+
+  revalidatePath('/products');
+}
+
+export async function deleteProductImageAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const imageId = String(formData.get('imageId') ?? '').trim();
+  const storagePath = String(formData.get('storagePath') ?? '').trim();
+
+  if (!imageId) {
+    throw new Error('Missing image identifier.');
+  }
+
+  const supabase = createAdminServiceClient();
+
+  if (storagePath) {
+    await supabase
+      .from('product_variants')
+      .update({ image_path: null })
+      .eq('image_path', storagePath);
+  }
+
+  const { error: dbErr } = await supabase.from('product_images').delete().eq('id', imageId);
+  if (dbErr) throw new Error(dbErr.message);
+
+  if (storagePath) {
+    const { error: storageErr } = await supabase.storage
+      .from(STORAGE_BUCKET_PRODUCT_IMAGES)
+      .remove([storagePath]);
+    if (storageErr) {
+      console.error('[admin] Storage delete warning:', storageErr.message);
+    }
+  }
+
+  revalidatePath('/products');
+}
+
+export async function setActiveProductImageAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const productId = String(formData.get('productId') ?? '').trim();
+  const imageId = String(formData.get('imageId') ?? '').trim();
+  const storagePath = String(formData.get('storagePath') ?? '').trim();
+  const target = String(formData.get('target') ?? 'product').trim();
+
+  if (!productId || !imageId || !storagePath) {
+    throw new Error('Missing image details.');
+  }
+
+  const supabase = createAdminServiceClient();
+  if (target === 'product') {
+    await supabase
+      .from('product_images')
+      .update({ is_primary: false })
+      .eq('product_id', productId);
+    const { error } = await supabase
+      .from('product_images')
+      .update({ is_primary: true })
+      .eq('id', imageId);
+    if (error) throw new Error(error.message);
+  } else {
+    const { error: vErr } = await supabase
+      .from('product_variants')
+      .update({ image_path: storagePath })
+      .eq('id', target)
+      .eq('product_id', productId);
+    if (vErr) throw new Error(vErr.message);
+    await supabase
+      .from('product_images')
+      .update({ variant_id: target })
+      .eq('id', imageId);
+  }
+
+  revalidatePath('/products');
+}
+
+export async function resetVariantImageAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const variantId = String(formData.get('variantId') ?? '').trim();
+  if (!variantId) throw new Error('Missing variant ID.');
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('product_variants')
+    .update({ image_path: null })
+    .eq('id', variantId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath('/products');
+}
+
+function slugifyProductName(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+}
+
+const ALLOWED_CATEGORIES = new Set([
+  'roll-on',
+  'body-bar',
+  'spray-deo',
+  'bundle',
+  'accessory',
+]);
+
+export async function createProductAction(formData: FormData) {
+  await requireAdminOrThrow();
+
+  const name = String(formData.get('name') ?? '').trim();
+  const rawSlug = String(formData.get('slug') ?? '').trim();
+  const slug = slugifyProductName(rawSlug || name);
+  const subtitle = String(formData.get('subtitle') ?? '').trim();
+  const category = String(formData.get('category') ?? 'accessory').trim();
+  const description = String(formData.get('description') ?? '').trim();
+  const countryOfOrigin = String(formData.get('countryOfOrigin') ?? 'India').trim() || 'India';
+  const ingredientsRaw = String(formData.get('ingredients') ?? '').trim();
+  const isBestseller = formData.get('isBestseller') === 'on';
+
+  const variantTitle = String(formData.get('variantTitle') ?? '').trim() || 'Standard';
+  const variantSku = String(formData.get('variantSku') ?? '').trim().toUpperCase();
+  const packQuantity = Math.max(1, Number(formData.get('packQuantity') ?? 1));
+  const netWeightG = Number(formData.get('netWeightG') ?? 100) || null;
+  const priceRupees = Number(formData.get('priceRupees') ?? 0);
+  const mrpRupees = Number(formData.get('mrpRupees') ?? 0);
+  const stockQty = Number(formData.get('stockQty') ?? 0);
+
+  if (!name || name.length < 2) throw new Error('Enter a valid product name.');
+  if (!slug || slug.length < 2) throw new Error('Enter a valid URL slug.');
+  if (!ALLOWED_CATEGORIES.has(category)) throw new Error('Select a valid category.');
+  if (!variantSku) throw new Error('Enter a unique SKU for the first variant.');
+  if (!Number.isInteger(stockQty) || stockQty < 0) throw new Error('Stock must be 0 or higher.');
+  if (priceRupees <= 0 || mrpRupees < priceRupees) {
+    throw new Error('Price must be positive and MRP must be greater than or equal to Price.');
+  }
+
+  const ingredients = ingredientsRaw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const supabase = createAdminServiceClient();
+  const { data: maxSortRow } = await supabase
+    .from('products')
+    .select('sort_order')
+    .order('sort_order', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const nextSort = Number(maxSortRow?.sort_order ?? 0) + 1;
+
+  const { data: product, error: prodErr } = await supabase
+    .from('products')
+    .insert({
+      slug,
+      name,
+      subtitle: subtitle || name,
+      category,
+      description: description || `${name} by Alumist.`,
+      ingredients: ingredients.length > 0 ? ingredients : ['Potassium Alum (Phitkari)'],
+      benefit_pills: [
+        { label: 'Potassium alum (phitkari)', status: 'verified' },
+        { label: `Made in ${countryOfOrigin}`, status: 'verified' },
+      ],
+      usage_notes:
+        'Patch test before first full use. Stop immediately if redness, itching, or irritation occurs.',
+      country_of_origin: countryOfOrigin,
+      is_bestseller: isBestseller,
+      is_active: true,
+      sort_order: nextSort,
+      seo_title: `${name} | Alumist`,
+      seo_description: subtitle || `${name} by Alumist.`,
+    })
+    .select('id')
+    .single();
+
+  if (prodErr || !product) {
+    throw new Error(prodErr?.message || 'Could not create product (check if slug already exists).');
+  }
+
+  const { error: varErr } = await supabase.from('product_variants').insert({
+    product_id: product.id,
+    sku: variantSku,
+    title: variantTitle,
+    variant_group: 'pack',
+    pack_quantity: packQuantity,
+    net_weight_g: netWeightG,
+    mrp_paise: Math.round(mrpRupees * 100),
+    price_paise: Math.round(priceRupees * 100),
+    stock_qty: stockQty,
+    low_stock_threshold: 10,
+    is_default: true,
+    is_active: true,
+    sort_order: 1,
+  });
+
+  if (varErr) {
+    await supabase.from('products').delete().eq('id', product.id);
+    throw new Error(`Could not create first variant: ${varErr.message}`);
+  }
+
+  revalidatePath('/products');
+}
+
+export async function updateProductDetailsAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const productId = String(formData.get('productId') ?? '').trim();
+  const name = String(formData.get('name') ?? '').trim();
+  const subtitle = String(formData.get('subtitle') ?? '').trim();
+  const description = String(formData.get('description') ?? '').trim();
+  const isBestseller = formData.get('isBestseller') === 'on';
+
+  if (!productId || !name) throw new Error('Product name is required.');
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('products')
+    .update({
+      name,
+      subtitle,
+      description,
+      is_bestseller: isBestseller,
+    })
+    .eq('id', productId);
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/products');
+}
+
+export async function deleteProductAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const productId = String(formData.get('productId') ?? '').trim();
+  if (!productId) throw new Error('Missing product ID.');
+
+  const supabase = createAdminServiceClient();
+
+  const { count: orderCount } = await supabase
+    .from('order_items')
+    .select('id', { count: 'exact', head: true })
+    .eq('product_id', productId);
+
+  if ((orderCount ?? 0) > 0) {
+    throw new Error(
+      `This product appears in ${orderCount} past order item(s) and cannot be permanently deleted. Use "Hide Product" instead to keep order history intact.`,
+    );
+  }
+
+  const { data: imgs } = await supabase
+    .from('product_images')
+    .select('storage_path')
+    .eq('product_id', productId);
+
+  const storagePaths = (imgs ?? [])
+    .map((i) => i.storage_path)
+    .filter((p): p is string => Boolean(p));
+
+  if (storagePaths.length > 0) {
+    await supabase.storage.from(STORAGE_BUCKET_PRODUCT_IMAGES).remove(storagePaths);
+  }
+
+  const { error } = await supabase.from('products').delete().eq('id', productId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath('/products');
+}
+
+export async function createVariantAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const productId = String(formData.get('productId') ?? '').trim();
+  const title = String(formData.get('title') ?? '').trim();
+  const sku = String(formData.get('sku') ?? '').trim().toUpperCase();
+  const packQuantity = Math.max(1, Number(formData.get('packQuantity') ?? 1));
+  const netWeightG = Number(formData.get('netWeightG') ?? 0) || null;
+  const priceRupees = Number(formData.get('priceRupees') ?? 0);
+  const mrpRupees = Number(formData.get('mrpRupees') ?? 0);
+  const stockQty = Number(formData.get('stockQty') ?? 0);
+  const variantGroup = String(formData.get('variantGroup') ?? 'pack').trim();
+
+  if (!productId || !title || !sku) throw new Error('Variant title and SKU are required.');
+  if (!Number.isInteger(stockQty) || stockQty < 0) throw new Error('Stock must be 0 or higher.');
+  if (priceRupees <= 0 || mrpRupees < priceRupees) {
+    throw new Error('Price must be positive and MRP must be greater than or equal to Price.');
+  }
+
+  const supabase = createAdminServiceClient();
+  const { data: maxRow } = await supabase
+    .from('product_variants')
+    .select('sort_order')
+    .eq('product_id', productId)
+    .order('sort_order', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { error } = await supabase.from('product_variants').insert({
+    product_id: productId,
+    sku,
+    title,
+    variant_group: variantGroup === 'infusion' ? 'infusion' : 'pack',
+    pack_quantity: packQuantity,
+    net_weight_g: netWeightG,
+    mrp_paise: Math.round(mrpRupees * 100),
+    price_paise: Math.round(priceRupees * 100),
+    stock_qty: stockQty,
+    low_stock_threshold: 10,
+    is_default: false,
+    is_active: true,
+    sort_order: Number(maxRow?.sort_order ?? 0) + 1,
+  });
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/products');
+}
+
+export async function toggleVariantActiveAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const variantId = String(formData.get('variantId') ?? '').trim();
+  const nextActive = formData.get('nextActive') === 'true';
+  if (!variantId) throw new Error('Missing variant ID.');
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('product_variants')
+    .update({ is_active: nextActive })
+    .eq('id', variantId);
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/products');
+}
+
+export async function deleteVariantAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const variantId = String(formData.get('variantId') ?? '').trim();
+  if (!variantId) throw new Error('Missing variant ID.');
+
+  const supabase = createAdminServiceClient();
+  const { count: orderCount } = await supabase
+    .from('order_items')
+    .select('id', { count: 'exact', head: true })
+    .eq('variant_id', variantId);
+
+  if ((orderCount ?? 0) > 0) {
+    throw new Error(
+      `This variant appears in ${orderCount} past order item(s) and cannot be permanently deleted. Use "Hide" instead to keep order history intact.`,
+    );
+  }
+
+  const { error } = await supabase.from('product_variants').delete().eq('id', variantId);
+  if (error) throw new Error(error.message);
+
   revalidatePath('/products');
 }
 
@@ -375,6 +745,7 @@ export async function updateManualOrderStatusAction(formData: FormData) {
   }
 
   revalidatePath('/orders');
+  revalidatePath(`/orders/${orderId}`);
   revalidatePath('/');
 }
 
@@ -403,6 +774,7 @@ export async function updateDeliveryDetailsAction(formData: FormData) {
 
   if (error) throw new Error(error.message);
   revalidatePath('/orders');
+  revalidatePath(`/orders/${parsed.data.orderId}`);
 }
 
 export async function addServiceablePincodesAction(formData: FormData) {

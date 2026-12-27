@@ -44,6 +44,18 @@ export function ProductDetailClient({
     product.variants.find((v) => v.id === selectedVariantId) ?? defaultVariant;
   const theme = getVividTheme(product.category, selectedVariant.title);
 
+  const supabaseBase = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '');
+  const toPublicUrl = (p: string | null | undefined) => {
+    if (!p) return null;
+    if (p.startsWith('http://') || p.startsWith('https://')) return p;
+    return supabaseBase
+      ? `${supabaseBase}/storage/v1/object/public/product-images/${p.replace(/^\/+/, '')}`
+      : null;
+  };
+  const primaryImg = product.images?.find((img) => img.is_primary);
+  const customImageSrc =
+    toPublicUrl(selectedVariant.image_path) ?? toPublicUrl(primaryImg?.storage_path);
+
   const discountPct = computeDiscountPercent(
     selectedVariant.mrp_paise,
     selectedVariant.price_paise,
@@ -99,6 +111,7 @@ export function ProductDetailClient({
                 <ProductArtwork
                   category={product.category}
                   variantTitle={selectedVariant.title}
+                  imageSrc={customImageSrc}
                   transparentStage
                   priority
                   sizes="(max-width: 640px) 92vw, 420px"
@@ -312,7 +325,9 @@ export function ProductDetailClient({
                 <Truck className="mt-0.5 h-5 w-5 shrink-0 text-[#B6F000]" />
                 <div>
                   <p className="font-bold">Local Delivery Updates</p>
-                  <p className="text-xs text-white/75">Live status &amp; delivery details at /track-order</p>
+                  <p className="text-xs text-white/75">
+                  Live status &amp; delivery details on Track Order
+                </p>
                 </div>
               </div>
               <div className="flex items-start gap-3">

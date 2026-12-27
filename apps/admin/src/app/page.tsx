@@ -5,6 +5,24 @@ import { createAdminServiceClient, requireAdminPage } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
+function getRevenueSummary(
+  rows: Array<{ total_paise: number; paid_at: string | null }>,
+  cutoffMs: number,
+) {
+  const totalRevenuePaise = rows.reduce((sum, r) => sum + Number(r.total_paise), 0);
+  const last7DaysRevenuePaise = rows.reduce(
+    (sum, r) =>
+      r.paid_at && new Date(r.paid_at).getTime() >= cutoffMs ? sum + Number(r.total_paise) : sum,
+    0,
+  );
+  const avgOrderPaise = rows.length > 0 ? Math.round(totalRevenuePaise / rows.length) : 0;
+  return { totalRevenuePaise, last7DaysRevenuePaise, avgOrderPaise };
+}
+
+function getLast7DaysCutoffMs(): number {
+  return Date.now() - 7 * 24 * 60 * 60 * 1000;
+}
+
 export default async function AdminOverviewPage() {
   const admin = await requireAdminPage();
   const supabase = createAdminServiceClient();
@@ -17,6 +35,7 @@ export default async function AdminOverviewPage() {
     { data: settings },
     { data: recentAlertOrders },
     { data: failedNotifications },
+    { data: paidRevenueRows },
   ] = await Promise.all([
     supabase
       .from('orders')
@@ -50,7 +69,17 @@ export default async function AdminOverviewPage() {
       .in('status', ['failed', 'skipped'])
       .order('created_at', { ascending: false })
       .limit(10),
+    supabase
+      .from('orders')
+      .select('total_paise, paid_at')
+      .eq('payment_status', 'paid'),
   ]);
+
+  const paidRows = (paidRevenueRows ?? []) as Array<{ total_paise: number; paid_at: string | null }>;
+  const { totalRevenuePaise, last7DaysRevenuePaise, avgOrderPaise } = getRevenueSummary(
+    paidRows,
+    getLast7DaysCutoffMs(),
+  );
 
   const alertOrders = (recentAlertOrders ?? []) as Array<
     Pick<
@@ -63,13 +92,68 @@ export default async function AdminOverviewPage() {
   >;
 
   return (
-    <AdminShell adminEmail={admin.email}>
-      <h1 className="text-2xl font-semibold text-espresso">Operations Overview</h1>
-      <p className="mt-1 text-sm text-espresso/70">
-        Live summary from the shared Alumist database.
-      </p>
+    <AdminShell adminEmail={admin.email} initialNewOrdersCount={paidUnfulfilled ?? 0}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-espresso">Operations Overview</h1>
+          <p className="mt-1 text-sm text-espresso/70">
+            Live summary from the shared Alumist database.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/orders?tab=active"
+            className="inline-flex min-h-[40px] items-center rounded-full bg-espresso px-4 text-xs font-semibold text-cream hover:bg-terracotta"
+          >
+            Active Queue
+          </Link>
+          <Link
+            href="/products"
+            className="inline-flex min-h-[40px] items-center rounded-full border border-border-warm bg-surface px-4 text-xs font-semibold text-espresso hover:border-espresso"
+          >
+            Update Stock
+          </Link>
+          <Link
+            href="/pincodes"
+            className="inline-flex min-h-[40px] items-center rounded-full border border-border-warm bg-surface px-4 text-xs font-semibold text-espresso hover:border-espresso"
+          >
+            PIN Codes
+          </Link>
+        </div>
+      </div>
 
+      {/* Revenue summary */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-border-warm bg-espresso p-5 text-cream">
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-cream/65">
+            Total Paid Revenue
+          </p>
+          <p className="mt-2 text-3xl font-semibold">{formatInr(totalRevenuePaise)}</p>
+        </div>
+        <div className="rounded-2xl border border-border-warm bg-surface p-5">
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-espresso/60">
+            Last 7 Days
+          </p>
+          <p className="mt-2 text-3xl font-semibold text-espresso">
+            {formatInr(last7DaysRevenuePaise)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-border-warm bg-surface p-5">
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-espresso/60">
+            Paid Orders
+          </p>
+          <p className="mt-2 text-3xl font-semibold text-espresso">{paidRows.length}</p>
+        </div>
+        <div className="rounded-2xl border border-border-warm bg-surface p-5">
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-espresso/60">
+            Avg. Order Value
+          </p>
+          <p className="mt-2 text-3xl font-semibold text-espresso">{formatInr(avgOrderPaise)}</p>
+        </div>
+      </div>
+
+      {/* Action queue KPIs */}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link href="/orders?tab=active" className="rounded-2xl border border-border-warm bg-surface p-5">
           <p className="text-xs font-medium uppercase tracking-[0.12em] text-espresso/60">
             New Paid Orders

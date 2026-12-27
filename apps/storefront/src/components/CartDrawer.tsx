@@ -292,6 +292,10 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
                   {pinResult.message}
                 </p>
               )}
+              <p className="mt-1.5 text-[11px] text-black/55">
+                Delivering in Delhi, Gurgaon, Faridabad, Noida, Greater Noida, Ghaziabad &amp;
+                Chandigarh.
+              </p>
             </div>
 
             <div className="space-y-1.5 text-sm">

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   Bell,
@@ -57,17 +58,21 @@ function playAlertChime() {
 export function AdminNav({
   adminEmail,
   mockMode,
-  initialNewOrdersCount = 0,
+  initialNewOrdersCount,
 }: {
   adminEmail: string;
   mockMode: boolean;
   initialNewOrdersCount?: number;
 }) {
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [newOrdersCount, setNewOrdersCount] = useState(initialNewOrdersCount);
+  const [newOrdersCount, setNewOrdersCount] = useState(initialNewOrdersCount ?? 0);
+
+  const isNavActive = (href: string) =>
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
   const [browserAlerts, setBrowserAlerts] = useState(false);
   const [soundAlerts, setSoundAlerts] = useState(false);
-  const prevCountRef = useRef(initialNewOrdersCount);
+  const prevCountRef = useRef(initialNewOrdersCount ?? 0);
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -110,6 +115,9 @@ export function AdminNav({
       }
     };
 
+    if (initialNewOrdersCount === undefined) {
+      void poll();
+    }
     const interval = window.setInterval(() => {
       void poll();
     }, 30_000);
@@ -117,7 +125,7 @@ export function AdminNav({
       active = false;
       window.clearInterval(interval);
     };
-  }, [browserAlerts, soundAlerts]);
+  }, [browserAlerts, soundAlerts, initialNewOrdersCount]);
 
   const toggleBrowserAlerts = async () => {
     if (!browserAlerts) {
@@ -196,17 +204,25 @@ export function AdminNav({
 
       {/* Desktop persistent nav */}
       <nav className="hidden flex-1 flex-col space-y-1 px-3 pb-6 lg:flex" aria-label="Admin navigation">
-        {NAV_ITEMS.map(({ href, label, icon: Icon, hasBadge }) => (
-          <Link
-            key={href}
-            href={href}
-            className="inline-flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-cream/85 transition-colors hover:bg-cream/10 hover:text-cream"
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            <span>{label}</span>
-            {hasBadge && renderBadge()}
-          </Link>
-        ))}
+        {NAV_ITEMS.map(({ href, label, icon: Icon, hasBadge }) => {
+          const active = isNavActive(href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? 'page' : undefined}
+              className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                active
+                  ? 'bg-cream text-espresso font-semibold'
+                  : 'text-cream/85 hover:bg-cream/10 hover:text-cream'
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              <span>{label}</span>
+              {hasBadge && renderBadge()}
+            </Link>
+          );
+        })}
 
         <div className="mt-4 space-y-1.5 border-t border-cream/10 pt-4">
           <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-cream/50">
@@ -238,18 +254,24 @@ export function AdminNav({
           aria-label="Mobile admin navigation"
         >
           <div className="flex flex-col space-y-1">
-            {NAV_ITEMS.map(({ href, label, icon: Icon, hasBadge }) => (
-              <Link
-                key={href}
-                href={href}
-                onClick={() => setMenuOpen(false)}
-                className="inline-flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-cream/90 hover:bg-cream/10"
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{label}</span>
-                {hasBadge && renderBadge()}
-              </Link>
-            ))}
+            {NAV_ITEMS.map(({ href, label, icon: Icon, hasBadge }) => {
+              const active = isNavActive(href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                  className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium ${
+                    active ? 'bg-cream font-semibold text-espresso' : 'text-cream/90 hover:bg-cream/10'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{label}</span>
+                  {hasBadge && renderBadge()}
+                </Link>
+              );
+            })}
           </div>
           <div className="mt-3 flex gap-2 border-t border-cream/10 pt-3">
             <button

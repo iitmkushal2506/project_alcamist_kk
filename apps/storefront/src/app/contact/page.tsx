@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { getStoreSettings } from '@/lib/catalog';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
@@ -21,8 +22,12 @@ export default async function ContactPage() {
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">Customer Support</h2>
         <p className="mt-2 text-sm leading-relaxed text-[#0B0B0F]/85">
           For order updates, dispatch queries, or damaged/wrong-item claims, keep your order number
-          (for example, <code>ALC-XXXXXXXX-XXXXXX</code>) and the mobile number used at checkout
-          ready. You can also check live tracking anytime at <code>/track-order</code>.
+          and the mobile number used at checkout ready. You can also check live tracking anytime on
+          our{' '}
+          <Link href="/track-order" className="font-semibold underline underline-offset-2 hover:opacity-70">
+            Track Order
+          </Link>{' '}
+          page.
         </p>
         <p className="mt-3 text-sm text-[#0B0B0F]/85">
           <strong>Email:</strong>{' '}

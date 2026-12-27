@@ -120,7 +120,7 @@ export async function POST(request: Request) {
         verified: false,
         orderNumber: order.order_number,
         paymentStatus: order.payment_status,
-        error: 'Could not confirm payment status right now. Please check /track-order in a moment.',
+        error: 'Could not confirm payment status right now. Please check the Track Order page in a moment.',
       },
       { status: 502 },
     );

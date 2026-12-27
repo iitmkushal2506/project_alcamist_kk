@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { formatInr } from '@alcamist/shared';
 import { getStoreSettings } from '@/lib/catalog';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
@@ -18,8 +19,12 @@ export default async function ShippingPolicyPage() {
         </h2>
         <p className="mt-2">
           We accept <strong>prepaid orders only</strong> (UPI, cards, and netbanking via secure
-          online payment). Cash on Delivery (COD) is not available. Delivery is available only to
-          serviceable PIN codes checked in the bag drawer and verified at checkout.
+          online payment). Cash on Delivery (COD) is not available. Delivery is currently available
+          across{' '}
+          <strong>
+            Delhi, Gurgaon, Faridabad, Noida, Greater Noida, Ghaziabad, and Chandigarh
+          </strong>{' '}
+          (verified by serviceable 6-digit PIN codes in the bag drawer and at checkout).
         </p>
         <ul className="mt-2 list-disc space-y-1.5 pl-6">
           <li>
@@ -51,7 +56,11 @@ export default async function ShippingPolicyPage() {
         <p className="mt-2">
           After payment succeeds, save the direct tracking link displayed on your order confirmation
           page (or copy/share it via WhatsApp). You can check order status, expected delivery time,
-          and assigned delivery contact details anytime at <code>/track-order</code> using your order
+          and assigned delivery contact details anytime on our{' '}
+          <Link href="/track-order" className="font-semibold underline underline-offset-2 hover:opacity-70">
+            Track Order
+          </Link>{' '}
+          page using your order
           number and the 10-digit mobile number entered at checkout.
         </p>
       </section>
