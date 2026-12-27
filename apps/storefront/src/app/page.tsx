@@ -5,7 +5,6 @@ import {
   getStoreSettings,
 } from '@/lib/catalog';
 import { BoldHero } from '@/components/BoldHero';
-import { LineupPosterShowcase } from '@/components/LineupPosterShowcase';
 import { ProductCard } from '@/components/ProductCard';
 import { TrustEditorialSections } from '@/components/HomeSections';
 
@@ -51,9 +50,6 @@ export default async function HomePage() {
               <ProductCard key={product.id} product={product} index={index} />
             ))}
           </div>
-
-          {/* Client-supplied 5-Variant Lineup Showcase Poster (interactive pills) */}
-          <LineupPosterShowcase />
         </div>
       </section>
 

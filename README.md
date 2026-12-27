@@ -994,3 +994,18 @@ To finish it in 2 minutes:
   - Hard-refresh (`Ctrl+Shift+R`) `/guides/alum-spray-deo-vs-roll-on-stick` and `/` on `http://localhost:3000`.
   - Still pending in Supabase SQL Editor (`alumist-store1`): `20261227000001_add_rose_rename_crystal.sql` (renames `ALC-RO-NAT-60` variant row `Natural` → `Crystal` and inserts `Rose`) and `20261227000002_update_brief_manual_razorpay_alerts.sql` (adds `serviceable_pincodes`, manual delivery columns, and `notification_logs`).
 - **What comes next:** Await explicit commit/push approval.
+
+### Step 42 — 2026-12-27 — Move Black Poster Showcase Below Reels & Reviews Section (Committed & Pushed)
+- **What was done:**
+  - Removed `<LineupPosterShowcase />` from inside the `#shop` product grid section in `apps/storefront/src/app/page.tsx`.
+  - Placed `<LineupPosterShowcase />` in its own clean white-padded band immediately below the Reels & Reviews section (above the Day 1–21 Routine section) in `apps/storefront/src/components/HomeSections.tsx`.
+  - Made `LineupPosterShowcase` accept an optional `className` prop instead of hardcoding `mt-12 sm:mt-16` so section spacing stays clean.
+- **Files created or changed:**
+  - `apps/storefront/src/app/page.tsx`
+  - `apps/storefront/src/components/HomeSections.tsx`
+  - `apps/storefront/src/components/LineupPosterShowcase.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront`; then `git commit` and `git push origin main`.
+- **Test, lint and build results:** Verified clean (see final reply for exact counts).
+- **What you need to do manually:** Hard-refresh (`Ctrl+Shift+R`) the storefront after Vercel finishes deploying (or locally on `http://localhost:3000`).
+- **What comes next:** Complete remaining Supabase SQL migrations and Vercel test-mode env vars.

@@ -131,13 +131,15 @@ const SHOWCASE_OPTIONS: ShowcaseOption[] = [
   },
 ];
 
-export function LineupPosterShowcase() {
+export function LineupPosterShowcase({ className = '' }: { className?: string }) {
   const [selectedKey, setSelectedKey] = useState<ShowcaseOption['key']>('all');
   const active =
     SHOWCASE_OPTIONS.find((o) => o.key === selectedKey) ?? SHOWCASE_OPTIONS[0]!;
 
   return (
-    <div className="mt-12 overflow-hidden rounded-[2rem] border-2 border-[#0B0B0F] bg-[#0B0B0F] p-2 sm:mt-16 sm:p-4">
+    <div
+      className={`overflow-hidden rounded-[2rem] border-2 border-[#0B0B0F] bg-[#0B0B0F] p-2 sm:p-4 ${className}`.trim()}
+    >
       <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
         <div className="relative mx-auto aspect-[3/4] w-full max-w-[460px] overflow-hidden rounded-[1.5rem] bg-[#16161C] lg:col-span-6">
           <div key={active.key} className="alcamist-pdp-swap relative h-full w-full">

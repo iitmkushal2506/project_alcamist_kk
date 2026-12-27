@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, ChevronDown, ShieldCheck, Truck } from 'lucide-re
 import type { ArticleRow, ReviewRow } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import { SOCIAL_REVIEW_VIDEOS } from '@/lib/social-videos';
+import { LineupPosterShowcase } from './LineupPosterShowcase';
 import {
   PreviewReelsCarousel,
   PreviewWrittenReviewsCarousel,
@@ -137,6 +138,13 @@ export function TrustEditorialSections({
           ) : (
             <PreviewWrittenReviewsCarousel />
           )}
+        </div>
+      </section>
+
+      {/* Interactive official product poster showcase */}
+      <section className="bg-white pb-16 sm:pb-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <LineupPosterShowcase />
         </div>
       </section>
 
