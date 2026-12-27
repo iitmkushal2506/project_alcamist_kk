@@ -1,6 +1,10 @@
 import Link from 'next/link';
 import { formatInr, type NotificationLogRow, type OrderRow } from '@alcamist/shared';
 import { AdminShell } from '@/components/AdminShell';
+import {
+  ResendOrderAlertButton,
+  SendTestAlertButton,
+} from '@/components/AdminAlertButtons';
 import { createAdminServiceClient, requireAdminPage } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -65,10 +69,9 @@ export default async function AdminOverviewPage() {
       .limit(10),
     supabase
       .from('notification_logs')
-      .select('id, order_number, alert_type, status, error_message, created_at')
-      .in('status', ['failed', 'skipped'])
+      .select('id, order_id, order_number, alert_type, status, error_message, provider_message_id, created_at')
       .order('created_at', { ascending: false })
-      .limit(10),
+      .limit(12),
     supabase
       .from('orders')
       .select('total_paise, paid_at')
@@ -87,8 +90,18 @@ export default async function AdminOverviewPage() {
       'id' | 'order_number' | 'customer_name' | 'total_paise' | 'payment_status' | 'needs_review_reason' | 'updated_at'
     >
   >;
-  const notifFailures = (failedNotifications ?? []) as Array<
-    Pick<NotificationLogRow, 'id' | 'order_number' | 'alert_type' | 'status' | 'error_message' | 'created_at'>
+  const notifLogs = (failedNotifications ?? []) as Array<
+    Pick<
+      NotificationLogRow,
+      | 'id'
+      | 'order_id'
+      | 'order_number'
+      | 'alert_type'
+      | 'status'
+      | 'error_message'
+      | 'provider_message_id'
+      | 'created_at'
+    >
   >;
 
   return (
@@ -186,69 +199,120 @@ export default async function AdminOverviewPage() {
       </div>
 
       <section className="mt-8 rounded-2xl border border-border-warm bg-surface p-5">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-espresso/70">
-          Alerts (Paid, Needs Review, Refunds &amp; Failed Notifications)
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-espresso/70">
+              Alerts (Paid, Needs Review, Refunds &amp; Notification Logs)
+            </h2>
+            <p className="mt-1 text-xs text-espresso/60">
+              Sent through the storefront server route — admin never holds the email API key.
+            </p>
+          </div>
+          <SendTestAlertButton />
+        </div>
 
-        {alertOrders.length === 0 && notifFailures.length === 0 ? (
+        {alertOrders.length === 0 && notifLogs.length === 0 ? (
           <p className="mt-3 text-sm text-espresso/70">No alerts yet.</p>
         ) : (
           <ul className="mt-3 divide-y divide-border-warm text-sm">
-            {notifFailures.map((log) => (
+            {notifLogs.map((log) => (
               <li key={log.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <div>
-                  <span className="mr-2 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase text-red-800">
+                <div className="min-w-0 flex-1">
+                  <span
+                    className={`mr-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      log.status === 'sent'
+                        ? 'bg-emerald-100 text-emerald-900'
+                        : log.status === 'skipped'
+                          ? 'bg-amber-100 text-amber-900'
+                          : 'bg-red-100 text-red-800'
+                    }`}
+                  >
                     Email {log.status}
                   </span>
                   <span className="font-mono text-xs font-semibold">
-                    {log.order_number ?? 'Order'}
+                    {log.order_number ?? 'Test Alert'}
                   </span>{' '}
                   <span className="text-xs text-espresso/70">
-                    ({log.alert_type}) — {log.error_message ?? 'Check email config'}
+                    ({log.alert_type})
+                    {log.error_message ? ` — ${log.error_message}` : ''}
+                    {log.provider_message_id ? ` · ${log.provider_message_id}` : ''}
                   </span>
                 </div>
-                <span className="text-xs text-espresso/50">
-                  {new Date(log.created_at).toLocaleString('en-IN', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {log.order_id &&
+                    log.order_number &&
+                    log.alert_type !== 'test_alert' &&
+                    log.status !== 'sent' && (
+                      <ResendOrderAlertButton
+                        orderId={log.order_id}
+                        orderNumber={log.order_number}
+                        alertType={log.alert_type}
+                        variant="compact"
+                      />
+                    )}
+                  <span className="text-xs text-espresso/50">
+                    {new Date(log.created_at).toLocaleString('en-IN', {
+                      timeZone: 'Asia/Kolkata',
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}{' '}
+                    IST
+                  </span>
+                </div>
               </li>
             ))}
 
-            {alertOrders.map((order) => (
-              <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <div>
-                  <span
-                    className={`mr-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                      order.payment_status === 'needs_review'
-                        ? 'bg-amber-100 text-amber-900'
-                        : order.payment_status === 'refunded'
-                          ? 'bg-purple-100 text-purple-900'
-                          : 'bg-emerald-100 text-emerald-900'
-                    }`}
-                  >
-                    {order.payment_status.replace('_', ' ')}
-                  </span>
-                  <Link
-                    href={`/orders?tab=${order.payment_status === 'paid' ? 'active' : 'other'}&order=${encodeURIComponent(order.order_number)}`}
-                    className="font-mono text-xs font-semibold underline-offset-2 hover:underline"
-                  >
-                    {order.order_number}
-                  </Link>{' '}
-                  <span className="text-xs text-espresso/75">
-                    · {order.customer_name} · {formatInr(Number(order.total_paise))}
-                    {order.needs_review_reason ? ` · ${order.needs_review_reason}` : ''}
-                  </span>
-                </div>
-                <span className="text-xs text-espresso/50">
-                  {new Date(order.updated_at).toLocaleString('en-IN', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
-                </span>
-              </li>
-            ))}
+            {alertOrders.map((order) => {
+              const resendType =
+                order.payment_status === 'needs_review'
+                  ? 'order_needs_review'
+                  : order.payment_status === 'refunded'
+                    ? 'order_refunded'
+                    : 'order_paid';
+              return (
+                <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <span
+                      className={`mr-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        order.payment_status === 'needs_review'
+                          ? 'bg-amber-100 text-amber-900'
+                          : order.payment_status === 'refunded'
+                            ? 'bg-purple-100 text-purple-900'
+                            : 'bg-emerald-100 text-emerald-900'
+                      }`}
+                    >
+                      {order.payment_status.replace('_', ' ')}
+                    </span>
+                    <Link
+                      href={`/orders/${order.id}`}
+                      className="font-mono text-xs font-semibold underline-offset-2 hover:underline"
+                    >
+                      {order.order_number}
+                    </Link>{' '}
+                    <span className="text-xs text-espresso/75">
+                      · {order.customer_name} · {formatInr(Number(order.total_paise))}
+                      {order.needs_review_reason ? ` · ${order.needs_review_reason}` : ''}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ResendOrderAlertButton
+                      orderId={order.id}
+                      orderNumber={order.order_number}
+                      alertType={resendType}
+                      variant="compact"
+                    />
+                    <span className="text-xs text-espresso/50">
+                      {new Date(order.updated_at).toLocaleString('en-IN', {
+                        timeZone: 'Asia/Kolkata',
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}{' '}
+                      IST
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

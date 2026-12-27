@@ -141,6 +141,13 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
       ),
       'utf8',
     );
+    const migration8Sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261227000005_allow_test_alert_type.sql',
+      ),
+      'utf8',
+    );
     const seedSql = readFileSync(path.resolve(process.cwd(), 'supabase/seed.sql'), 'utf8');
 
     await db.exec(schemaSql);
@@ -150,6 +157,7 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
     await db.exec(migration4Sql);
     await db.exec(migration5Sql);
     await db.exec(migration7Sql);
+    await db.exec(migration8Sql);
     await db.exec(seedSql);
     await db.exec(migration6Sql);
 
@@ -811,6 +819,20 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
         );
       `),
     ).rejects.toThrow();
+
+    // Verify test_alert is permitted in notification_logs with NULL order_id (migration 20261227000005)
+    await db.exec(`
+      INSERT INTO public.notification_logs (
+        order_id, order_number, alert_type, channel, recipient, provider, idempotency_key, status
+      ) VALUES (
+        NULL, NULL, 'test_alert',
+        'email', 'contactalumist@gmail.com', 'resend', 'test_alert:req-00000001', 'sent'
+      );
+    `);
+    const testAlertRow = await db.query<{ alert_type: string; status: string }>(
+      `SELECT alert_type, status FROM public.notification_logs WHERE idempotency_key = 'test_alert:req-00000001';`,
+    );
+    expect(testAlertRow.rows[0]).toEqual({ alert_type: 'test_alert', status: 'sent' });
   });
 
   it('enforces atomic fixed-window rate limits', async () => {

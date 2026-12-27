@@ -170,7 +170,7 @@ export function AdminNav({
     ) : null;
 
   return (
-    <aside className="flex w-full shrink-0 flex-col border-b border-border-warm bg-espresso pt-[env(safe-area-inset-top)] text-cream lg:w-64 lg:border-b-0 lg:border-r">
+    <aside className="flex w-full shrink-0 flex-col border-b border-border-warm bg-espresso pt-[env(safe-area-inset-top)] text-cream lg:sticky lg:top-0 lg:h-[100dvh] lg:w-64 lg:overflow-y-auto lg:border-b-0 lg:border-r">
       <div className="flex min-h-[64px] items-center justify-between gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] py-3 lg:block lg:px-5 lg:py-6">
         <div className="flex min-w-0 items-center gap-2">
           <button

@@ -49,6 +49,8 @@ describe('Two-app isolation & business compliance audit', () => {
       expect(content, `${rel} must not contain RAZORPAY_KEY_SECRET`).not.toContain('RAZORPAY_KEY_SECRET');
       expect(content, `${rel} must not contain RAZORPAY_WEBHOOK_SECRET`).not.toContain('RAZORPAY_WEBHOOK_SECRET');
       expect(content, `${rel} must not contain CASHFREE_SECRET_KEY`).not.toContain('CASHFREE_SECRET_KEY');
+      expect(content, `${rel} must not contain RESEND_API_KEY`).not.toContain('RESEND_API_KEY');
+      expect(content, `${rel} must not contain EMAIL_FROM`).not.toContain('EMAIL_FROM');
       expect(content, `${rel} must not contain Telegram references`).not.toMatch(/telegram/i);
     }
   });

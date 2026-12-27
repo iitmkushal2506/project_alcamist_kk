@@ -262,11 +262,17 @@ export interface ServiceablePincodeRow {
 
 export type NotificationLogStatus = 'pending' | 'sent' | 'failed' | 'skipped';
 
+export type NotificationLogAlertType =
+  | 'order_paid'
+  | 'order_needs_review'
+  | 'order_refunded'
+  | 'test_alert';
+
 export interface NotificationLogRow {
   id: string;
   order_id: string | null;
   order_number: string | null;
-  alert_type: 'order_paid' | 'order_needs_review' | 'order_refunded';
+  alert_type: NotificationLogAlertType;
   channel: 'email' | 'whatsapp' | 'sms';
   recipient: string;
   provider: string;

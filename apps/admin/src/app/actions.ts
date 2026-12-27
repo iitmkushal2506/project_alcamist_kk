@@ -1,5 +1,6 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
@@ -826,4 +827,140 @@ export async function deleteServiceablePincodeAction(formData: FormData) {
 
   if (error) throw new Error(error.message);
   revalidatePath('/pincodes');
+}
+
+export interface AlertActionOutcome {
+  ok: boolean;
+  status: 'sent' | 'skipped' | 'failed' | 'error';
+  message: string;
+  provider?: string;
+  messageId?: string | null;
+  skippedReason?: string | null;
+  error?: string | null;
+}
+
+async function callStorefrontAlertEndpoint(payload: Record<string, unknown>): Promise<AlertActionOutcome> {
+  const secret = process.env.INTERNAL_ALERT_SECRET?.trim() ?? '';
+  if (secret.length < 32) {
+    return {
+      ok: false,
+      status: 'error',
+      message: 'INTERNAL_ALERT_SECRET is not configured on the admin project (min 32 characters).',
+    };
+  }
+
+  const storefrontUrl = (
+    process.env.STOREFRONT_PUBLIC_URL ??
+    process.env.NEXT_PUBLIC_STOREFRONT_URL ??
+    ''
+  )
+    .trim()
+    .replace(/\/$/, '');
+
+  if (!storefrontUrl) {
+    return {
+      ok: false,
+      status: 'error',
+      message: 'STOREFRONT_PUBLIC_URL is not configured on the admin project.',
+    };
+  }
+
+  try {
+    const res = await fetch(`${storefrontUrl}/api/internal/alerts`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-internal-alert-secret': secret,
+      },
+      body: JSON.stringify(payload),
+      cache: 'no-store',
+    });
+
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      status?: 'sent' | 'skipped' | 'failed';
+      provider?: string;
+      messageId?: string | null;
+      skippedReason?: string | null;
+      error?: string | null;
+      orderNumber?: string;
+    };
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: 'error',
+        message: data.error ?? `Storefront alert endpoint returned HTTP ${res.status}.`,
+        error: data.error ?? `http_${res.status}`,
+      };
+    }
+
+    const status = data.status ?? (data.ok ? 'sent' : 'failed');
+    if (status === 'sent') {
+      return {
+        ok: true,
+        status: 'sent',
+        message: data.messageId
+          ? `Alert sent via ${data.provider ?? 'email'} (${data.messageId}).`
+          : `Alert sent via ${data.provider ?? 'email'}.`,
+        provider: data.provider,
+        messageId: data.messageId ?? null,
+      };
+    }
+
+    if (status === 'skipped') {
+      return {
+        ok: false,
+        status: 'skipped',
+        message: `Alert skipped: ${data.skippedReason ?? 'configuration incomplete'}.`,
+        provider: data.provider,
+        skippedReason: data.skippedReason ?? null,
+      };
+    }
+
+    return {
+      ok: false,
+      status: 'failed',
+      message: `Alert failed: ${data.error ?? 'unknown error'}.`,
+      provider: data.provider,
+      error: data.error ?? null,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 'error',
+      message: err instanceof Error ? err.message : 'Could not reach storefront alert route.',
+    };
+  }
+}
+
+export async function sendTestAlertAction(): Promise<AlertActionOutcome> {
+  const admin = await requireAdminOrThrow();
+  const outcome = await callStorefrontAlertEndpoint({
+    kind: 'test',
+    requestId: randomUUID(),
+    requestedBy: admin.email,
+  });
+  revalidatePath('/');
+  return outcome;
+}
+
+export async function resendOrderAlertAction(
+  orderId: string,
+  alertType?: 'order_paid' | 'order_needs_review' | 'order_refunded',
+): Promise<AlertActionOutcome> {
+  const admin = await requireAdminOrThrow();
+  if (!orderId || !/^[0-9a-f-]{36}$/i.test(orderId)) {
+    return { ok: false, status: 'error', message: 'Invalid order ID.' };
+  }
+  const outcome = await callStorefrontAlertEndpoint({
+    kind: 'resend_order',
+    orderId,
+    alertType,
+    requestId: randomUUID(),
+    requestedBy: admin.email,
+  });
+  revalidatePath('/');
+  revalidatePath(`/orders/${orderId}`);
+  return outcome;
 }

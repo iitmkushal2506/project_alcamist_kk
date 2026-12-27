@@ -8,6 +8,7 @@ import {
   MANUAL_FULFILLMENT_STATUSES,
   MANUAL_STATUS_BUTTON_LABELS,
   PAYMENT_STATUS_LABELS,
+  type NotificationLogRow,
   type OrderEventRow,
   type OrderItemRow,
   type OrderRow,
@@ -16,6 +17,7 @@ import {
   updateDeliveryDetailsAction,
   updateManualOrderStatusAction,
 } from '@/app/actions';
+import { ResendOrderAlertButton } from '@/components/AdminAlertButtons';
 import { AdminShell } from '@/components/AdminShell';
 import { ConfirmActionForm } from '@/components/ConfirmActionForm';
 import { createAdminServiceClient, requireAdminPage } from '@/lib/auth';
@@ -39,16 +41,30 @@ export default async function AdminOrderDetailPage({
   ).replace(/\/$/, '');
 
   const supabase = createAdminServiceClient();
-  const { data: order } = await supabase
-    .from('orders')
-    .select(
-      'id, order_number, created_at, paid_at, shipped_at, delivered_at, payment_gateway, payment_status, fulfillment_status, gateway_order_id, gateway_payment_id, needs_review_reason, applied_promotion_code, customer_name, customer_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, delivery_person_name, delivery_person_phone, expected_delivery_time, awb_tracking_code, courier_name, subtotal_paise, discount_paise, shipping_paise, total_paise, order_items(id, product_name_snapshot, variant_title_snapshot, sku_snapshot, quantity, mrp_at_purchase_paise, price_at_purchase_paise, line_total_paise), order_events(id, event_type, source, status_from, status_to, message, courier_checkpoint, courier_location, occurred_at)',
-    )
-    .eq('id', id)
-    .order('occurred_at', { referencedTable: 'order_events', ascending: false })
-    .maybeSingle();
+  const [{ data: order }, { data: orderAlertLogs }] = await Promise.all([
+    supabase
+      .from('orders')
+      .select(
+        'id, order_number, created_at, paid_at, shipped_at, delivered_at, payment_gateway, payment_status, fulfillment_status, gateway_order_id, gateway_payment_id, needs_review_reason, applied_promotion_code, customer_name, customer_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, delivery_person_name, delivery_person_phone, expected_delivery_time, awb_tracking_code, courier_name, subtotal_paise, discount_paise, shipping_paise, total_paise, order_items(id, product_name_snapshot, variant_title_snapshot, sku_snapshot, quantity, mrp_at_purchase_paise, price_at_purchase_paise, line_total_paise), order_events(id, event_type, source, status_from, status_to, message, courier_checkpoint, courier_location, occurred_at)',
+      )
+      .eq('id', id)
+      .order('occurred_at', { referencedTable: 'order_events', ascending: false })
+      .maybeSingle(),
+    supabase
+      .from('notification_logs')
+      .select('id, alert_type, status, error_message, provider_message_id, created_at')
+      .eq('order_id', id)
+      .order('created_at', { ascending: false })
+      .limit(10),
+  ]);
 
   if (!order) notFound();
+  const alertLogs = (orderAlertLogs ?? []) as Array<
+    Pick<
+      NotificationLogRow,
+      'id' | 'alert_type' | 'status' | 'error_message' | 'provider_message_id' | 'created_at'
+    >
+  >;
 
   type DetailItem = Pick<
     OrderItemRow,
@@ -156,7 +172,23 @@ export default async function AdminOrderDetailPage({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-start gap-2">
+          {(row.payment_status === 'paid' ||
+            row.payment_status === 'needs_review' ||
+            row.payment_status === 'refunded' ||
+            row.payment_status === 'refund_pending') && (
+            <ResendOrderAlertButton
+              orderId={row.id}
+              orderNumber={row.order_number}
+              alertType={
+                row.payment_status === 'needs_review'
+                  ? 'order_needs_review'
+                  : row.payment_status === 'refunded' || row.payment_status === 'refund_pending'
+                    ? 'order_refunded'
+                    : 'order_paid'
+              }
+            />
+          )}
           <Link
             href={`/orders/${row.id}/packing-slip`}
             className="inline-flex min-h-[42px] items-center rounded-full border border-border-warm bg-surface px-4 text-xs font-semibold text-espresso hover:border-espresso"
@@ -396,6 +428,48 @@ export default async function AdminOrderDetailPage({
           </section>
 
           {/* Audit timeline */}
+          <section className="rounded-2xl border border-border-warm bg-surface p-5">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-espresso/65">
+              Merchant Email Alert Logs ({alertLogs.length})
+            </h2>
+            {alertLogs.length === 0 ? (
+              <p className="mt-3 text-xs text-espresso/65">No email alerts logged for this order yet.</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-border-warm text-xs">
+                {alertLogs.map((log) => (
+                  <li key={log.id} className="py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          log.status === 'sent'
+                            ? 'bg-emerald-100 text-emerald-900'
+                            : log.status === 'skipped'
+                              ? 'bg-amber-100 text-amber-900'
+                              : 'bg-red-100 text-red-800'
+                        }`}
+                      >
+                        {log.status}
+                      </span>
+                      <span className="text-espresso/55">
+                        {new Date(log.created_at).toLocaleString('en-IN', {
+                          timeZone: 'Asia/Kolkata',
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}{' '}
+                        IST
+                      </span>
+                    </div>
+                    <p className="mt-1 text-espresso/75">
+                      {log.alert_type}
+                      {log.error_message ? ` — ${log.error_message}` : ''}
+                      {log.provider_message_id ? ` · ${log.provider_message_id}` : ''}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <section className="rounded-2xl border border-border-warm bg-surface p-5">
             <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-espresso/65">
               Activity Timeline ({events.length})

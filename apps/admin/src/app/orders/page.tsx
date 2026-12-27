@@ -103,7 +103,8 @@ export default async function AdminOrdersPage({
   const unfulfilledPaidCount = activeRows.filter((o) => o.fulfillment_status === 'unfulfilled').length;
 
   return (
-    <AdminShell adminEmail={admin.email} initialNewOrdersCount={unfulfilledPaidCount}>
+    <AdminShell adminEmail={admin.email} initialNewOrdersCount={unfulfilledPaidCount} lockViewport>
+      <div className="shrink-0">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-espresso">Orders</h1>
@@ -191,6 +192,7 @@ export default async function AdminOrdersPage({
           )}
         </div>
       </form>
+      </div>
 
       {displayedRows.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-border-warm bg-surface p-8 text-sm text-espresso/70">
@@ -199,7 +201,7 @@ export default async function AdminOrdersPage({
             : 'No pending, failed, review, or refunded orders.'}
         </div>
       ) : (
-        <div className="mt-6 space-y-5">
+        <div className="mt-6 min-h-0 space-y-5 lg:flex-1 lg:overflow-y-auto lg:pr-2 lg:pb-4">
           {displayedRows.map((order) => {
             const isHighlighted =
               highlightOrder && order.order_number === highlightOrder.toUpperCase();

@@ -1253,3 +1253,32 @@ To finish it in 2 minutes:
   - `npm run build`: **PASS** — `apps/storefront` (29 routes) & `apps/admin` (15 routes + `Proxy`).
 - **What you need to do manually:** Run the 3 Razorpay test-mode browser payments (success / fail / closed modal), verify layouts on your phone (`360–1280px`), test authenticated Admin UI clicks, and clean up the listed test orders when ready.
 - **What comes next:** Await Razorpay test-payment verification and client go-live details.
+
+### Step 54 — 2026-12-27 — Admin "Send test alert" & "Resend alert" via Shared-Secret Storefront Route
+- **What was done:** Added **"Send test alert"** (Admin Overview) and **"Resend alert"** (Admin Overview alert rows + `/orders/[id]` order detail page with alert log history) **without giving `apps/admin` `RESEND_API_KEY` or `EMAIL_FROM`**. Admin server actions (`sendTestAlertAction`, `resendOrderAlertAction`) require a verified admin session (`requireAdminOrThrow()`) and call the new storefront route `POST /api/internal/alerts`, authenticated with a long random shared secret (`INTERNAL_ALERT_SECRET`, `>= 32` chars) via constant-time `safeEqualString` (`crypto.timingSafeEqual`). The storefront route rate-limits requests (`10/min` per IP), sends once per `requestId` (`notification_logs.idempotency_key`), logs every `sent`/`skipped`/`failed` outcome in `notification_logs`, and returns structured JSON for inline display in Admin. Added idempotent migration `supabase/migrations/20261227000005_allow_test_alert_type.sql` allowing `alert_type = 'test_alert'` with `NULL` `order_id`.
+- **Files created or changed:**
+  - `supabase/migrations/20261227000005_allow_test_alert_type.sql` (new)
+  - `packages/shared/src/types/database.ts`, `packages/shared/src/server/index.ts`
+  - `apps/storefront/.env.example`, `apps/admin/.env.example`
+  - `apps/storefront/src/lib/notifications/merchant-alerts.ts` (added `sendMerchantTestAlert`)
+  - `apps/storefront/src/app/api/internal/alerts/route.ts` (new)
+  - `apps/admin/src/app/actions.ts`, `apps/admin/src/app/page.tsx`, `apps/admin/src/app/orders/[id]/page.tsx`
+  - `apps/admin/src/components/AlertActionButton.tsx` (new), `apps/admin/src/components/AdminAlertButtons.tsx` (new)
+  - `tests/internal-alerts.test.ts` (new), `tests/storefront-isolation-audit.test.ts`, `tests/db-schema-rls.test.ts`
+  - `README.md`
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. Committed.
+- **Test, lint and build results:**
+  - `npm run typecheck`: **PASS** (all 3 workspaces).
+  - `npm run lint`: **PASS** (0 errors, 1 pre-existing warning on `apps/admin/src/components/LoginForm.tsx:45`).
+  - `npm test`: **PASS** — 11 test files, **71/71 tests passed**.
+  - `npm run build`: **PASS** — `apps/storefront` (incl. `ƒ /api/internal/alerts`) & `apps/admin` (15 routes + `Proxy`).
+- **What you need to do manually:**
+  1. Run `supabase/migrations/20261227000005_allow_test_alert_type.sql` in Supabase SQL Editor.
+  2. Generate one random 32-byte hex secret locally and add `INTERNAL_ALERT_SECRET` (same value) to both Vercel projects (never `NEXT_PUBLIC_`). Confirm `STOREFRONT_PUBLIC_URL` on Admin points to the live storefront URL.
+  3. Push to GitHub when ready to deploy on Vercel.
+- **What comes next:** Run migration, set `INTERNAL_ALERT_SECRET` on both Vercel projects, and push to deploy.
+
+### Step 55 — 2026-12-27 — Pin Admin Sidebar & Orders Controls; Scroll Only Order Cards
+- **What was done:** Updated `AdminShell.tsx` (optional `lockViewport` prop), `AdminNav.tsx` (sticky full-height desktop sidebar), and `apps/admin/src/app/orders/page.tsx` so on desktop (`lg:`), the sidebar, **Orders** heading, **Export CSV**, queue tabs, and search/filter bar stay fixed while only the order cards list scrolls. Mobile keeps normal full-page scrolling.
+- **Files created or changed:** `apps/admin/src/components/AdminShell.tsx`, `apps/admin/src/components/AdminNav.tsx`, `apps/admin/src/app/orders/page.tsx`, `README.md`.
+- **Commands run:** `npm run typecheck --workspace=@alcamist/admin; npm run lint --workspace=@alcamist/admin; npm run build --workspace=@alcamist/admin` → **all exit 0**. Committed.
