@@ -68,15 +68,32 @@ export async function POST(request: Request) {
     if (!valid) {
       return NextResponse.json({ error: 'Invalid payment signature.' }, { status: 400 });
     }
+
+    // Reconcile authoritatively against Razorpay's API (idempotent with webhook)
+    let paymentStatus = order.payment_status;
+    try {
+      const reconciled = await reconcileGatewayOrder(
+        supabase,
+        rzp,
+        order.gateway_order_id,
+        order.payment_status,
+      );
+      paymentStatus = reconciled.paymentStatus;
+    } catch (err) {
+      // Do not fail a signature-verified checkout if the follow-up API read transiently fails;
+      // the webhook will finalize the order authoritatively.
+      console.error('[verify] Razorpay reconciliation deferred to webhook:', err);
+    }
+
     return NextResponse.json({
       verified: true,
       orderNumber: order.order_number,
-      paymentStatus: order.payment_status,
+      paymentStatus,
       trackingPath: `/track-order?order=${encodeURIComponent(order.order_number)}`,
     });
   }
 
-  // Cashfree: never trust client redirect/callback — always confirm server-side via PG API
+  // Dormant Cashfree path: confirm server-side via PG API
   try {
     const gateway = getActivePaymentGateway();
     const result = await reconcileGatewayOrder(
@@ -95,7 +112,7 @@ export async function POST(request: Request) {
       trackingPath: `/track-order?order=${encodeURIComponent(order.order_number)}`,
     });
   } catch (err) {
-    console.error('[verify] Cashfree reconciliation failed:', err);
+    console.error('[verify] Payment reconciliation failed:', err);
     return NextResponse.json(
       {
         verified: false,

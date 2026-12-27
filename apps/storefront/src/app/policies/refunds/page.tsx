@@ -4,7 +4,7 @@ import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
   title: 'Refund & Return Policy',
-  description: 'Eligibility, timelines, and refund process for ALUMIST prepaid personal care orders.',
+  description: 'Eligibility, timelines, and refund process for Alumist prepaid personal care orders.',
 };
 
 export default async function RefundsPolicyPage() {
@@ -29,12 +29,11 @@ export default async function RefundsPolicyPage() {
           2. Damaged, Defective, or Wrong Items
         </h2>
         <p className="mt-2">
-          If your order arrives physically damaged in transit, broken, leaking, or containing the
+          If your order arrives physically damaged, broken, leaking, or containing the
           wrong product or variant, contact support with your order number, matching mobile number,
           and clear photos or a short unboxing video of the outer packaging and affected item.
-          Requests reported promptly after delivery (ideally within 48 hours of the courier marking
-          the parcel delivered) allow us to verify the issue and arrange a replacement or full
-          refund.
+          Requests reported promptly after delivery (ideally within 48 hours of delivery) allow us
+          to verify the issue and arrange a replacement or full refund.
         </p>
       </section>
 
@@ -44,9 +43,8 @@ export default async function RefundsPolicyPage() {
         </h2>
         <p className="mt-2">
           If an order cannot be fulfilled because an item runs out of stock after payment capture,
-          or if you request cancellation before the parcel is handed over to the courier, we will
-          cancel the unshipped order and initiate a full refund to your original prepaid payment
-          method. Once a shipment has been picked up by the courier, it cannot be cancelled mid-way.
+          or if you request cancellation before the order is marked Out for Delivery, we will cancel
+          the order and initiate a full refund to your original prepaid payment method.
         </p>
       </section>
 
@@ -56,21 +54,20 @@ export default async function RefundsPolicyPage() {
         </h2>
         <p className="mt-2">
           All approved refunds are issued back to the original UPI account, debit/credit card, or
-          netbanking method via Cashfree Payments. We do not issue cash refunds. After initiation, banks and
-          payment networks typically take 5 to 7 business days to reflect the credit in your
-          statement.
+          netbanking method via secure online payment. We do not issue cash refunds. After
+          initiation, banks and payment networks typically take 5 to 7 business days to reflect the
+          credit in your statement.
         </p>
       </section>
 
       <section>
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
-          5. Return-to-Origin (RTO) Shipments
+          5. Undeliverable / Returned Orders
         </h2>
         <p className="mt-2">
-          If a prepaid parcel cannot be delivered due to an incorrect address, unreachable mobile
-          number, or repeated failed delivery attempts and is returned to us by the courier, we will
-          verify the returned parcel before arranging reshipment or a refund (less actual forward
-          shipping charges where applicable).
+          If a prepaid order cannot be delivered due to an incorrect address, unreachable mobile
+          number, or repeated failed delivery attempts and is returned to us, we will verify the
+          returned items before arranging redelivery or a refund.
         </p>
       </section>
 

@@ -1,8 +1,14 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { getArticleBySlug, getPublishedArticles } from '@/lib/catalog';
+import {
+  parseMarkdownBlocks,
+  type InlineSegment,
+} from '@/lib/markdown';
+import { getArticleCoverPhoto, getProductFrameBg } from '@/lib/product-photos';
 
 export const revalidate = 300;
 
@@ -19,84 +25,90 @@ export async function generateMetadata({
   const { slug } = await params;
   const article = await getArticleBySlug(slug);
   if (!article) return { title: 'Guide Not Found' };
+  const cover = getArticleCoverPhoto(article.slug);
+  const title = article.seo_title || article.title;
+  const description = article.seo_description || article.excerpt;
   return {
-    title: article.seo_title || article.title,
-    description: article.seo_description || article.excerpt,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'article',
+      images: [{ url: cover.src, alt: cover.alt }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [cover.src],
+    },
   };
 }
 
-function renderInlineFormatting(text: string): React.ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
+function renderInlineFormatting(segments: InlineSegment[]): React.ReactNode[] {
+  return segments.map((seg, idx) => {
+    if (seg.type === 'strong') {
       return (
         <strong key={idx} className="font-bold text-[#0B0B0F]">
-          {part.slice(2, -2)}
+          {seg.value}
         </strong>
       );
     }
-    if (part.startsWith('*') && part.endsWith('*')) {
-      return <em key={idx}>{part.slice(1, -1)}</em>;
+    if (seg.type === 'em') {
+      return <em key={idx}>{seg.value}</em>;
     }
-    return <span key={idx}>{part}</span>;
+    return <span key={idx}>{seg.value}</span>;
   });
 }
 
 function renderMarkdownBlocks(markdown: string): React.ReactNode[] {
-  const blocks = markdown
-    .split(/\n{2,}/)
-    .map((b) => b.trim())
-    .filter(Boolean);
-
-  return blocks.map((block, idx) => {
-    if (block.startsWith('### ')) {
+  return parseMarkdownBlocks(markdown).map((block, idx) => {
+    if (block.type === 'h3') {
       return (
         <h3 key={idx} className="pt-3 font-display text-xl font-extrabold text-[#0B0B0F] sm:text-2xl">
-          {renderInlineFormatting(block.slice(4))}
+          {renderInlineFormatting(block.inlines)}
         </h3>
       );
     }
-    if (block.startsWith('## ')) {
+    if (block.type === 'h2') {
       return (
         <h2 key={idx} className="pt-5 font-display text-2xl font-extrabold text-[#0B0B0F] sm:text-3xl">
-          {renderInlineFormatting(block.slice(3))}
+          {renderInlineFormatting(block.inlines)}
         </h2>
       );
     }
-    if (block.startsWith('> ')) {
+    if (block.type === 'blockquote') {
       return (
         <blockquote
           key={idx}
           className="rounded-2xl border-l-4 border-[#0B0B0F] bg-[#F5F5F7] p-4 text-sm leading-relaxed text-[#0B0B0F]/85"
         >
-          {renderInlineFormatting(block.replace(/^>\s*/gm, ''))}
+          {renderInlineFormatting(block.inlines)}
         </blockquote>
       );
     }
-
-    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
-    if (lines.every((l) => l.startsWith('- '))) {
+    if (block.type === 'ul') {
       return (
         <ul key={idx} className="list-disc space-y-2 pl-6 text-base leading-relaxed text-[#0B0B0F]/85">
-          {lines.map((line, li) => (
-            <li key={li}>{renderInlineFormatting(line.slice(2))}</li>
+          {block.items.map((item, li) => (
+            <li key={li}>{renderInlineFormatting(item)}</li>
           ))}
         </ul>
       );
     }
-    if (lines.every((l) => /^\d+\.\s+/.test(l))) {
+    if (block.type === 'ol') {
       return (
         <ol key={idx} className="list-decimal space-y-2 pl-6 text-base leading-relaxed text-[#0B0B0F]/85">
-          {lines.map((line, li) => (
-            <li key={li}>{renderInlineFormatting(line.replace(/^\d+\.\s+/, ''))}</li>
+          {block.items.map((item, li) => (
+            <li key={li}>{renderInlineFormatting(item)}</li>
           ))}
         </ol>
       );
     }
-
     return (
       <p key={idx} className="text-base leading-relaxed text-[#0B0B0F]/85">
-        {renderInlineFormatting(block.replace(/\n/g, ' '))}
+        {renderInlineFormatting(block.inlines)}
       </p>
     );
   });
@@ -111,14 +123,16 @@ export default async function GuideDetailPage({
   const article = await getArticleBySlug(slug);
   if (!article) notFound();
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://alcamist.in';
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://alcamist.in').replace(/\/$/, '');
+  const cover = getArticleCoverPhoto(article.slug);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: article.title,
     description: article.excerpt,
+    image: `${siteUrl}${cover.src}`,
     datePublished: article.published_at ?? article.created_at,
-    author: { '@type': 'Organization', name: 'ALUMIST' },
+    author: { '@type': 'Organization', name: 'Alumist' },
     mainEntityOfPage: `${siteUrl}/guides/${article.slug}`,
   };
 
@@ -149,6 +163,20 @@ export default async function GuideDetailPage({
       <p className="mt-4 text-lg font-medium leading-relaxed text-[#0B0B0F]/75">
         {article.excerpt}
       </p>
+
+      <div
+        className="relative mt-8 aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-black/10 shadow-sm"
+        style={{ backgroundColor: getProductFrameBg(cover.src) }}
+      >
+        <Image
+          src={cover.src}
+          alt={cover.alt}
+          fill
+          priority
+          sizes="(max-width: 768px) 94vw, 720px"
+          className="object-contain object-center"
+        />
+      </div>
 
       <div className="mt-8 space-y-5">{renderMarkdownBlocks(article.content_markdown)}</div>
 

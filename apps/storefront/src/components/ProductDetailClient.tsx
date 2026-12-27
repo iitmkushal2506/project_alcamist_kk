@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import {
   AlertCircle,
@@ -16,6 +17,7 @@ import { CLAIM_VERIFICATION_LABEL } from '@alcamist/shared/constants';
 import { computeDiscountPercent, formatInr } from '@alcamist/shared/money';
 import { getVividTheme } from '@/lib/brand-theme';
 import { useCartStore } from '@/lib/cart-store';
+import { getIngredientPhotoPath } from '@/lib/ingredient-photos';
 import { ProductArtwork } from './ProductArtwork';
 
 export function ProductDetailClient({
@@ -73,19 +75,11 @@ export function ProductDetailClient({
   return (
     <div>
       {/* Full-bleed vivid hero section matching variant colour */}
-      <section style={{ background: theme.gradient, color: theme.text }}>
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-16">
+      <section className="overflow-x-clip" style={{ background: theme.gradient, color: theme.text }}>
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:gap-10 sm:px-6 sm:py-12 lg:grid-cols-12 lg:items-center lg:py-16">
           <div className="lg:col-span-6">
             <div className="relative mx-auto max-w-[420px]">
-              <div key={selectedVariant.id} className="alcamist-pdp-swap">
-                <ProductArtwork
-                  category={product.category}
-                  variantTitle={selectedVariant.title}
-                  transparentStage
-                />
-              </div>
-
-              <div className="pointer-events-none absolute left-2 top-2 flex flex-wrap gap-2">
+              <div className="mb-3 flex flex-wrap gap-2">
                 {product.is_bestseller && (
                   <span
                     className="rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em]"
@@ -100,6 +94,16 @@ export function ProductDetailClient({
                   </span>
                 )}
               </div>
+
+              <div key={selectedVariant.id} className="alcamist-pdp-swap">
+                <ProductArtwork
+                  category={product.category}
+                  variantTitle={selectedVariant.title}
+                  transparentStage
+                  priority
+                  sizes="(max-width: 640px) 92vw, 420px"
+                />
+              </div>
             </div>
           </div>
 
@@ -107,7 +111,7 @@ export function ProductDetailClient({
             <p className="text-xs font-extrabold uppercase tracking-[0.18em]" style={{ color: theme.mutedText }}>
               {product.category.replace('-', ' ')} · Made in {product.country_of_origin}
             </p>
-            <h1 className="mt-2 font-display text-4xl font-extrabold leading-tight tracking-[-0.03em] sm:text-6xl">
+            <h1 className="mt-2 break-words font-display text-3xl font-extrabold leading-tight tracking-[-0.03em] sm:text-5xl lg:text-6xl">
               {product.name}
             </h1>
             <p className="mt-3 text-base font-medium" style={{ color: theme.mutedText }}>
@@ -125,7 +129,7 @@ export function ProductDetailClient({
               )}
             </div>
             <p className="mt-1 text-xs font-semibold" style={{ color: theme.mutedText }}>
-              Free prepaid shipping above {formatInr(settings.free_shipping_threshold_paise)} ·{' '}
+              Free delivery above {formatInr(settings.free_shipping_threshold_paise)} ·{' '}
               {formatInr(settings.flat_shipping_fee_paise)} otherwise · No COD
             </p>
 
@@ -223,7 +227,7 @@ export function ProductDetailClient({
                 Product Highlights
               </h2>
               <div className="mt-3 flex flex-wrap gap-2">
-                {product.benefit_pills.map((pill) => (
+                {(product.benefit_pills ?? []).map((pill) => (
                   <span
                     key={pill.label}
                     className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#0B0B0F] bg-white px-3.5 py-1.5 text-xs font-bold text-[#0B0B0F]"
@@ -258,15 +262,37 @@ export function ProductDetailClient({
               <h2 className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
                 Key Ingredients
               </h2>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {product.ingredients.map((ing) => (
-                  <span
-                    key={ing}
-                    className="rounded-full bg-[#0B0B0F] px-3.5 py-1.5 text-xs font-bold text-white"
-                  >
-                    {ing}
-                  </span>
-                ))}
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                <div className="relative h-16 w-16 shrink-0 rounded-2xl border border-black/10 bg-[#F4F5F7] p-1.5">
+                  <Image
+                    src={
+                      product.category === 'roll-on'
+                        ? getIngredientPhotoPath(
+                            theme.id === 'aloe' ||
+                              theme.id === 'turmeric' ||
+                              theme.id === 'rose' ||
+                              theme.id === 'charcoal'
+                              ? theme.id
+                              : 'crystal',
+                          )
+                        : '/images/ingredients/crystal.webp'
+                    }
+                    alt={`${selectedVariant.title} key ingredient`}
+                    fill
+                    sizes="64px"
+                    className="object-contain p-1"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(product.ingredients ?? []).map((ing) => (
+                    <span
+                      key={ing}
+                      className="rounded-full bg-[#0B0B0F] px-3.5 py-1.5 text-xs font-bold text-white"
+                    >
+                      {ing}
+                    </span>
+                  ))}
+                </div>
               </div>
             </section>
 
@@ -285,8 +311,8 @@ export function ProductDetailClient({
               <div className="flex items-start gap-3">
                 <Truck className="mt-0.5 h-5 w-5 shrink-0 text-[#B6F000]" />
                 <div>
-                  <p className="font-bold">Pan-India Delivery</p>
-                  <p className="text-xs text-white/75">Live AWB checkpoints at /track-order</p>
+                  <p className="font-bold">Local Delivery Updates</p>
+                  <p className="text-xs text-white/75">Live status &amp; delivery details at /track-order</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">

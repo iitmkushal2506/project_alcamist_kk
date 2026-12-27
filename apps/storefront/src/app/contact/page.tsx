@@ -4,7 +4,7 @@ import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
   title: 'Contact & Grievance Details',
-  description: 'Customer support and Grievance Officer information for ALUMIST orders in India.',
+  description: 'Customer support and Grievance Officer information for Alumist orders.',
 };
 
 export default async function ContactPage() {

@@ -61,8 +61,8 @@ const CORE_FAQS = [
     a: 'Apply a small amount to the inside of your forearm or bend of your elbow twice daily for 7 to 10 days using the same light pressure you plan to use regularly. Stop using immediately and wash with plain water if redness, itching, stinging, swelling, or irritation occurs.',
   },
   {
-    q: 'How long does shipping take and what does it cost?',
-    a: 'Orders are prepaid only via secure online payment (UPI, cards, and netbanking—no Cash on Delivery). Shipping is free on prepaid orders above ₹699 and ₹60 flat below that. Once dispatched, track your shipment at /track-order using your order number and mobile number.',
+    q: 'How much does delivery cost and how do I track my order?',
+    a: 'Orders are prepaid only via secure online payment (UPI, cards, and netbanking—no Cash on Delivery). Delivery is free on prepaid orders above ₹699 and ₹60 flat below that. Once confirmed, track your order at /track-order using your order number and mobile number.',
   },
   {
     q: 'How is the Alum Spray Deo different from the Crystal Roll-On Stick?',
@@ -209,19 +209,19 @@ export function TrustEditorialSections({
         </div>
       </section>
 
-      {/* About ALUMIST (company info & principles only — no founder photo or personal bio) */}
+      {/* About Alumist (company info & principles only — no founder photo or personal bio) */}
       <section className="bg-[#FF4D5A] py-16 text-[#0B0B0F] sm:py-24">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7">
             <p className="inline-flex rounded-full bg-[#0B0B0F] px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-white">
-              About ALUMIST
+              About Alumist
             </p>
             <h2 className="mt-4 font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl">
               Old-school mineral. Honest everyday care.
             </h2>
             <p className="mt-4 max-w-2xl text-base font-medium leading-relaxed text-[#0B0B0F]/85">
               Phitkari (potassium alum) has sat inside Indian bathroom shelves for generations—quiet,
-              simple, and easy to rinse clean. ALUMIST brings that familiar mineral salt into three
+              simple, and easy to rinse clean. Alumist brings that familiar mineral salt into three
               focused formats: Crystal Roll-On Sticks, solid Body Deo Bars, and Alum Spray Deo.
             </p>
             <p className="mt-3 max-w-2xl text-base font-medium leading-relaxed text-[#0B0B0F]/85">
@@ -233,7 +233,7 @@ export function TrustEditorialSections({
               href="/about"
               className="mt-6 inline-flex min-h-[46px] items-center gap-1.5 rounded-full bg-[#0B0B0F] px-6 py-3 text-xs font-extrabold uppercase tracking-[0.1em] text-white transition-colors hover:bg-white hover:text-[#0B0B0F]"
             >
-              Read About ALUMIST <ArrowRight className="h-4 w-4" />
+              Read About Alumist <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
@@ -308,8 +308,8 @@ export function TrustEditorialSections({
                       {formatInr(flatShippingFeePaise)} below
                     </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-white/75">
-                      Pan-India delivery with live AWB checkpoints at /track-order using your order
-                      number and mobile number.
+                      Live order status and delivery updates at /track-order using your order number
+                      and mobile number.
                     </p>
                   </div>
                 </div>

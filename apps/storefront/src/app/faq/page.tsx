@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { formatInr } from '@alcamist/shared/money';
 import { getStoreSettings } from '@/lib/catalog';
+import { ALL_PRODUCT_PHOTOS, getProductFrameBg } from '@/lib/product-photos';
 
 export const metadata: Metadata = {
   title: 'Frequently Asked Questions',
   description:
-    'Answers to common questions about ALUMIST potassium alum (phitkari) roll-on sticks, body bars, spray deo packs, patch testing, prepaid shipping, and returns.',
+    'Answers to common questions about Alumist potassium alum (phitkari) roll-on sticks, body bars, spray deo packs, patch testing, prepaid delivery, and returns.',
 };
 
 export const revalidate = 300;
@@ -30,8 +32,8 @@ export default async function FaqPage() {
           a: 'No. A potassium alum stick is a deodorant, not an antiperspirant. Normal perspiration continues while the surface salt film helps limit odour-causing bacteria on clean skin.',
         },
         {
-          q: 'What is the difference between Natural, Aloe Vera, Turmeric, and Charcoal?',
-          a: 'All four Crystal Roll-On Sticks share the same solid potassium alum base in a 60g format. Natural is the plain mineral crystal; Aloe Vera, Turmeric, and Charcoal are variant-specific botanical options. Introduce one variant at a time after patch testing.',
+          q: 'What is the difference between Crystal, Aloe Vera, Turmeric, Rose, and Charcoal?',
+          a: 'All five Crystal Roll-On Sticks share the same solid potassium alum base in a 60g format. Crystal is the plain mineral stick; Aloe Vera, Turmeric, Rose, and Charcoal are variant-specific botanical options. Introduce one variant at a time after patch testing.',
         },
         {
           q: 'How is the Alum Spray Deo different from the Crystal Roll-On Stick?',
@@ -57,23 +59,23 @@ export default async function FaqPage() {
       ],
     },
     {
-      heading: 'Orders, Payments, Shipping & Returns',
+      heading: 'Orders, Payments, Delivery & Returns',
       items: [
         {
           q: 'What payment methods do you accept? Is Cash on Delivery (COD) available?',
           a: 'We accept prepaid orders only through secure online payment (UPI, debit/credit cards, and netbanking). Cash on Delivery (COD) is not available.',
         },
         {
-          q: 'How much does shipping cost?',
-          a: `Shipping is free on prepaid orders above ${freeThreshold}. Orders below ${freeThreshold} have a flat shipping fee of ${flatFee}.`,
+          q: 'How much does delivery cost and do you deliver to my PIN code?',
+          a: `Delivery is free on prepaid orders above ${freeThreshold}. Orders at or below ${freeThreshold} have a flat delivery fee of ${flatFee}. Check your 6-digit PIN code in the bag drawer or at checkout before paying.`,
         },
         {
           q: 'How do I track my order without an email account?',
-          a: 'Save the tracking link shown on your order confirmation page, or visit /track-order and enter your order number along with the 10-digit mobile number used at checkout.',
+          a: 'Save the tracking link shown on your order confirmation page, or visit /track-order and enter your order number along with the 10-digit mobile number used at checkout. Delivery status updates and assigned delivery details appear there when available.',
         },
         {
           q: 'What is your return and refund policy?',
-          a: 'Because these are personal care items, opened or used products are generally non-returnable unless damaged in transit, defective, or incorrectly fulfilled. Approved refunds and out-of-stock refunds are issued back to the original prepaid payment method via secure online payment.',
+          a: 'Because these are personal care items, opened or used products are generally non-returnable unless damaged in delivery, defective, or incorrectly fulfilled. Approved refunds and out-of-stock refunds are issued back to the original prepaid payment method via secure online payment.',
         },
       ],
     },
@@ -90,6 +92,36 @@ export default async function FaqPage() {
       <p className="mt-3 text-sm leading-relaxed text-[#0B0B0F]/75 sm:text-base">
         Plain answers about potassium alum, daily care, safe use, prepaid orders, and delivery.
       </p>
+
+      <div className="mt-8 grid grid-cols-3 gap-3 sm:gap-4">
+        {[
+          { src: ALL_PRODUCT_PHOTOS.rollOnAloe, label: 'Roll-On Sticks', href: '/products/crystal-roll-on-stick' },
+          { src: ALL_PRODUCT_PHOTOS.bodyDeoBarPack3, label: 'Body Deo Bar', href: '/products/alum-body-deo-bar' },
+          { src: ALL_PRODUCT_PHOTOS.sprayDeoPack2, label: 'Spray Deo', href: '/products/alum-spray-deo' },
+        ].map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="group overflow-hidden rounded-2xl border border-black/15 bg-white"
+          >
+            <div
+              className="relative aspect-square overflow-hidden"
+              style={{ backgroundColor: getProductFrameBg(item.src) }}
+            >
+              <Image
+                src={item.src}
+                alt={`Alumist ${item.label}`}
+                fill
+                sizes="(max-width: 640px) 30vw, 220px"
+                className="object-contain object-center transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-[1.03]"
+              />
+            </div>
+            <p className="px-2 py-2 text-center text-[11px] font-extrabold text-[#0B0B0F]">
+              {item.label}
+            </p>
+          </Link>
+        ))}
+      </div>
 
       <div className="mt-10 space-y-10">
         {groups.map((group) => (

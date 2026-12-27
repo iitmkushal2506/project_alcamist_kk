@@ -120,6 +120,27 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
       ),
       'utf8',
     );
+    const migration5Sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261226000001_grant_service_role_privileges.sql',
+      ),
+      'utf8',
+    );
+    const migration6Sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261227000001_add_rose_rename_crystal.sql',
+      ),
+      'utf8',
+    );
+    const migration7Sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261227000002_update_brief_manual_razorpay_alerts.sql',
+      ),
+      'utf8',
+    );
     const seedSql = readFileSync(path.resolve(process.cwd(), 'supabase/seed.sql'), 'utf8');
 
     await db.exec(schemaSql);
@@ -127,7 +148,10 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
     await db.exec(migration2Sql);
     await db.exec(migration3Sql);
     await db.exec(migration4Sql);
+    await db.exec(migration5Sql);
+    await db.exec(migration7Sql);
     await db.exec(seedSql);
+    await db.exec(migration6Sql);
 
     // Grant admin role manually just as documented in README
     await db.exec(
@@ -219,6 +243,20 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
     expect(res.rows[0]?.tax_enabled).toBe(false);
     expect(Number(res.rows[0]?.free_shipping_threshold_paise)).toBe(69900);
     expect(Number(res.rows[0]?.flat_shipping_fee_paise)).toBe(6000);
+  });
+
+  it('seeds 9 active variants including renamed Crystal and new Rose roll-on variant', async () => {
+    const res = await queryAsRole<{ sku: string; title: string; sort_order: number }>(
+      db,
+      'anon',
+      null,
+      `SELECT sku, title, sort_order FROM public.product_variants ORDER BY product_id, sort_order;`,
+    );
+    expect(res.rows.length).toBe(9);
+    const rollOnTitles = res.rows
+      .filter((r) => r.sku.startsWith('ALC-RO-'))
+      .map((r) => r.title);
+    expect(rollOnTitles).toEqual(['Crystal', 'Aloe Vera', 'Turmeric', 'Rose', 'Charcoal']);
   });
 
   it('seeds verified factual product tags with no placeholder or prohibited claims', async () => {
@@ -460,7 +498,7 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
     const defaultCheck = await db.query<{ payment_gateway: string; payment_status: string }>(
       `SELECT payment_gateway, payment_status FROM public.orders WHERE order_number = 'ALC-20261225-CF0001';`,
     );
-    expect(defaultCheck.rows[0]?.payment_gateway).toBe('cashfree');
+    expect(defaultCheck.rows[0]?.payment_gateway).toBe('razorpay');
     expect(defaultCheck.rows[0]?.payment_status).toBe('pending');
 
     // Failed webhook transitions pending -> failed
@@ -619,6 +657,160 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
     );
     expect(afterDelivered.rows[0]?.result.status_updated).toBe(false);
     expect(afterDelivered.rows[0]?.result.fulfillment_status).toBe('delivered');
+  });
+
+  it('enforces Delhi serviceable PIN codes and blocks manual status regressions in PostgreSQL', async () => {
+    const countRes = await db.query<{ count: string }>(
+      `SELECT count(*)::text AS count FROM public.serviceable_pincodes WHERE is_active = true;`,
+    );
+    expect(Number(countRes.rows[0]?.count)).toBe(97);
+
+    const servedRes = await db.query<{ pincode: string }>(
+      `SELECT pincode FROM public.serviceable_pincodes WHERE pincode = '110001' AND is_active = true;`,
+    );
+    expect(servedRes.rows).toHaveLength(1);
+
+    const unservedRes = await db.query<{ pincode: string }>(
+      `SELECT pincode FROM public.serviceable_pincodes WHERE pincode = '400001' AND is_active = true;`,
+    );
+    expect(unservedRes.rows).toHaveLength(0);
+
+    // Create a fresh order and test monotonic manual delivery transitions
+    await db.exec(`
+      INSERT INTO public.orders (
+        id, order_number, customer_name, customer_phone,
+        shipping_address_line1, shipping_city, shipping_state, shipping_pincode,
+        subtotal_paise, discount_paise, shipping_paise, tax_paise, total_paise,
+        payment_status
+      ) VALUES (
+        '90000000-0000-4000-8000-000000000009',
+        'ALC-20261227-MAN001',
+        'Manual Tester',
+        '9876543210',
+        '10 Main Road',
+        'Locality',
+        'Delhi',
+        '110001',
+        39900, 0, 6000, 0, 45900,
+        'paid'
+      );
+    `);
+
+    const step1 = await queryAsRole<{ result: { status: string; fulfillment_status: string } }>(
+      db,
+      'service_role',
+      null,
+      `SELECT public.record_manual_order_status(
+        '90000000-0000-4000-8000-000000000009', 'confirmed', 'Verified payment', NULL, NULL, NULL, 'man-1'
+      ) AS result;`,
+    );
+    expect(step1.rows[0]?.result.fulfillment_status).toBe('confirmed');
+
+    // Returned BEFORE Delivered MUST be blocked
+    const prematureReturn = await queryAsRole<{ result: { status: string } }>(
+      db,
+      'service_role',
+      null,
+      `SELECT public.record_manual_order_status(
+        '90000000-0000-4000-8000-000000000009', 'returned', 'Too early', NULL, NULL, NULL, 'man-early-ret'
+      ) AS result;`,
+    );
+    expect(prematureReturn.rows[0]?.result.status).toBe('transition_blocked');
+
+    const step2 = await queryAsRole<{ result: { status: string; fulfillment_status: string } }>(
+      db,
+      'service_role',
+      null,
+      `SELECT public.record_manual_order_status(
+        '90000000-0000-4000-8000-000000000009', 'delivered', 'Handed over', 'Ravi', '9811112222', '5 PM', 'man-2'
+      ) AS result;`,
+    );
+    expect(step2.rows[0]?.result.fulfillment_status).toBe('delivered');
+
+    // Moving backwards from delivered MUST be blocked
+    const stepBack = await queryAsRole<{ result: { status: string } }>(
+      db,
+      'service_role',
+      null,
+      `SELECT public.record_manual_order_status(
+        '90000000-0000-4000-8000-000000000009', 'packed', 'Oops', NULL, NULL, NULL, 'man-3'
+      ) AS result;`,
+    );
+    expect(stepBack.rows[0]?.result.status).toBe('transition_blocked');
+
+    // Delivered -> Returned IS allowed
+    const returnedAfterDelivered = await queryAsRole<{
+      result: { status: string; fulfillment_status: string };
+    }>(
+      db,
+      'service_role',
+      null,
+      `SELECT public.record_manual_order_status(
+        '90000000-0000-4000-8000-000000000009', 'returned', 'Item damaged in transit', NULL, NULL, NULL, 'man-4'
+      ) AS result;`,
+    );
+    expect(returnedAfterDelivered.rows[0]?.result.fulfillment_status).toBe('returned');
+
+    // Returned is terminal
+    const afterReturned = await queryAsRole<{ result: { status: string } }>(
+      db,
+      'service_role',
+      null,
+      `SELECT public.record_manual_order_status(
+        '90000000-0000-4000-8000-000000000009', 'delivered', 'Retry', NULL, NULL, NULL, 'man-5'
+      ) AS result;`,
+    );
+    expect(afterReturned.rows[0]?.result.status).toBe('transition_blocked');
+
+    // Cancelled cannot move to Returned
+    await db.exec(`
+      INSERT INTO public.orders (
+        id, order_number, customer_name, customer_phone,
+        shipping_address_line1, shipping_city, shipping_state, shipping_pincode,
+        subtotal_paise, discount_paise, shipping_paise, tax_paise, total_paise,
+        payment_status, fulfillment_status
+      ) VALUES (
+        '90000000-0000-4000-8000-000000000010',
+        'ALC-20261227-CAN001',
+        'Cancelled Tester',
+        '9876543210',
+        '10 Main Road',
+        'Locality',
+        'Delhi',
+        '110001',
+        39900, 0, 6000, 0, 45900,
+        'paid', 'cancelled'
+      );
+    `);
+    const cancelToReturn = await queryAsRole<{ result: { status: string } }>(
+      db,
+      'service_role',
+      null,
+      `SELECT public.record_manual_order_status(
+        '90000000-0000-4000-8000-000000000010', 'returned', 'Invalid', NULL, NULL, NULL, 'man-6'
+      ) AS result;`,
+    );
+    expect(cancelToReturn.rows[0]?.result.status).toBe('transition_blocked');
+
+    // Verify notification_logs UNIQUE idempotency_key enforces send-once
+    await db.exec(`
+      INSERT INTO public.notification_logs (
+        order_id, order_number, alert_type, channel, recipient, provider, idempotency_key, status
+      ) VALUES (
+        '90000000-0000-4000-8000-000000000009', 'ALC-20261227-MAN001', 'order_paid',
+        'email', 'contactalumist@gmail.com', 'resend', 'order_paid:90000000-0000-4000-8000-000000000009', 'sent'
+      );
+    `);
+    await expect(
+      db.exec(`
+        INSERT INTO public.notification_logs (
+          order_id, order_number, alert_type, channel, recipient, provider, idempotency_key, status
+        ) VALUES (
+          '90000000-0000-4000-8000-000000000009', 'ALC-20261227-MAN001', 'order_paid',
+          'email', 'contactalumist@gmail.com', 'resend', 'order_paid:90000000-0000-4000-8000-000000000009', 'sent'
+        );
+      `),
+    ).rejects.toThrow();
   });
 
   it('enforces atomic fixed-window rate limits', async () => {

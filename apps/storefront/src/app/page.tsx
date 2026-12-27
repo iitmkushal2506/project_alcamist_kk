@@ -5,6 +5,7 @@ import {
   getStoreSettings,
 } from '@/lib/catalog';
 import { BoldHero } from '@/components/BoldHero';
+import { LineupPosterShowcase } from '@/components/LineupPosterShowcase';
 import { ProductCard } from '@/components/ProductCard';
 import { TrustEditorialSections } from '@/components/HomeSections';
 
@@ -28,7 +29,7 @@ export default async function HomePage() {
       />
 
       {/* Big Colour-Blocked Product Cards */}
-      <section id="shop" className="bg-white py-16 sm:py-24">
+      <section id="shop" className="overflow-x-clip bg-white py-14 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -45,11 +46,14 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {products.map((product, index) => (
               <ProductCard key={product.id} product={product} index={index} />
             ))}
           </div>
+
+          {/* Client-supplied 5-Variant Lineup Showcase Poster (interactive pills) */}
+          <LineupPosterShowcase />
         </div>
       </section>
 

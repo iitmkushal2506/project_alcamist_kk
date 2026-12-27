@@ -17,11 +17,12 @@ function walkFiles(dir: string): string[] {
 }
 
 describe('Two-app isolation & business compliance audit', () => {
-  it('storefront has zero /admin routes, admin URL links, Shiprocket secrets, or GST wording', () => {
+  it('storefront has zero /admin routes, admin URL links, Shiprocket secrets, Telegram, or GST wording', () => {
     const sfSrc = path.resolve(process.cwd(), 'apps/storefront/src');
     expect(existsSync(path.join(sfSrc, 'app/admin'))).toBe(false);
     expect(existsSync(path.join(sfSrc, 'app/api/admin'))).toBe(false);
     expect(existsSync(path.join(sfSrc, 'app/api/webhooks/shiprocket'))).toBe(false);
+    expect(existsSync(path.join(sfSrc, 'lib/notifications/telegram.ts'))).toBe(false);
 
     const files = walkFiles(sfSrc);
     for (const file of files) {
@@ -31,10 +32,11 @@ describe('Two-app isolation & business compliance audit', () => {
       expect(content, `${rel} must not reference SHIPROCKET_PASSWORD`).not.toContain('SHIPROCKET_PASSWORD');
       expect(content, `${rel} must not link to /admin route`).not.toMatch(/href=["']\/admin/);
       expect(content, `${rel} must not mention GST on customer storefront`).not.toMatch(/\bGST\b/);
+      expect(content, `${rel} must not contain Telegram references`).not.toMatch(/telegram/i);
     }
   });
 
-  it('admin app blocks search indexing and keeps Razorpay secrets isolated out of admin', () => {
+  it('admin app blocks search indexing and keeps gateway secrets & Telegram out of admin', () => {
     const adminSrc = path.resolve(process.cwd(), 'apps/admin/src');
     expect(existsSync(path.join(adminSrc, 'app/robots.ts'))).toBe(true);
     const robotsText = readFileSync(path.join(adminSrc, 'app/robots.ts'), 'utf8');
@@ -47,25 +49,35 @@ describe('Two-app isolation & business compliance audit', () => {
       expect(content, `${rel} must not contain RAZORPAY_KEY_SECRET`).not.toContain('RAZORPAY_KEY_SECRET');
       expect(content, `${rel} must not contain RAZORPAY_WEBHOOK_SECRET`).not.toContain('RAZORPAY_WEBHOOK_SECRET');
       expect(content, `${rel} must not contain CASHFREE_SECRET_KEY`).not.toContain('CASHFREE_SECRET_KEY');
+      expect(content, `${rel} must not contain Telegram references`).not.toMatch(/telegram/i);
     }
   });
 
-  it('public storefront pages contain zero Razorpay wording', () => {
+  it('public storefront pages contain zero Razorpay, Cashfree, Telegram, or city names', () => {
     const publicFiles = [
       'apps/storefront/src/components/SiteFooter.tsx',
       'apps/storefront/src/components/CartDrawer.tsx',
       'apps/storefront/src/components/HomeSections.tsx',
       'apps/storefront/src/components/ProductDetailClient.tsx',
+      'apps/storefront/src/components/TrackOrderClient.tsx',
       'apps/storefront/src/app/about/page.tsx',
       'apps/storefront/src/app/faq/page.tsx',
       'apps/storefront/src/app/policies/privacy/page.tsx',
       'apps/storefront/src/app/policies/terms/page.tsx',
       'apps/storefront/src/app/policies/refunds/page.tsx',
       'apps/storefront/src/app/policies/shipping/page.tsx',
+      'apps/storefront/src/lib/store-data.ts',
+      'apps/storefront/src/lib/articles-data.ts',
     ];
     for (const rel of publicFiles) {
       const text = readFileSync(path.resolve(process.cwd(), rel), 'utf8');
-      expect(text, `${rel} must not display Razorpay on public pages`).not.toMatch(/razorpay/i);
+      expect(text, `${rel} must not mention Razorpay`).not.toMatch(/razorpay/i);
+      expect(text, `${rel} must not mention Cashfree`).not.toMatch(/cashfree/i);
+      expect(text, `${rel} must not mention Telegram`).not.toMatch(/telegram/i);
+      expect(text, `${rel} must not say "ships across India"`).not.toMatch(/ships across india/i);
+      expect(text, `${rel} must not name cities`).not.toMatch(
+        /\b(Mumbai|Delhi|Bengaluru|Bangalore|Chennai|Kochi|Kolkata|Hyderabad|Pune)\b/,
+      );
     }
   });
 

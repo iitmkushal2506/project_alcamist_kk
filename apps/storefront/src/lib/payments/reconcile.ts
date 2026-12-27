@@ -1,6 +1,6 @@
 import type { PaymentGateway, PaymentStatus } from '@alcamist/shared';
 import { sha256Hex } from '@alcamist/shared/server';
-import { createNotificationProvider } from '@/lib/notifications/telegram';
+import { sendMerchantOrderAlertOnce } from '@/lib/notifications/merchant-alerts';
 import { createServiceSupabaseClient } from '@/lib/supabase/server';
 
 export async function notifyOrderOutcome(
@@ -8,46 +8,31 @@ export async function notifyOrderOutcome(
   result: { status?: string; order_id?: string; order_number?: string },
 ): Promise<void> {
   if (!result.order_id || !result.order_number) return;
-  try {
-    const notifier = createNotificationProvider();
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://alcamist.in').replace(/\/$/, '');
 
-    if (result.status === 'paid') {
-      const { data: orderRow } = await supabase
-        .from('orders')
-        .select('customer_name, customer_phone, total_paise, shipping_city, shipping_state, order_items(quantity)')
-        .eq('id', result.order_id)
-        .maybeSingle();
-
-      if (orderRow) {
-        const items = (orderRow.order_items ?? []) as Array<{ quantity: number }>;
-        const itemCount = items.reduce((sum, i) => sum + i.quantity, 0);
-        await notifier.sendOrderPaidAlert({
-          orderNumber: result.order_number,
-          customerName: orderRow.customer_name,
-          customerPhone: orderRow.customer_phone,
-          totalPaise: Number(orderRow.total_paise),
-          itemCount,
-          city: orderRow.shipping_city,
-          state: orderRow.shipping_state,
-          trackingUrl: `${siteUrl}/track-order?order=${encodeURIComponent(result.order_number)}`,
-        });
-      }
-    } else if (result.status === 'insufficient_stock' || result.status === 'amount_mismatch') {
-      await notifier.sendMerchantAlert({
-        title: `Action Required: ${result.status.replace('_', ' ')}`,
-        orderNumber: result.order_number,
-        message:
-          'Order flagged as needs_review. Open the admin dashboard to inspect and refund if needed.',
-      });
-    }
-  } catch (notifyErr) {
-    console.error('[payments] Notification failed (ignored):', notifyErr);
+  if (result.status === 'paid') {
+    await sendMerchantOrderAlertOnce(supabase, {
+      orderId: result.order_id,
+      orderNumber: result.order_number,
+      alertType: 'order_paid',
+    });
+  } else if (result.status === 'insufficient_stock' || result.status === 'amount_mismatch') {
+    await sendMerchantOrderAlertOnce(supabase, {
+      orderId: result.order_id,
+      orderNumber: result.order_number,
+      alertType: 'order_needs_review',
+      reason: `Flagged during payment capture: ${result.status.replace('_', ' ')}`,
+    });
+  } else if (result.status === 'refunded') {
+    await sendMerchantOrderAlertOnce(supabase, {
+      orderId: result.order_id,
+      orderNumber: result.order_number,
+      alertType: 'order_refunded',
+    });
   }
 }
 
 /**
- * Authoritatively confirms a Cashfree order by querying GET /orders/{order_id}/payments
+ * Authoritatively confirms a payment gateway order by querying its server API
  * and applying the exact same idempotent atomic RPCs used by webhooks.
  * Never trusts browser redirects or modal close events alone.
  */

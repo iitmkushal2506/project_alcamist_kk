@@ -2,17 +2,14 @@ import { NextResponse } from 'next/server';
 import {
   calculateOrderTotals,
   guestCheckoutSchema,
+  UNSERVED_PIN_MESSAGE,
   type ApplicablePromotion,
   type ProductVariantRow,
   type PromotionRow,
   type StoreSettingsRow,
 } from '@alcamist/shared';
 import { generateOrderNumber } from '@alcamist/shared/server';
-import {
-  getActivePaymentGateway,
-  getActivePaymentGatewayName,
-  hasActiveGatewayEnv,
-} from '@/lib/payments';
+import { getActivePaymentGateway, hasActiveGatewayEnv } from '@/lib/payments';
 import { enforceRateLimit, getClientIp } from '@/lib/rate-limit';
 import { createServiceSupabaseClient, hasServiceRoleEnv } from '@/lib/supabase/server';
 
@@ -45,13 +42,9 @@ export async function POST(request: Request) {
   }
 
   if (!hasServiceRoleEnv() || !hasActiveGatewayEnv()) {
-    const activeGateway = getActivePaymentGatewayName();
     return NextResponse.json(
       {
-        error:
-          activeGateway === 'cashfree'
-            ? 'Checkout is not configured yet. Add Supabase service-role and Cashfree sandbox keys in environment variables.'
-            : 'Checkout is not configured yet. Add Supabase service-role and payment gateway keys in environment variables.',
+        error: 'Online checkout is not configured yet. Please try again later.',
       },
       { status: 503 },
     );
@@ -59,6 +52,24 @@ export async function POST(request: Request) {
 
   const input = parsed.data;
   const supabase = createServiceSupabaseClient();
+
+  // Enforce serviceable PIN code allowlist strictly server-side before creating any order
+  const { data: serviceablePin } = await supabase
+    .from('serviceable_pincodes')
+    .select('pincode')
+    .eq('pincode', input.pincode)
+    .eq('is_active', true)
+    .maybeSingle();
+
+  if (!serviceablePin) {
+    return NextResponse.json(
+      {
+        error: UNSERVED_PIN_MESSAGE,
+        fieldErrors: { pincode: [UNSERVED_PIN_MESSAGE] },
+      },
+      { status: 422 },
+    );
+  }
 
   // Deduplicate requested quantities per variant
   const qtyByVariant = new Map<string, number>();

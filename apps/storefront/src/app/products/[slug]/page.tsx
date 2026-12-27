@@ -9,6 +9,7 @@ import {
 } from '@/lib/catalog';
 import { ProductDetailClient } from '@/components/ProductDetailClient';
 import { ProductDetailQueryWrapper } from '@/components/ProductDetailQueryWrapper';
+import { getProductPhotoPath } from '@/lib/product-photos';
 
 export const revalidate = 300;
 
@@ -26,9 +27,27 @@ export async function generateMetadata({
   const product = await getProductBySlug(slug);
   if (!product) return { title: 'Product Not Found' };
 
+  const defaultVariant = product.variants.find((v) => v.is_default) ?? product.variants[0];
+  const photoPath =
+    getProductPhotoPath(product.category, defaultVariant?.title) ??
+    '/images/products/roll-on-crystal.webp';
+  const title = product.seo_title || product.name;
+  const description = product.seo_description || product.subtitle;
+
   return {
-    title: product.seo_title || product.name,
-    description: product.seo_description || product.subtitle,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: [{ url: photoPath, alt: `${product.name} — ${defaultVariant?.title ?? ''}` }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [photoPath],
+    },
   };
 }
 
@@ -42,18 +61,27 @@ export default async function ProductPage({
   if (!product) notFound();
 
   const reviews = await getApprovedReviews(product.id);
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://alcamist.in';
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://alcamist.in').replace(/\/$/, '');
   const defaultVariant = product.variants.find((v) => v.is_default) ?? product.variants[0];
+  const imageUrls = Array.from(
+    new Set(
+      product.variants
+        .map((v) => getProductPhotoPath(product.category, v.title))
+        .filter((p): p is string => Boolean(p))
+        .map((p) => `${siteUrl}${p}`),
+    ),
+  );
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
     description: product.subtitle,
+    image: imageUrls,
     sku: defaultVariant?.sku,
     brand: {
       '@type': 'Brand',
-      name: 'ALUMIST',
+      name: 'Alumist',
     },
     countryOfOrigin: product.country_of_origin,
     offers: product.variants.map((variant) => ({

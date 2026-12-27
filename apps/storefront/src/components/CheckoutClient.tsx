@@ -1,15 +1,19 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { Lock, ShoppingBag, Truck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Lock, MapPin, ShoppingBag, Truck } from 'lucide-react';
 import {
+  BRAND_NAME,
   calculateOrderTotals,
   formatInr,
   INDIAN_STATES_AND_UTS,
+  UNSERVED_PIN_MESSAGE,
 } from '@alcamist/shared';
 import { useCartStore } from '@/lib/cart-store';
+import { getProductFrameBg, getProductPhotoPath } from '@/lib/product-photos';
 import { useHydrated } from '@/lib/use-hydrated';
 
 interface CashfreeCheckoutResult {
@@ -62,6 +66,14 @@ function loadRazorpayScript(): Promise<boolean> {
   if (window.Razorpay) return Promise.resolve(true);
 
   return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
+    );
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
     const script = document.createElement('script');
     script.src = 'https://checkout.razorpay.com/v1/checkout.js';
     script.async = true;
@@ -70,6 +82,12 @@ function loadRazorpayScript(): Promise<boolean> {
     document.body.appendChild(script);
   });
 }
+
+type PinCheckState =
+  | { status: 'idle' }
+  | { status: 'checking' }
+  | { status: 'ok'; message: string }
+  | { status: 'unserved'; message: string };
 
 export function CheckoutClient({
   freeShippingThresholdPaise,
@@ -87,11 +105,51 @@ export function CheckoutClient({
   const [addressLine1, setAddressLine1] = useState('');
   const [addressLine2, setAddressLine2] = useState('');
   const [city, setCity] = useState('');
-  const [state, setState] = useState('Maharashtra');
+  const [state, setState] = useState('');
   const [pincode, setPincode] = useState('');
+  const [pinState, setPinState] = useState<PinCheckState>({ status: 'idle' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    const cleaned = pincode.replace(/\D/g, '');
+    if (cleaned.length !== 6) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const timer = setTimeout(async () => {
+      setPinState({ status: 'checking' });
+      try {
+        const res = await fetch('/api/pincode/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pincode: cleaned }),
+          signal: controller.signal,
+        });
+        const data = (await res.json()) as { serviceable?: boolean; message?: string };
+        if (data.serviceable) {
+          setPinState({ status: 'ok', message: 'Delivery available' });
+        } else {
+          setPinState({
+            status: 'unserved',
+            message: data.message ?? UNSERVED_PIN_MESSAGE,
+          });
+        }
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setPinState({ status: 'idle' });
+        }
+      }
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [pincode]);
 
   if (!hydrated) {
     return (
@@ -177,8 +235,15 @@ export function CheckoutClient({
     setSubmitting(false);
   };
 
+  const isPinBlocked = pinState.status === 'unserved' || pinState.status === 'checking';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (pinState.status === 'unserved') {
+      setError(UNSERVED_PIN_MESSAGE);
+      return;
+    }
+
     setError(null);
     setStatusNote(null);
     setSubmitting(true);
@@ -214,6 +279,9 @@ export function CheckoutClient({
 
       if (!res.ok || !data.gatewayOrderId || !data.orderNumber) {
         setError(data.error ?? 'Could not initiate checkout. Please check your details.');
+        if (res.status === 422) {
+          setPinState({ status: 'unserved', message: data.error ?? UNSERVED_PIN_MESSAGE });
+        }
         setSubmitting(false);
         return;
       }
@@ -237,7 +305,7 @@ export function CheckoutClient({
           key: data.publicCheckoutKey,
           amount: data.amountPaise,
           currency: data.currency ?? 'INR',
-          name: 'ALUMIST',
+          name: BRAND_NAME,
           description: `Order ${orderNumber}`,
           order_id: gatewayOrderId,
           prefill: { name: customerName, contact: customerPhone },
@@ -265,7 +333,14 @@ export function CheckoutClient({
               setSubmitting(false);
             }
           },
-          modal: { ondismiss: () => setSubmitting(false) },
+          modal: {
+            ondismiss: () => {
+              setStatusNote(
+                `Payment window closed before completion (Order ${orderNumber}). Try again whenever you are ready.`,
+              );
+              setSubmitting(false);
+            },
+          },
         });
         rzp.on('payment.failed', () => {
           setError('Payment did not go through. You can retry with another UPI app, card, or bank.');
@@ -275,7 +350,7 @@ export function CheckoutClient({
         return;
       }
 
-      // Active gateway: Cashfree JS SDK v3
+      // Dormant Cashfree path (active only when PAYMENT_GATEWAY=cashfree)
       if (!data.paymentSessionId) {
         setError('Could not start payment session. Please try again.');
         setSubmitting(false);
@@ -298,18 +373,7 @@ export function CheckoutClient({
         redirectTarget: '_modal',
       });
 
-      if (result?.redirect) {
-        // Cashfree is redirecting the browser to return_url (/order-success?order=...)
-        return;
-      }
-
-      if (result?.error) {
-        // Even on modal error/close, reconcile server-side once in case bank capture succeeded
-        await confirmServerPaymentStatus(orderNumber, gatewayOrderId);
-        return;
-      }
-
-      // Modal completed OR closed by user — always confirm payment status server-side
+      if (result?.redirect) return;
       await confirmServerPaymentStatus(orderNumber, gatewayOrderId);
     } catch {
       setError('Network error while starting checkout. Please try again.');
@@ -359,7 +423,7 @@ export function CheckoutClient({
                 autoComplete="name"
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Aarav Sharma"
+                placeholder="Your full name"
                 className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
               />
             </label>
@@ -373,7 +437,7 @@ export function CheckoutClient({
                 autoComplete="tel"
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="9876543210"
+                placeholder="10-digit mobile number"
                 className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
               />
             </label>
@@ -387,7 +451,7 @@ export function CheckoutClient({
               autoComplete="street-address"
               value={addressLine1}
               onChange={(e) => setAddressLine1(e.target.value)}
-              placeholder="12B, Indiranagar 100 Feet Road"
+              placeholder="House / flat number and street"
               className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
             />
           </label>
@@ -399,21 +463,21 @@ export function CheckoutClient({
               autoComplete="address-line2"
               value={addressLine2}
               onChange={(e) => setAddressLine2(e.target.value)}
-              placeholder="Near Metro Station"
+              placeholder="Nearby landmark"
               className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
             />
           </label>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="block text-sm">
-              <span className="font-bold text-[#0B0B0F]">City *</span>
+              <span className="font-bold text-[#0B0B0F]">Locality / City *</span>
               <input
                 type="text"
                 required
                 autoComplete="address-level2"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="Bengaluru"
+                placeholder="Locality or city"
                 className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
               />
             </label>
@@ -427,6 +491,7 @@ export function CheckoutClient({
                 onChange={(e) => setState(e.target.value)}
                 className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
               >
+                <option value="">Select state</option>
                 {INDIAN_STATES_AND_UTS.map((s) => (
                   <option key={s} value={s}>
                     {s}
@@ -445,12 +510,35 @@ export function CheckoutClient({
                 pattern="[1-9][0-9]{5}"
                 maxLength={6}
                 value={pincode}
-                onChange={(e) => setPincode(e.target.value)}
-                placeholder="560038"
+                onChange={(e) => {
+                  const next = e.target.value.replace(/\D/g, '').slice(0, 6);
+                  setPincode(next);
+                  setPinState(next.length === 6 ? { status: 'checking' } : { status: 'idle' });
+                }}
+                placeholder="6-digit PIN"
                 className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
               />
             </label>
           </div>
+
+          {pinState.status === 'checking' && (
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-[#0B0B0F]/65">
+              <MapPin className="h-3.5 w-3.5" /> Checking PIN code...
+            </p>
+          )}
+          {pinState.status === 'ok' && (
+            <p className="flex items-center gap-1.5 text-xs font-bold text-[#00875A]">
+              <MapPin className="h-3.5 w-3.5" /> {pinState.message}
+            </p>
+          )}
+          {pinState.status === 'unserved' && (
+            <p
+              role="alert"
+              className="flex items-center gap-1.5 rounded-xl border border-[#FF4D5A] bg-[#FF4D5A]/10 px-3 py-2 text-xs font-bold text-[#0B0B0F]"
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FF4D5A]" /> {pinState.message}
+            </p>
+          )}
 
           <label className="block text-sm">
             <span className="font-bold text-[#0B0B0F]">Promo code (optional)</span>
@@ -468,18 +556,20 @@ export function CheckoutClient({
 
           <button
             type="submit"
-            disabled={submitting}
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0B0B0F] px-6 py-4 text-sm font-extrabold uppercase tracking-[0.06em] text-white transition-transform [@media(hover:hover)]:hover:scale-[1.01] disabled:opacity-50"
+            disabled={submitting || isPinBlocked}
+            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0B0B0F] px-6 py-4 text-sm font-extrabold uppercase tracking-[0.06em] text-white transition-transform [@media(hover:hover)]:hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Lock className="h-4 w-4" />
             {submitting
               ? 'Opening Secure Checkout...'
-              : `Pay Prepaid · Est. ${formatInr(estimate.totalPaise)}`}
+              : pinState.status === 'unserved'
+                ? 'PIN Code Not Serviceable'
+                : `Pay Prepaid · Est. ${formatInr(estimate.totalPaise)}`}
           </button>
 
           <p className="text-center text-[11px] font-medium text-[#0B0B0F]/60">
-            Final prices, stock, promo discounts, and shipping are re-verified on our server before
-            secure online payment. No Cash on Delivery.
+            Final prices, stock, promo discounts, and delivery fees are re-verified on our server
+            before secure online payment. No Cash on Delivery.
           </p>
         </form>
       </div>
@@ -488,19 +578,38 @@ export function CheckoutClient({
         <div className="rounded-3xl border border-black/10 bg-[#F4F5F7] p-6">
           <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">Order Summary</h2>
           <ul className="mt-5 divide-y divide-black/10">
-            {items.map((item) => (
-              <li key={item.variantId} className="flex items-start justify-between gap-3 py-3 text-sm">
-                <div>
-                  <p className="font-bold text-[#0B0B0F]">{item.productName}</p>
-                  <p className="text-xs text-[#0B0B0F]/60">
-                    {item.variantTitle} × {item.quantity}
-                  </p>
-                </div>
-                <span className="font-bold text-[#0B0B0F]">
-                  {formatInr(item.pricePaise * item.quantity)}
-                </span>
-              </li>
-            ))}
+            {items.map((item) => {
+              const thumb =
+                getProductPhotoPath(item.category, item.variantTitle) ??
+                '/images/products/roll-on-crystal.webp';
+              return (
+                <li key={item.variantId} className="flex items-center justify-between gap-3 py-3 text-sm">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div
+                      className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-black/10"
+                      style={{ backgroundColor: getProductFrameBg(thumb) }}
+                    >
+                      <Image
+                        src={thumb}
+                        alt={`${item.productName} — ${item.variantTitle}`}
+                        fill
+                        sizes="56px"
+                        className="object-contain object-center"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-[#0B0B0F]">{item.productName}</p>
+                      <p className="text-xs text-[#0B0B0F]/60">
+                        {item.variantTitle} × {item.quantity}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-bold text-[#0B0B0F]">
+                    {formatInr(item.pricePaise * item.quantity)}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="mt-4 space-y-2 border-t border-black/10 pt-4 text-sm">
@@ -509,7 +618,7 @@ export function CheckoutClient({
               <span>{formatInr(estimate.subtotalPaise)}</span>
             </div>
             <div className="flex justify-between text-[#0B0B0F]/75">
-              <span>Shipping</span>
+              <span>Delivery</span>
               <span>
                 {estimate.shippingPaise === 0 ? (
                   <span className="font-bold text-[#00875A]">Free</span>
@@ -527,8 +636,8 @@ export function CheckoutClient({
           <div className="mt-5 flex items-start gap-2 rounded-2xl bg-white p-3.5 text-xs text-[#0B0B0F]/75">
             <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#00875A]" />
             <p>
-              Free shipping above {formatInr(freeShippingThresholdPaise)}. Any valid promo code is
-              applied server-side before creating your secure online payment order.
+              Free delivery above {formatInr(freeShippingThresholdPaise)}. Delivery is checked
+              against serviceable PIN codes before secure online payment.
             </p>
           </div>
         </div>

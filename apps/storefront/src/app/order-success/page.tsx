@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle2, Clock, PackageSearch, XCircle } from 'lucide-react';
 import type { PaymentStatus } from '@alcamist/shared';
+import { OrderSuccessActions } from '@/components/OrderSuccessActions';
 import { getActivePaymentGateway, hasActiveGatewayEnv } from '@/lib/payments';
 import { reconcileGatewayOrder } from '@/lib/payments/reconcile';
+import { ALL_PRODUCT_PHOTOS, getProductFrameBg } from '@/lib/product-photos';
 import { createServiceSupabaseClient, hasServiceRoleEnv } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -20,9 +23,11 @@ export default async function OrderSuccessPage({
 }) {
   const { order } = await searchParams;
   const orderNumber = (order ?? '').trim().toUpperCase();
-  const trackUrl = orderNumber
+  const trackPath = orderNumber
     ? `/track-order?order=${encodeURIComponent(orderNumber)}`
     : '/track-order';
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+  const fullTrackUrl = `${siteUrl}${trackPath}`;
 
   let paymentStatus: PaymentStatus | 'unknown' = 'unknown';
 
@@ -40,18 +45,19 @@ export default async function OrderSuccessPage({
         paymentStatus = orderRow.payment_status as PaymentStatus;
         if (
           orderRow.payment_status === 'pending' &&
-          orderRow.payment_gateway === 'cashfree' &&
           orderRow.gateway_order_id &&
           hasActiveGatewayEnv()
         ) {
           const gateway = getActivePaymentGateway();
-          const reconciled = await reconcileGatewayOrder(
-            supabase,
-            gateway,
-            orderRow.gateway_order_id,
-            paymentStatus,
-          );
-          paymentStatus = reconciled.paymentStatus;
+          if (gateway.name === orderRow.payment_gateway) {
+            const reconciled = await reconcileGatewayOrder(
+              supabase,
+              gateway,
+              orderRow.gateway_order_id,
+              paymentStatus,
+            );
+            paymentStatus = reconciled.paymentStatus;
+          }
         }
       }
     } catch (err) {
@@ -93,22 +99,25 @@ export default async function OrderSuccessPage({
 
       <p className="mt-3 text-sm leading-relaxed text-[#0B0B0F]/75 sm:text-base">
         {isPaid &&
-          'Your prepaid payment has been verified on our server. Save your order number below to track live updates with your mobile number.'}
+          'Your prepaid payment has been verified on our server. Save your order number below to track delivery updates using your mobile number.'}
         {isNeedsReview &&
           'Your payment was received, and our team is reviewing inventory/order details before dispatch or refund. Save your order number below.'}
         {isPending &&
-          'We have not confirmed final bank capture yet. Wait a minute and refresh this page, or check /track-order with your mobile number—we never confirm orders from redirects alone.'}
+          'We have not confirmed final bank capture yet. Wait a minute and refresh this page, or check /track-order with your mobile number.'}
         {isFailed &&
           'No confirmed payment was received for this order. You can return to checkout to try again securely with UPI, card, or netbanking.'}
       </p>
 
       {orderNumber && (
-        <div className="mt-6 rounded-2xl bg-[#0B0B0F] px-5 py-4 text-white">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#B6F000]">
-            Order Number
-          </p>
-          <p className="mt-1 font-mono text-lg font-extrabold">{orderNumber}</p>
-        </div>
+        <>
+          <div className="mt-6 rounded-2xl bg-[#0B0B0F] px-5 py-4 text-white">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#B6F000]">
+              Order Number
+            </p>
+            <p className="mt-1 font-mono text-lg font-extrabold">{orderNumber}</p>
+          </div>
+          <OrderSuccessActions orderNumber={orderNumber} trackingUrl={fullTrackUrl} />
+        </>
       )}
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -121,7 +130,7 @@ export default async function OrderSuccessPage({
           </Link>
         ) : (
           <Link
-            href={trackUrl}
+            href={trackPath}
             className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#0B0B0F] px-6 py-3 text-sm font-extrabold text-white hover:scale-[1.02]"
           >
             <PackageSearch className="h-4 w-4" />
@@ -134,6 +143,29 @@ export default async function OrderSuccessPage({
         >
           Continue Shopping
         </Link>
+      </div>
+
+      {/* Real product photo strip (non-PII so order details stay private until phone check) */}
+      <div className="mx-auto mt-10 grid max-w-sm grid-cols-3 gap-3">
+        {[
+          { src: ALL_PRODUCT_PHOTOS.rollOnCrystal, alt: 'Alumist Crystal Roll-On Stick' },
+          { src: ALL_PRODUCT_PHOTOS.bodyDeoBarPack3, alt: 'Alumist Alum Body Deo Bar Pack of 3' },
+          { src: ALL_PRODUCT_PHOTOS.sprayDeoPack2, alt: 'Alumist Alum Spray Deo Pack of 2' },
+        ].map((img) => (
+          <div
+            key={img.src}
+            className="relative aspect-square overflow-hidden rounded-2xl border border-black/10 shadow-sm"
+            style={{ backgroundColor: getProductFrameBg(img.src) }}
+          >
+            <Image
+              src={img.src}
+              alt={img.alt}
+              fill
+              sizes="120px"
+              className="object-contain object-center"
+            />
+          </div>
+        ))}
       </div>
     </div>
   );

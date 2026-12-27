@@ -1,18 +1,20 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
 import { Lock } from 'lucide-react';
 
 export function LoginForm({
   isConfigured,
+  supabaseUrl,
+  supabaseAnonKey,
   reason,
 }: {
   isConfigured: boolean;
+  supabaseUrl: string;
+  supabaseAnonKey: string;
   reason?: string;
 }) {
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -29,12 +31,9 @@ export function LoginForm({
     setLoading(true);
 
     try {
-      const supabase = createBrowserClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      );
+      const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey);
       const { error: authErr } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
       if (authErr) {
@@ -42,8 +41,8 @@ export function LoginForm({
         setLoading(false);
         return;
       }
-      router.push('/');
-      router.refresh();
+      // Hard navigation ensures cookies are sent cleanly to Server Components
+      window.location.assign('/');
     } catch {
       setError('Unable to sign in. Check your network and try again.');
       setLoading(false);
@@ -88,7 +87,7 @@ export function LoginForm({
             disabled={!isConfigured}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="admin@alcamist.in"
+            placeholder="contactalumist@gmail.com"
             className="mt-1.5 min-h-[44px] w-full rounded-xl border border-border-warm bg-cream px-3.5 py-2.5 text-base text-espresso focus:border-terracotta focus:outline-none disabled:opacity-60"
           />
         </label>

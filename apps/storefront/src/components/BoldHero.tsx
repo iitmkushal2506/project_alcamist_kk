@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ShoppingBag } from 'lucide-react';
 import type { ProductWithVariants } from '@alcamist/shared';
@@ -7,7 +8,7 @@ import { formatInr } from '@alcamist/shared/money';
 import { HERO_ROLL_ON_SWATCHES } from '@/lib/brand-theme';
 import { useCartStore } from '@/lib/cart-store';
 import { HeroIngredients, type HeroVariantKey } from './HeroIngredients';
-import { ProductArtwork, RawCrystalCutout } from './ProductArtwork';
+import { ProductArtwork } from './ProductArtwork';
 
 /**
  * Zero-dependency, GPU-composited hero (phones, tablets & laptops):
@@ -121,7 +122,7 @@ export function BoldHero({
   return (
     <section
       ref={heroRef}
-      className="hero-scroll-shell relative w-full transition-colors duration-300"
+      className="hero-scroll-shell relative w-full overflow-x-clip transition-colors duration-300"
       style={{ background: theme.gradient, color: theme.text }}
     >
       <div
@@ -147,8 +148,8 @@ export function BoldHero({
             className="mt-2.5 max-w-lg text-sm font-medium leading-snug sm:mt-4 sm:text-lg sm:leading-relaxed"
             style={{ color: theme.mutedText }}
           >
-            Solid potassium alum (phitkari) roll-on sticks in Natural, Aloe Vera, Turmeric, and
-            Charcoal. Scroll to morph raw stone into your stick.
+            Solid potassium alum (phitkari) roll-on sticks in Crystal, Aloe Vera, Turmeric, Rose,
+            and Charcoal. Scroll to morph raw stone into your stick.
           </p>
 
           <div
@@ -208,28 +209,29 @@ export function BoldHero({
           )}
 
           <p className="mt-2.5 text-[11px] font-semibold sm:mt-4 sm:text-xs" style={{ color: theme.mutedText }}>
-            Free prepaid shipping above {formatInr(freeShippingThresholdPaise)} · No COD
+            Free delivery above {formatInr(freeShippingThresholdPaise)} · No COD
           </p>
         </div>
 
-        {/* Right product hero stage — crystal morphs into roll-on on ALL portrait devices */}
+        {/* Right product hero stage — real crystal photo morphs into real roll-on photo */}
         <div className="relative z-10 flex items-center justify-center lg:col-span-6">
-          <div className="relative aspect-[4/5] w-full max-w-[185px] min-[390px]:max-w-[215px] sm:max-w-[290px] lg:max-w-[420px]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-4 rounded-full blur-3xl"
-              style={{ background: `radial-gradient(circle, ${theme.glow} 0%, transparent 68%)` }}
-            />
-
+          <div className="relative aspect-square w-full max-w-[205px] min-[390px]:max-w-[235px] sm:max-w-[310px] lg:max-w-[400px]">
             <HeroIngredients variantKey={activeSwatch.key as HeroVariantKey} layer="back" />
 
             <div
               ref={crystalRef}
-              className="absolute inset-0 z-10 flex items-center justify-center"
+              className="absolute inset-0 z-10 flex items-center justify-center p-2"
               style={{ opacity: 1, willChange: 'transform, opacity' }}
             >
-              <div className="alcamist-float h-full w-full">
-                <RawCrystalCutout className="h-full w-full" />
+              <div className="alcamist-float relative h-full w-full">
+                <Image
+                  src="/images/ingredients/crystal.webp"
+                  alt="Raw potassium alum (phitkari) crystal mineral stones"
+                  fill
+                  priority
+                  sizes="(max-width: 640px) 72vw, 380px"
+                  className="object-contain drop-shadow-[0_22px_28px_rgba(11,11,15,0.34)]"
+                />
               </div>
             </div>
 
@@ -243,6 +245,8 @@ export function BoldHero({
                   category="roll-on"
                   variantTitle={activeSwatch.shortLabel}
                   transparentStage
+                  priority
+                  sizes="(max-width: 640px) 78vw, (max-width: 1024px) 320px, 400px"
                 />
               </div>
             </div>

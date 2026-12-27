@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { computeDiscountPercent } from '@alcamist/shared/money';
 import { DEFAULT_PRODUCTS } from '../apps/storefront/src/lib/store-data';
 import { getVividTheme } from '../apps/storefront/src/lib/brand-theme';
+import { getProductPhotoPath, getProductPhotoPathBySku } from '../apps/storefront/src/lib/product-photos';
 import {
   buildCartItemFromVariant,
   buildProductHref,
@@ -18,15 +19,17 @@ const sprayDeo = DEFAULT_PRODUCTS.find((p) => p.slug === 'alum-spray-deo')!;
 
 describe('ProductCard selectable variant/pack logic', () => {
   it('defaults to the product is_default variant on all three cards', () => {
-    expect(getInitialVariant(rollOn.variants)?.title).toBe('Natural');
+    expect(rollOn.variants).toHaveLength(5);
+    expect(getInitialVariant(rollOn.variants)?.title).toBe('Crystal');
     expect(getInitialVariant(bodyBar.variants)?.title).toBe('Pack of 3 (3 × 100g)');
     expect(getInitialVariant(sprayDeo.variants)?.title).toBe('Pack of 2 (2 × 100ml)');
   });
 
   it('maps Roll-On variants to the exact same vivid colours as the hero', () => {
-    expect(getVividTheme('roll-on', 'Natural').bg).toBe('#1F5BFF');
+    expect(getVividTheme('roll-on', 'Crystal').bg).toBe('#1F5BFF');
     expect(getVividTheme('roll-on', 'Aloe Vera').bg).toBe('#00875A');
     expect(getVividTheme('roll-on', 'Turmeric').bg).toBe('#FF8A00');
+    expect(getVividTheme('roll-on', 'Rose').bg).toBe('#D61F69');
     expect(getVividTheme('roll-on', 'Charcoal').bg).toBe('#6B2BD9');
   });
 
@@ -69,15 +72,15 @@ describe('ProductCard selectable variant/pack logic', () => {
     const variantsWithOos = rollOn.variants.map((v) =>
       v.title === 'Aloe Vera' ? { ...v, stock_qty: 0 } : v,
     );
-    const natural = variantsWithOos[0]!;
+    const crystal = variantsWithOos[0]!;
     const aloe = variantsWithOos[1]!;
     const turmeric = variantsWithOos[2]!;
 
-    expect(selectVariantById(variantsWithOos, natural.id, aloe.id)).toBe(natural.id);
-    // ArrowRight from Natural skips out-of-stock Aloe Vera and lands on Turmeric
-    expect(getAdjacentInStockVariantId(variantsWithOos, natural.id, 1)).toBe(turmeric.id);
-    // ArrowLeft from Turmeric skips out-of-stock Aloe Vera and lands back on Natural
-    expect(getAdjacentInStockVariantId(variantsWithOos, turmeric.id, -1)).toBe(natural.id);
+    expect(selectVariantById(variantsWithOos, crystal.id, aloe.id)).toBe(crystal.id);
+    // ArrowRight from Crystal skips out-of-stock Aloe Vera and lands on Turmeric
+    expect(getAdjacentInStockVariantId(variantsWithOos, crystal.id, 1)).toBe(turmeric.id);
+    // ArrowLeft from Turmeric skips out-of-stock Aloe Vera and lands back on Crystal
+    expect(getAdjacentInStockVariantId(variantsWithOos, turmeric.id, -1)).toBe(crystal.id);
   });
 
   it('deduplicates identical ingredient and benefit pill tags (shows ingredient once)', () => {
@@ -90,5 +93,22 @@ describe('ProductCard selectable variant/pack logic', () => {
       'Potassium Alum (Phitkari)',
       'Solid mineral stick',
     ]);
+  });
+
+  it('maps every single variant (all 9) to its own dedicated real product photo', () => {
+    const allVariants = DEFAULT_PRODUCTS.flatMap((p) =>
+      p.variants.map((v) => ({
+        category: p.category,
+        title: v.title,
+        sku: v.sku,
+      })),
+    );
+    expect(allVariants).toHaveLength(9);
+
+    const byTitle = allVariants.map((v) => getProductPhotoPath(v.category, v.title));
+    const bySku = allVariants.map((v) => getProductPhotoPathBySku(v.sku));
+
+    expect(new Set(byTitle).size).toBe(9);
+    expect(bySku).toEqual(byTitle);
   });
 });

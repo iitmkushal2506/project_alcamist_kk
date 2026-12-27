@@ -13,7 +13,7 @@ export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
             {BRAND_NAME}
           </p>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/75">
-            Potassium alum (phitkari) personal care for everyday India. Free prepaid shipping above{' '}
+            Potassium alum (phitkari) personal care for everyday routines. Free delivery above{' '}
             {formatInr(settings.free_shipping_threshold_paise)}, otherwise{' '}
             {formatInr(settings.flat_shipping_fee_paise)}.
           </p>

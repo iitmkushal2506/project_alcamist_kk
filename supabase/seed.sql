@@ -23,7 +23,7 @@ INSERT INTO public.store_settings (
   grievance_officer_contact
 ) VALUES (
   1,
-  'ALUMIST',
+  'Alumist',
   'INR',
   69900,
   6000,
@@ -51,9 +51,9 @@ INSERT INTO public.products (
   '11111111-1111-4111-8111-111111111101',
   'crystal-roll-on-stick',
   'Crystal Roll-On Stick',
-  'Solid potassium alum (phitkari) deodorant stick in four everyday variants',
+  'Solid potassium alum (phitkari) deodorant stick in five everyday variants',
   'roll-on',
-  'A solid potassium alum (phitkari) deodorant stick designed for everyday underarm care on clean, freshly washed skin. Unlike antiperspirants that plug sweat ducts, potassium alum sits lightly on the skin surface to help keep odour in check while letting you perspire normally. Choose from Natural (plain mineral crystal), Aloe Vera, Turmeric, or Charcoal. Note: potassium alum is a mineral salt that naturally contains aluminium.',
+  'A solid potassium alum (phitkari) deodorant stick designed for everyday underarm care on clean, freshly washed skin. Unlike antiperspirants that plug sweat ducts, potassium alum sits lightly on the skin surface to help keep odour in check while letting you perspire normally. Choose from Crystal, Aloe Vera, Turmeric, Rose, or Charcoal. Note: potassium alum is a mineral salt that naturally contains aluminium.',
   ARRAY['Potassium Alum (Phitkari)', 'Purified Water', 'Variant-specific botanical extract'],
   '[{"label":"Potassium alum (phitkari)","status":"verified","note":"Mineral salt deodorant stick"},{"label":"Solid mineral stick","status":"verified","note":"Low-residue surface application"},{"label":"Contains natural alum salt","status":"verified","note":"Not aluminium-free; does not plug sweat ducts"},{"label":"Made in India","status":"verified"}]'::jsonb,
   'Patch test on the inner forearm or elbow crease twice daily for 7 to 10 days before first full use. Lightly dampen the crystal tip with clean water and glide gently over clean underarm skin—do not scrub or apply to broken or freshly shaved skin. Rinse the tip, pat dry with a clean cloth, and air out before capping. Stop using immediately and wash off with plain water if irritation, redness, itching, or stinging occurs.',
@@ -61,8 +61,8 @@ INSERT INTO public.products (
   true,
   true,
   1,
-  'Crystal Roll-On Stick — Potassium Alum Deodorant | ALUMIST',
-  'Solid potassium alum (phitkari) roll-on sticks in Natural, Aloe Vera, Turmeric, and Charcoal. Free prepaid shipping above ₹699 across India.'
+  'Crystal Roll-On Stick — Potassium Alum Deodorant | Alumist',
+  'Solid potassium alum (phitkari) roll-on sticks in Crystal, Aloe Vera, Turmeric, Rose, and Charcoal. Free delivery above ₹699.'
 ),
 (
   '11111111-1111-4111-8111-111111111102',
@@ -78,7 +78,7 @@ INSERT INTO public.products (
   true,
   true,
   2,
-  'Alum Body Deo Bar (Single & Pack of 3) | ALUMIST',
+  'Alum Body Deo Bar (Single & Pack of 3) | Alumist',
   'Solid potassium alum (phitkari) body bars for everyday showering. Available as a Single 100g bar or Pack of 3 value bundle.'
 ),
 (
@@ -95,7 +95,7 @@ INSERT INTO public.products (
   false,
   true,
   3,
-  'Alum Spray Deo (Pack of 2 & Single) | ALUMIST',
+  'Alum Spray Deo (Pack of 2 & Single) | Alumist',
   'Liquid potassium alum (phitkari) spray deodorant in Pack of 2 (2 × 100ml) and Single 100ml bottle. Touch-free mineral mist made in India.'
 )
 ON CONFLICT (id) DO NOTHING;
@@ -108,10 +108,11 @@ INSERT INTO public.product_variants (
   mrp_paise, price_paise, stock_qty, low_stock_threshold, is_default, is_active, sort_order
 ) VALUES
 -- Crystal Roll-On Stick variants
-('22222222-2222-4222-8222-222222222201', '11111111-1111-4111-8111-111111111101', 'ALC-RO-NAT-60', 'Natural', 'infusion', 1, 60, 49900, 39900, 50, 10, true, true, 1),
+('22222222-2222-4222-8222-222222222201', '11111111-1111-4111-8111-111111111101', 'ALC-RO-NAT-60', 'Crystal', 'infusion', 1, 60, 49900, 39900, 50, 10, true, true, 1),
 ('22222222-2222-4222-8222-222222222202', '11111111-1111-4111-8111-111111111101', 'ALC-RO-ALOE-60', 'Aloe Vera', 'infusion', 1, 60, 54900, 44900, 40, 10, false, true, 2),
 ('22222222-2222-4222-8222-222222222203', '11111111-1111-4111-8111-111111111101', 'ALC-RO-TUR-60', 'Turmeric', 'infusion', 1, 60, 54900, 44900, 35, 10, false, true, 3),
-('22222222-2222-4222-8222-222222222204', '11111111-1111-4111-8111-111111111101', 'ALC-RO-CHA-60', 'Charcoal', 'infusion', 1, 60, 59900, 47900, 30, 10, false, true, 4),
+('22222222-2222-4222-8222-222222222209', '11111111-1111-4111-8111-111111111101', 'ALC-RO-ROS-60', 'Rose', 'infusion', 1, 60, 54900, 44900, 35, 10, false, true, 4),
+('22222222-2222-4222-8222-222222222204', '11111111-1111-4111-8111-111111111101', 'ALC-RO-CHA-60', 'Charcoal', 'infusion', 1, 60, 59900, 47900, 30, 10, false, true, 5),
 -- Alum Body Deo Bar variants
 ('22222222-2222-4222-8222-222222222205', '11111111-1111-4111-8111-111111111102', 'ALC-BAR-SGL-100', 'Single Bar (100g)', 'pack', 1, 100, 24900, 19900, 60, 15, false, true, 1),
 ('22222222-2222-4222-8222-222222222206', '11111111-1111-4111-8111-111111111102', 'ALC-BAR-PK3-300', 'Pack of 3 (3 × 100g)', 'pack', 3, 300, 74700, 54900, 45, 10, true, true, 2),
@@ -131,7 +132,7 @@ INSERT INTO public.promotions (
   '33333333-3333-4333-8333-333333333301',
   NULL,
   'Free Shipping Above ₹699',
-  'Free shipping on prepaid orders above ₹699 · Ships across India',
+  'Free delivery above ₹699',
   'info_only',
   0,
   69900,
@@ -156,6 +157,11 @@ ON CONFLICT (id) DO NOTHING;
 -- ---------------------------------------------------------------------------
 -- 5. Reviews — Intentionally empty. Add/approve only real customer reviews.
 -- ---------------------------------------------------------------------------
+
+INSERT INTO public.serviceable_pincodes (pincode, is_active)
+SELECT '1100' || lpad(n::text, 2, '0'), true
+FROM generate_series(1, 97) AS n
+ON CONFLICT (pincode) DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- 6. SEO Guides / Articles (7 full non-medical editorial guides)
@@ -211,7 +217,7 @@ Wet alum crystals are slippery, so always keep a firm grip when handling them ov
 
 ## Step 4: Choosing a Variant & Building the Habit
 
-ALUMIST offers the Crystal Roll-On Stick in four everyday options: Natural (simple mineral crystal), Aloe Vera, Turmeric, and Charcoal. Start with one variant at a time for your first two weeks so you know exactly how your skin responds before rotating or pairing with other products.
+Alumist offers the Crystal Roll-On Stick in five everyday options: Crystal (plain mineral crystal), Aloe Vera, Turmeric, Rose, and Charcoal. Start with one variant at a time for your first two weeks so you know exactly how your skin responds before rotating or pairing with other products.
 
 Keep your expectations grounded and practical: a mineral stick is designed to fit neatly into daily hygiene alongside regular bathing, breathable cotton clothing, and clean towels. If you ever experience persistent irritation, discomfort, or unusual skin changes, discontinue use and consult a qualified dermatologist.
 
@@ -228,7 +234,7 @@ Keep your expectations grounded and practical: a mineral stick is designed to fi
   false,
   true,
   now(),
-  'Getting Started with Phitkari Personal Care | ALUMIST',
+  'Getting Started with Phitkari Personal Care | Alumist',
   'Step-by-step guide to using, patch testing, drying, and storing a potassium alum (phitkari) crystal roll-on stick.'
 ),
 (
@@ -238,7 +244,7 @@ Keep your expectations grounded and practical: a mineral stick is designed to fi
   'Practical monsoon-ready storage habits that keep solid body bars firm and crystal alum sticks dry, clean, and free from pitting.',
   '## Why Indian Humidity Wears Down Solid Products Faster
 
-Most solid personal care products share one trait: they are designed to interact with water. Solid body bars soften whenever they sit in a puddle, and crystal alum (*phitkari*) sticks are made of a water-soluble mineral salt that gradually dissolves if trapped inside a damp cap. During monsoons or in coastal cities like Mumbai, Kochi, and Chennai, high ambient humidity slows down evaporation so products never fully dry between morning and evening showers.
+Most solid personal care products share one trait: they are designed to interact with water. Solid body bars soften whenever they sit in a puddle, and crystal alum (*phitkari*) sticks are made of a water-soluble mineral salt that gradually dissolves if trapped inside a damp cap. During monsoons or in humid coastal areas, high ambient humidity slows down evaporation so products never fully dry between morning and evening showers.
 
 The result is familiar to anyone who has tried solid bars—a soft, mushy base on the soap dish, or a crystal stick that pits unevenly and locks inside its twist-up collar. A few simple layout changes solve almost all of that.
 
@@ -284,7 +290,7 @@ Good storage costs nothing extra, keeps surfaces tidy, and lets every stick and 
   false,
   true,
   now(),
-  'How to Store Solid Deo Bars & Crystal Sticks in Humid Weather | ALUMIST',
+  'How to Store Solid Deo Bars & Crystal Sticks in Humid Weather | Alumist',
   'Monsoon-proof tips to keep solid body bars firm and potassium alum crystal sticks dry, clean, and long-lasting.'
 ),
 (
@@ -296,7 +302,7 @@ Good storage costs nothing extra, keeps surfaces tidy, and lets every stick and 
 
 Scroll through personal care feeds and you will often see crystal alum sticks marketed as "chemical-free" or "aluminium-free." Neither phrase is accurate. **Potassium alum** (*phitkari*) is a chemical compound—specifically **potassium aluminium sulfate dodecahydrate** (KAl(SO₄)₂·12H₂O). It naturally contains aluminium ions as part of a larger mineral double-salt crystal.
 
-Saying a product is "aluminium-free" when potassium alum is its primary ingredient is misleading. At ALUMIST, we prefer plain, accurate wording: our sticks and bars use potassium alum, a traditional mineral salt, and we describe how it works without vague fear-based claims.
+Saying a product is "aluminium-free" when potassium alum is its primary ingredient is misleading. At Alumist, we prefer plain, accurate wording: our sticks and bars use potassium alum, a traditional mineral salt, and we describe how it works without vague fear-based claims.
 
 ## Deodorant vs. Antiperspirant: Two Different Jobs
 
@@ -348,7 +354,7 @@ If you have excessive sweating (*hyperhidrosis*), chronic rashes, or persistent 
   false,
   true,
   now(),
-  'Potassium Alum Deodorant vs Antiperspirant | ALUMIST',
+  'Potassium Alum Deodorant vs Antiperspirant | Alumist',
   'Learn how potassium alum (phitkari) deodorants differ from conventional antiperspirants, how each works, and why alum is not aluminium-free.'
 ),
 (
@@ -408,7 +414,7 @@ Potassium alum is not a medicine, not a skin-bleaching treatment, and not a subs
   false,
   true,
   now(),
-  'What Is Potassium Alum (Phitkari)? Plain-Language Guide | ALUMIST',
+  'What Is Potassium Alum (Phitkari)? Plain-Language Guide | Alumist',
   'A clear, non-medical overview of potassium alum (phitkari)—chemistry, solubility, everyday personal care uses, and honest safety notes.'
 ),
 (
@@ -475,7 +481,7 @@ Seven calm days on a small spot saves weeks of uncomfortable guesswork. Take you
   false,
   true,
   now(),
-  'How to Patch Test New Personal Care Products | ALUMIST',
+  'How to Patch Test New Personal Care Products | Alumist',
   'Follow this simple 7–10 day home patch-testing guide before introducing crystal alum roll-on sticks or solid body bars into your daily routine.'
 ),
 (
@@ -485,7 +491,7 @@ Seven calm days on a small spot saves weeks of uncomfortable guesswork. Take you
   'Compare touch-free liquid potassium alum mist with a solid crystal stick—application distance, drying time, travel habits, and nozzle care.',
   '## Two Formats, One Mineral Ingredient
 
-Whether you pick up an ALUMIST Crystal Roll-On Stick or an Alum Spray Deo bottle, the core ingredient working on your skin is the same: **potassium alum** (*phitkari*), dissolved in purified water at the moment of application. Both are deodorants rather than antiperspirants—meaning they sit lightly on the skin surface to help curb odour-causing bacteria while allowing normal perspiration to continue.
+Whether you pick up an Alumist Crystal Roll-On Stick or an Alum Spray Deo bottle, the core ingredient working on your skin is the same: **potassium alum** (*phitkari*), dissolved in purified water at the moment of application. Both are deodorants rather than antiperspirants—meaning they sit lightly on the skin surface to help curb odour-causing bacteria while allowing normal perspiration to continue.
 
 The real difference comes down to **format, feel, and convenience** across a busy day.
 
@@ -514,7 +520,7 @@ Because potassium alum is a dissolved mineral salt, tiny droplets left on the ti
 
 ## Spray Deo vs. Crystal Roll-On Stick: Side by Side
 
-- **Choose the Crystal Roll-On Stick** if you want a solid, spill-proof stone for hand luggage, prefer zero liquid bottles on your shelf, or want to pick between Natural, Aloe Vera, Turmeric, and Charcoal variants.
+- **Choose the Crystal Roll-On Stick** if you want a solid, spill-proof stone for hand luggage, prefer zero liquid bottles on your shelf, or want to pick between Crystal, Aloe Vera, Turmeric, Rose, and Charcoal variants.
 - **Choose the Alum Spray Deo (Pack of 2)** if you want fast, touch-free morning application, prefer keeping one bottle at home and one in a work/gym bag, or dislike wetting a stick under the tap before each use.
 - **Can you keep both?** Yes—many people use the solid stick calmly at home after showering and keep a liquid spray bottle handy as a quick travel or backup option.
 
@@ -527,7 +533,7 @@ Even a gentle liquid mist should be patch tested before everyday use. Spray a sm
   false,
   true,
   now(),
-  'Alum Spray Deo vs Crystal Roll-On Stick | ALUMIST',
+  'Alum Spray Deo vs Crystal Roll-On Stick | Alumist',
   'Compare touch-free liquid potassium alum spray deo (Pack of 2) with a solid crystal roll-on stick—application tips, nozzle care, and safety notes.'
 ),
 (
@@ -563,7 +569,7 @@ If you shave in the evening, give the skin time to settle before applying a crys
 
 ## Switching Variants Without Confusing Your Skin
 
-When you want to try a different stick variant—say moving from Natural to Aloe Vera, Turmeric, or Charcoal—avoid swapping your entire shelf on the same day. Patch test the new product on your inner forearm first (twice daily for 7 to 10 days) and rotate one product at a time. That way you immediately know which format feels best for your skin and climate.
+When you want to try a different stick variant—say moving from Crystal to Aloe Vera, Turmeric, Rose, or Charcoal—avoid swapping your entire shelf on the same day. Patch test the new product on your inner forearm first (twice daily for 7 to 10 days) and rotate one product at a time. That way you immediately know which format feels best for your skin and climate.
 
 ## Travel Kit Checklist
 
@@ -586,7 +592,7 @@ Simple habits, clean drying surfaces, and honest product expectations go a long 
   false,
   true,
   now(),
-  'Minimal Daily Alum Personal Care Routine for Humid Weather | ALUMIST',
+  'Minimal Daily Alum Personal Care Routine for Humid Weather | Alumist',
   'Put together a clutter-free morning, commute, and travel routine using a crystal alum roll-on stick, solid body bar, and Alum Spray Deo.'
 )
 ON CONFLICT (id) DO NOTHING;

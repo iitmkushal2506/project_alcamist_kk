@@ -1,10 +1,12 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
-import { PackageSearch, Truck } from 'lucide-react';
+import { Clock, PackageSearch, Phone, Truck, User } from 'lucide-react';
 import type { FulfillmentStatus, PaymentStatus } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import { FULFILLMENT_STATUS_LABELS, PAYMENT_STATUS_LABELS } from '@alcamist/shared/order-status';
+import { getProductFrameBg, getProductPhotoPathBySku } from '@/lib/product-photos';
 
 interface TrackedOrderResponse {
   orderNumber: string;
@@ -12,6 +14,9 @@ interface TrackedOrderResponse {
   fulfillmentStatus: FulfillmentStatus;
   awbTrackingCode: string | null;
   courierName: string | null;
+  deliveryPersonName: string | null;
+  deliveryPersonPhone: string | null;
+  expectedDeliveryTime: string | null;
   destination: string;
   subtotalPaise: number;
   discountPaise: number;
@@ -25,6 +30,7 @@ interface TrackedOrderResponse {
     id: string;
     product_name_snapshot: string;
     variant_title_snapshot: string;
+    sku_snapshot?: string;
     quantity: number;
     line_total_paise: number;
   }>;
@@ -83,7 +89,7 @@ export function TrackOrderClient({ initialOrderNumber = '' }: { initialOrderNumb
         Track Your Order
       </h1>
       <p className="mt-2 text-sm text-[#0B0B0F]/70">
-        Enter your ALUMIST order number and the 10-digit mobile number used at checkout.
+        Enter your Alumist order number and the 10-digit mobile number used at checkout.
       </p>
 
       <form
@@ -160,6 +166,39 @@ export function TrackOrderClient({ initialOrderNumber = '' }: { initialOrderNumb
             </div>
           </div>
 
+          {(order.deliveryPersonName || order.deliveryPersonPhone || order.expectedDeliveryTime) && (
+            <div className="rounded-2xl border border-[#0B0B0F]/15 bg-[#F4F5F7] p-4 text-sm text-[#0B0B0F]">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#0B0B0F]/60">
+                Delivery Details
+              </p>
+              <div className="mt-2 space-y-1.5">
+                {order.deliveryPersonName && (
+                  <p className="flex items-center gap-2 font-semibold">
+                    <User className="h-4 w-4 text-[#0B0B0F]/60" />
+                    {order.deliveryPersonName}
+                  </p>
+                )}
+                {order.deliveryPersonPhone && (
+                  <p className="flex items-center gap-2">
+                    <Phone className="h-4 w-4 text-[#0B0B0F]/60" />
+                    <a
+                      href={`tel:${order.deliveryPersonPhone}`}
+                      className="font-mono font-semibold underline underline-offset-2"
+                    >
+                      {order.deliveryPersonPhone}
+                    </a>
+                  </p>
+                )}
+                {order.expectedDeliveryTime && (
+                  <p className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-[#0B0B0F]/60" />
+                    <span>Expected: {order.expectedDeliveryTime}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
           {order.awbTrackingCode && (
             <div className="flex items-center gap-3 rounded-2xl bg-[#0B0B0F] p-4 text-sm text-white">
               <Truck className="h-5 w-5 text-[#B6F000]" />
@@ -179,14 +218,31 @@ export function TrackOrderClient({ initialOrderNumber = '' }: { initialOrderNumb
               Items
             </h2>
             <ul className="mt-3 divide-y divide-black/10 text-sm">
-              {order.items.map((item) => (
-                <li key={item.id} className="flex justify-between py-2.5">
-                  <span>
-                    {item.product_name_snapshot} ({item.variant_title_snapshot}) × {item.quantity}
-                  </span>
-                  <span className="font-bold">{formatInr(item.line_total_paise)}</span>
-                </li>
-              ))}
+              {order.items.map((item) => {
+                const thumb = getProductPhotoPathBySku(item.sku_snapshot);
+                return (
+                  <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-black/10"
+                        style={{ backgroundColor: getProductFrameBg(thumb) }}
+                      >
+                        <Image
+                          src={thumb}
+                          alt={`${item.product_name_snapshot} — ${item.variant_title_snapshot}`}
+                          fill
+                          sizes="48px"
+                          className="object-contain object-center"
+                        />
+                      </div>
+                      <span className="min-w-0 truncate">
+                        {item.product_name_snapshot} ({item.variant_title_snapshot}) × {item.quantity}
+                      </span>
+                    </div>
+                    <span className="shrink-0 font-bold">{formatInr(item.line_total_paise)}</span>
+                  </li>
+                );
+              })}
             </ul>
             <p className="mt-2 border-t border-black/10 pt-2 text-right text-sm font-extrabold text-[#0B0B0F]">
               Total Paid: {formatInr(order.totalPaise)}

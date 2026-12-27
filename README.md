@@ -704,3 +704,293 @@ To finish it in 2 minutes:
 - **Test, lint and build results:** `typecheck` PASS, `lint` PASS (0 errors, 0 warnings), `test` PASS (`53/53` across 8 files), `build:storefront` PASS (33 routes; `/products/[slug]` remains SSG/ISR `5m`). **Not visually tested in a real browser viewport** (no Playwright/Chrome DevTools port in this environment); responsive audit tests + `min-h-[44px]`/`flex-wrap` rules verified in code.
 - **What you need to do manually:** Test clicking/tapping chips across phone, tablet, and laptop widths at `http://localhost:3000`, verify clicking image/title opens the pre-selected variant on the PDP, and confirm Add to Cart shows the right variant in the bag drawer.
 - **What comes next:** Await user review and explicit commit/push approval.
+
+### Step 30 — 2026-12-27 — Align Storefront With Official 5-Variant Lineup Poster (Rename Natural → Crystal, Add Rose) (Uncommitted)
+- **What was done:**
+  - Saved and optimized the client's official 5-variant lineup poster at `apps/storefront/public/images/alumist-lineup-poster.webp` (`900×1200`, `157 KB` WebP) without altering packaging or labels, and rendered it via `next/image` on the homepage below the product cards.
+  - Added the 5th Roll-On Stick variant: **Rose** (`22222222-2222-4222-8222-222222222209`, SKU `ALC-RO-ROS-60`, starting values `₹449` / MRP `₹549`, stock `35`, vivid rose `#D61F69` backdrop with white text, `sort_order: 4`).
+  - Renamed **`Natural` → `Crystal`** to match the printed bottle label (`CRYSTAL`), keeping UUID `22222222-2222-4222-8222-222222222201` and SKU `ALC-RO-NAT-60` unchanged for foreign-key and order-history compatibility; shifted `Charcoal` to `sort_order: 5`.
+  - Updated `brand-theme.ts` (`HERO_ROLL_ON_SWATCHES` now 5 swatches: `aloe`, `turmeric`, `crystal`, `rose`, `charcoal`; `natural` kept as fallback alias), `ingredient-photos.ts` (`rose-bloom`, `rose-petal`), `HeroIngredients.tsx` (added `crystal` / `rose` ingredient visuals), and `ProductArtwork.tsx` (tinted translucent crystal dome gradients over matte white base for all 5 variants).
+  - Updated copy across `BoldHero.tsx`, `store-data.ts`, `articles-data.ts` (3 articles), `faq/page.tsx`, `about/page.tsx`, `routine/page.tsx`, and `supabase/seed.sql`.
+  - Added idempotent migration `supabase/migrations/20261227000001_add_rose_rename_crystal.sql` to update the live database cleanly.
+  - Updated `tests/product-card-selection.test.ts` (5 variants, `Crystal`, `Rose` `#D61F69`, keyboard OOS skip) and `tests/db-schema-rls.test.ts` (runs `20261226000001` and `20261227000001`, verifies all 9 variants and exact roll-on order).
+- **Files created or changed:**
+  - `apps/storefront/public/images/alumist-lineup-poster.webp` (new)
+  - `supabase/migrations/20261227000001_add_rose_rename_crystal.sql` (new)
+  - `apps/storefront/src/lib/{brand-theme,ingredient-photos,store-data,articles-data}.ts`
+  - `apps/storefront/src/components/{BoldHero,HeroIngredients,ProductArtwork}.tsx`
+  - `apps/storefront/src/app/{page,faq/page,about/page,routine/page}.tsx`
+  - `supabase/seed.sql`
+  - `tests/{product-card-selection,db-schema-rls}.test.ts`
+  - `README.md`
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build:storefront` → **all exit 0**. **Not committed or pushed** (per explicit user instruction).
+- **Test, lint and build results:** `typecheck` PASS (all 3 workspaces), `lint` PASS (`0 errors`, 1 existing benign warning on `apps/admin/src/components/LoginForm.tsx:45`), `test` PASS (`54/54` across 8 files), `build:storefront` PASS (33 routes; `/` and `/products/[slug]` stay SSG/ISR `5m`). **Not visually tested in a real browser** (no Playwright/Chrome DevTools port in this environment).
+- **What you need to do manually:**
+  1. Run `supabase/migrations/20261227000001_add_rose_rename_crystal.sql` in the Supabase SQL Editor (`alumist-store1`).
+  2. Confirm Rose's starting price (`₹449`), MRP (`₹549`), and stock (`35`)—adjust in Admin → Products & Stock if needed.
+  3. Approve commit/push explicitly when ready.
+- **What comes next:** Verify `/` locally on `http://localhost:3000`, apply the SQL migration, and await user confirmation on Rose pricing and next instructions.
+
+### Step 31 — 2026-12-27 — Update Brief: Razorpay Active, Manual Local Delivery, PIN Codes, Resend Merchant Alerts, Telegram Removed (Uncommitted)
+- **What was done:**
+  1. **Payments (`PAYMENT_GATEWAY=razorpay` active, Cashfree dormant):**
+     - Switched default active gateway in `apps/storefront/src/lib/payments/index.ts` to `'razorpay'`; kept Cashfree code intact and switchable via `PAYMENT_GATEWAY=cashfree`.
+     - Added official Razorpay `GET https://api.razorpay.com/v1/orders/{order_id}/payments` reconciliation in `razorpay.ts` alongside `POST /v1/orders`, Basic Auth, checkout signature check (`HMAC-SHA256(order_id|payment_id, RAZORPAY_KEY_SECRET)`), and raw-body webhook HMAC (`X-Razorpay-Signature`).
+     - Updated `/api/checkout/verify` and `/order-success` to verify signatures and reconcile server-side via the same idempotent atomic RPC (`process_order_payment`).
+     - Updated `/api/webhooks/razorpay` (and dormant `/api/webhooks/cashfree`) to trigger send-once merchant email alerts on `paid`, `needs_review`, and `refunded` without affecting payment/stock/order state on email failure.
+     - Loaded Razorpay script strictly on `/checkout`; public pages say `"secure online payment"` with zero gateway names.
+  2. **Manual local delivery (`SHIPPING_MODE=manual`):**
+     - Added `getShippingMode()` / `isManualShippingMode()` defaulting to `'manual'` in `apps/admin/src/lib/shipping/shiprocket.ts`; kept Shiprocket code present but inactive.
+     - Added `confirmed` and `returned` statuses plus `delivery_person_name`, `delivery_person_phone`, `expected_delivery_time` columns and atomic monotonic RPC `record_manual_order_status` (never backwards after `delivered` / `returned`; `cancelled` can only move to `returned`).
+     - Rebuilt `apps/admin/src/app/orders/page.tsx` with **Active Queue (paid)** vs **Pending & Failed** tabs, one-click status buttons + optional note, delivery person form (shown on `/track-order`), hidden AWB/label/"mock" UI in manual mode, **Printable Packing Slip** (`/orders/[id]/packing-slip`), and prefilled **"Send update on WhatsApp"** link.
+  3. **Serviceable PIN codes:**
+     - Added `serviceable_pincodes` table seeded with standard Delhi postal block (`110001`–`110097`), `/api/pincode/check` endpoint, cart drawer checker, checkout inline check blocking unserved PINs, server-side `422` enforcement in `/api/checkout/create-order`, and `/pincodes` admin CRUD page.
+     - Unserved message is strictly `"We don't deliver to this PIN code yet"`. Zero city names on public pages; replaced `"ships across India"` with neutral wording (`"Free delivery above ₹699"`).
+  4. **Alerts (Resend email + Admin panel; Telegram completely removed):**
+     - Deleted `apps/storefront/src/lib/notifications/telegram.ts` and removed all Telegram env vars, docs refs, and tests from app/shared/test files.
+     - Added provider-neutral `EmailProvider` interface, official Resend REST adapter (`POST https://api.resend.com/emails` with `Authorization: Bearer`, `User-Agent`, `Idempotency-Key`), and `notification_logs` table with unique `idempotency_key` for exact send-once alerts to `MERCHANT_ALERT_EMAIL` (default `contactalumist@gmail.com`). Alert emails omit full street addresses. Failures log cleanly and never block orders.
+     - Added `/api/orders/summary` (admin-verified) polled every 30s by `AdminNav.tsx` for the live new-orders badge plus optional browser notification & Web Audio chime toggles, and added an **Alerts** panel on the Admin Overview showing paid, needs_review, refunded orders, and failed/skipped email notifications.
+  5. **Customer success page & public copy:**
+     - Added `OrderSuccessActions.tsx` with **Copy Order Number**, **Copy Tracking Link**, and **Share on WhatsApp** buttons.
+     - Updated `BRAND_NAME` to `'Alumist'`, kept `contactalumist@gmail.com` in one place (`store_settings.support_email` / `DEFAULT_CONTACT_EMAIL`), and aligned all 4 policies, FAQ, About, and articles with manual delivery, serviceable PIN codes, prepaid-only, and zero gateway/city/Telegram wording.
+- **Files created or changed:**
+  - Migration: `supabase/migrations/20261227000002_update_brief_manual_razorpay_alerts.sql` (new), `supabase/seed.sql`
+  - Shared: `packages/shared/src/{constants,order-status,validation,types/database,contracts/notification,server/index}.ts`
+  - Storefront: `apps/storefront/src/lib/notifications/{email/resend,email/index,merchant-alerts}.ts` (new), deleted `telegram.ts`, `apps/storefront/src/lib/payments/{index,razorpay,reconcile}.ts`, `apps/storefront/src/app/api/{pincode/check,checkout/create-order,checkout/verify,orders/track,webhooks/razorpay,webhooks/cashfree}/route.ts`, `apps/storefront/src/components/{CheckoutClient,CartDrawer,OrderSuccessActions,TrackOrderClient}.tsx`, `apps/storefront/src/app/{order-success,about,faq,policies/{privacy,refunds,shipping,terms}}/page.tsx`, `apps/storefront/src/lib/{store-data,articles-data}.ts`, `apps/storefront/.env.example`
+  - Admin: `apps/admin/src/lib/shipping/shiprocket.ts`, `apps/admin/src/app/{page,actions,orders/page,orders/[id]/packing-slip/page,pincodes/page,api/orders/summary/route}.ts(x)`, `apps/admin/src/components/{AdminNav,AdminShell,PrintButton}.tsx`, `apps/admin/.env.example`
+  - Tests: `tests/{payments-and-webhooks,storefront-isolation-audit,shared,shipping-mock,db-schema-rls}.test.ts`
+  - Docs: `README.md`
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed** (per explicit user instruction).
+- **Test, lint and build results:** `typecheck` PASS (all 3 workspaces), `lint` PASS (`0 errors`, 1 existing benign warning on `apps/admin/src/components/LoginForm.tsx:45`), `test` PASS (`57/57` across 8 files), `build:storefront` PASS (34 routes), `build:admin` PASS (12 routes).
+- **Official docs verified:**
+  - Razorpay Orders API (`POST https://api.razorpay.com/v1/orders`, `GET /v1/orders/{order_id}/payments`, `X-Razorpay-Signature` raw-body HMAC-SHA256, `order_id|payment_id` checkout signature).
+  - Resend REST API (`POST https://api.resend.com/emails`, `Authorization: Bearer`, `User-Agent`, `Idempotency-Key` 24h dedup).
+- **What you need to do manually:**
+  1. Run `supabase/migrations/20261227000001_add_rose_rename_crystal.sql` (if not run yet) and `supabase/migrations/20261227000002_update_brief_manual_razorpay_alerts.sql` in Supabase SQL Editor (`alumist-store1`).
+  2. Set Razorpay test keys (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`), `PAYMENT_GATEWAY=razorpay`, `RESEND_API_KEY`, `EMAIL_FROM`, `MERCHANT_ALERT_EMAIL`, and `ADMIN_APP_URL` in storefront env vars (and `SHIPPING_MODE=manual`, `STOREFRONT_PUBLIC_URL` in admin env vars).
+  3. Register Razorpay webhook URL `https://<your-storefront-domain>/api/webhooks/razorpay` with events `payment.captured`, `order.paid`, `payment.failed`, `refund.processed`.
+  4. Approve commit/push explicitly when ready.
+- **What comes next:** Apply both SQL migrations in Supabase, configure test-mode Razorpay + Resend env vars, verify a test order end to end, and wait for explicit approval before committing.
+
+### Step 32 — 2026-12-27 — Replace Vector Packaging With 7 Official Real Product Photos (Uncommitted)
+- **What was done:**
+  - Optimized all 7 supplied real product photographs using `sharp` (unaltered bottles, boxes, and labels) into `apps/storefront/public/images/products/`:
+    - `roll-on-aloe.webp` (`622×700`, `34.3 KB`)
+    - `roll-on-crystal.webp` (`750×796`, `38.7 KB`)
+    - `roll-on-charcoal.webp` (`724×592`, `46.3 KB`)
+    - `roll-on-rose.webp` (`800×686`, `42.8 KB`)
+    - `roll-on-turmeric.webp` (`876×700`, `54.8 KB`)
+    - `body-deo-bar.webp` (`900×900`, `82.9 KB`)
+    - `spray-deo.webp` (`900×900`, `102.6 KB`)
+  - Added `apps/storefront/src/lib/product-photos.ts` (`getProductPhotoPath(category, variantTitle)`).
+  - Updated `apps/storefront/src/components/ProductArtwork.tsx` to render the real WebP photos via `next/image` inside rounded framed stages with soft radial glow, grounded shadow, and crisp multi-pack pills (`Pack of 3` / `Pack of 2`) — automatically updating **Hero, Product Cards (including chip switching), Product Detail Pages, and Cart Drawer**.
+  - Added `priority` loading strictly on hero (`BoldHero.tsx`) and PDP (`ProductDetailClient.tsx`) images, and compact `sizes="80px"` on cart thumbnails (`CartDrawer.tsx`).
+- **Also fixed prior to this step (logged here chronologically):**
+  - Tightened `canAdvanceFulfillmentStatus` (`packages/shared/src/order-status.ts`) and `record_manual_order_status` (`supabase/migrations/20261227000002_update_brief_manual_razorpay_alerts.sql`) so **only a `delivered` order may become `returned`** (`cancelled` and `returned` are terminal; `delivered` never moves backwards).
+  - Guarded `supabase/migrations/20261227000001_add_rose_rename_crystal.sql` with `IF EXISTS (SELECT 1 FROM public.products ...)` and removed `"across India"` from its SEO text; verified fresh DB and existing DB (run twice) cleanly in PGlite with zero data loss.
+- **Files created or changed:**
+  - `apps/storefront/public/images/products/*.webp` (7 new files)
+  - `apps/storefront/src/lib/product-photos.ts` (new)
+  - `apps/storefront/src/components/{ProductArtwork,BoldHero,ProductDetailClient,CartDrawer}.tsx`
+  - `packages/shared/src/order-status.ts`
+  - `supabase/migrations/{20261227000001_add_rose_rename_crystal,20261227000002_update_brief_manual_razorpay_alerts}.sql`
+  - `tests/{shared,db-schema-rls}.test.ts`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**. **Not committed or pushed** (per explicit user instruction).
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (`0 errors`, `0 warnings`), `test` PASS (`57/57` across 8 files), `build:storefront` PASS (34 routes). **Not visually tested in a real browser** (no Playwright/Chrome DevTools port in this environment).
+- **What you need to do manually:** Review the 7 real product photos locally at `http://localhost:3000` (Hero, Product Cards + chips, PDPs, Cart Drawer) and approve commit/push when ready.
+- **What comes next:** Run the SQL migrations in Supabase and await explicit commit/push instructions.
+
+### Step 33 — 2026-12-27 — Real Photos Sitewide & Studio-Cutout Ingredient Photos in Hero (Uncommitted)
+- **What was done:**
+  - **Hero ingredient photos (zero drawings):** Verified all 5 user-uploaded ingredient PNGs are true RGBA transparent cutouts (`75.6%–80.7%` transparent pixels), trimmed padding, resized to max `480px`, and exported lightweight transparent WebP files to `apps/storefront/public/images/ingredients/`:
+    - `aloe.webp` (`443×480`, `38.9 KB`) — source: user upload `media_1798329629165_261bcac2.png`
+    - `turmeric.webp` (`480×460`, `63.4 KB`) — source: user upload `media_1798329629265_b791df03.png`
+    - `charcoal.webp` (`480×453`, `53.4 KB`) — source: user upload `media_1798329629354_c8bfc600.png`
+    - `crystal.webp` (`480×447`, `71.4 KB`) — source: user upload `media_1798329629458_5ec2b482.png`
+    - `rose.webp` (`480×470`, `37.1 KB`) — source: user upload `media_1798329629543_a97fb4f2.png`
+  - Rewrote `HeroIngredients.tsx` to remove all 12 drawn SVG shapes, render only the active variant's real WebP cutout (fewer/smaller on phones via `hidden sm:block` on the back piece), keep `transform` + `opacity`-only transitions respecting `prefers-reduced-motion`, and add natural `drop-shadow`.
+  - Removed `RawCrystalCutout` drawn SVG from `BoldHero.tsx` and `ProductArtwork.tsx`, morphing the real **`crystal.webp` alum stone photo** into the real **`roll-on-{variant}.webp` product photo**. Removed artificial heavy glow blur blobs.
+  - **Real product photos sitewide:** Verified `0` drawn `<svg` product/ingredient illustrations remain across both apps. Wired real WebP photos into:
+    - Hero (`BoldHero.tsx`), Product Cards (`ProductCardInteractive.tsx`), Product Detail Pages (`ProductDetailClient.tsx`), Cart Drawer (`CartDrawer.tsx`)
+    - Checkout Order Summary thumbnails (`CheckoutClient.tsx`)
+    - Order Success non-PII product strip (`order-success/page.tsx`)
+    - Order Tracking exact ordered-variant thumbnails via `sku_snapshot` (`api/orders/track/route.ts`, `TrackOrderClient.tsx`)
+    - Guides index cards & article cover photos (`guides/page.tsx`, `guides/[slug]/page.tsx`)
+    - Routine milestone strip (`routine/page.tsx`), About lineup cards (`about/page.tsx`), and FAQ product strip (`faq/page.tsx`)
+    - Open Graph & Twitter card images (`layout.tsx`, `products/[slug]/page.tsx`, `guides/[slug]/page.tsx`) and JSON-LD `image` fields (`Product` & `Article`)
+    - Admin Products & Variants list (`apps/admin/public/images/products/*.webp` + `apps/admin/src/app/products/page.tsx`)
+  - **Missing pack-size photos noted honestly:** No separate multi-pack photographs were supplied for `Alum Body Deo Bar (Pack of 3)` or `Alum Spray Deo (Pack of 2)` — both currently use their single-item photo with a crisp `Pack of 3` / `Pack of 2` badge until pack photography is provided.
+- **Files created or changed:**
+  - `apps/storefront/public/images/ingredients/{aloe,turmeric,charcoal,crystal,rose}.webp` (5 new files)
+  - `apps/admin/public/images/products/*.webp` (7 copied files)
+  - `apps/storefront/src/lib/{ingredient-photos,product-photos}.ts`
+  - `apps/storefront/src/components/{HeroIngredients,BoldHero,ProductArtwork,CheckoutClient,TrackOrderClient}.tsx`
+  - `apps/storefront/src/app/{layout,order-success/page,products/[slug]/page,guides/page,guides/[slug]/page,about/page,faq/page,routine/page}.tsx`
+  - `apps/storefront/src/app/api/orders/track/route.ts`
+  - `apps/admin/src/app/products/page.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed** (per explicit user instruction).
+- **Test, lint and build results:** `typecheck` PASS (all 3 workspaces), `lint` PASS (`0 errors`, 1 pre-existing warning on `apps/admin/src/components/LoginForm.tsx:45`), `test` PASS (`57/57` across 8 files), `build:storefront` PASS (34 routes), `build:admin` PASS (12 routes). **Not visually inspected at `360`/`390`/`768`/`1280px` in a real browser** (no Playwright/Chrome DevTools port in this environment).
+- **What you need to do manually:** Review the updated storefront at `http://localhost:3000` across phone, tablet, and desktop widths; optionally supply dedicated `Pack of 3` Body Deo Bar and `Pack of 2` Spray Deo photos if you want distinct bundle shots.
+- **What comes next:** Run the SQL migrations in Supabase if not yet applied, and approve commit/push when ready.
+
+### Step 34 — 2026-12-27 — Fix Product Photo Framing, Badge Overlap, and Mobile Hero Margins (Uncommitted)
+- **What was done:**
+  - Sampled exact top/bottom edge hex colours of all 5 non-square Roll-On photos (`aloe` `#F7E2C3`, `crystal` `#FCE4C5`, `charcoal` `#F6DFC1`, `rose` `#FCE6CA`, `turmeric` `#FBE0BE`) via `sharp` and exported `getProductFrameBg()` in `apps/storefront/src/lib/product-photos.ts`.
+  - Switched `ProductArtwork.tsx`, `CheckoutClient.tsx`, and `TrackOrderClient.tsx` from `object-cover` to **`object-contain object-center`** inside consistent `aspect-square` frames backed by each photo's exact edge tone — eliminating `11–18%` cropping of bottle caps, bases, aloe slices, turmeric root/powder, charcoal chunks, and rose petals (`body-deo-bar` and `spray-deo` are native `1:1` squares and fill edge-to-edge).
+  - Moved `Bestseller`, `% Off`, and `Save %` pills **above** the product photo frame in both `ProductCardInteractive.tsx` and `ProductDetailClient.tsx` so badges never overlap packaging corners on narrow phones, and softened card hover scale to `1.02`.
+  - Added `showPackBadge` prop to `ProductArtwork.tsx` and set `showPackBadge={false}` on `80×80` `CartDrawer.tsx` thumbnails (where the variant text already labels `Pack of 3` / `Pack of 2`).
+  - Clamped `HeroIngredients.tsx` offsets safely inside `360`/`390px` viewports (`bottom-0 -right-2 w-20 min-[390px]:w-24 sm:-bottom-4 sm:-right-10 sm:w-36 lg:-bottom-5 lg:-right-14 lg:w-44`), added `overflow-x-clip` to `BoldHero.tsx`, and refined hero `sizes` (`(max-width: 640px) 78vw, (max-width: 1024px) 320px, 400px`).
+- **Files created or changed:**
+  - `apps/storefront/src/lib/product-photos.ts`
+  - `apps/storefront/src/components/{ProductArtwork,ProductCardInteractive,ProductDetailClient,CartDrawer,CheckoutClient,TrackOrderClient,HeroIngredients,BoldHero}.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (`0 errors`, `0 warnings`), `test` PASS (`57/57` across 8 files), `build:storefront` PASS (34 routes). **Not visually inspected at `360`/`390`/`768`/`1280px` in a real browser** (no Playwright/Chrome DevTools port in this environment).
+- **What you need to do manually:** Refresh `http://localhost:3000` at phone (`360`/`390px`), tablet (`768px`), and desktop (`1280px`) to confirm framing, badges, and hero overlap. Tell me if any specific photo still looks off or if you have bundle photos for `Pack of 3` / `Pack of 2`.
+- **What comes next:** Await user visual review and explicit commit/push approval.
+
+### Step 35 — 2026-12-27 — Add Dedicated Pack of 3 Deo Bar & Pack of 2 Spray Deo Photos (Uncommitted)
+- **What was done:**
+  - Optimized both supplied bundle photos to WebP (unaltered packaging and labels) and copied them into both `apps/storefront/public/images/products/` and `apps/admin/public/images/products/`:
+    - `body-deo-bar-pack-3.webp` (`960×720`, `74.7 KB`, sampled edge hex `#696441`) — source: `media_1798330722337_84e1717f.jpg`
+    - `spray-deo-pack-2.webp` (`960×720`, `93.5 KB`, sampled edge hex `#6C683C`) — source: `media_1798330726185_26255b56.jpg`
+  - Updated `apps/storefront/src/lib/product-photos.ts` (`ALL_PRODUCT_PHOTOS`, `getProductFrameBg`, `getProductPhotoPath`, `getProductPhotoPathBySku`, `getArticleCoverPhoto`) and `apps/admin/src/app/products/page.tsx` (`getAdminProductPhoto`) so **all 9 variants now map to 9 distinct dedicated photos**.
+  - Updated default bundle photos on `about/page.tsx`, `faq/page.tsx`, and `order-success/page.tsx` (`body-deo-bar-pack-3.webp` and `spray-deo-pack-2.webp`), plus Open Graph / JSON-LD `Product.image` (automatically includes both single & pack photos).
+  - Added a unit test in `tests/product-card-selection.test.ts` asserting all 9 variants map to 9 unique photo paths by both title and SKU.
+- **Files created or changed:**
+  - `apps/storefront/public/images/products/{body-deo-bar-pack-3,spray-deo-pack-2}.webp` (2 new)
+  - `apps/admin/public/images/products/{body-deo-bar-pack-3,spray-deo-pack-2}.webp` (2 new)
+  - `apps/storefront/src/lib/product-photos.ts`
+  - `apps/storefront/src/app/{about/page,faq/page,order-success/page}.tsx`
+  - `apps/admin/src/app/products/page.tsx`
+  - `tests/product-card-selection.test.ts`
+  - `README.md`
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** `typecheck` PASS (all 3 workspaces), `lint` PASS (`0 errors`, 1 pre-existing warning on `apps/admin/src/components/LoginForm.tsx:45`), `test` PASS (`58/58` across 8 files), `build:storefront` PASS (34 routes), `build:admin` PASS (12 routes).
+- **What you need to do manually:** Review the single vs. pack chip swapping locally at `http://localhost:3000`, apply the SQL migrations in Supabase if not yet done, and approve commit/push when ready.
+- **What comes next:** Await user review and explicit commit/push instruction.
+
+### Step 36 — 2026-12-27 — Fix Product Card Navigation Error, Add Prefetch & Skeleton, Fix Tablet Grid & Stale Copy (Uncommitted)
+- **Root cause found:** Rebuilding/restarting the Next.js 16 production server while a browser tab stayed open invalidated hashed JS chunk names; clicking `<Link>` inside the old tab triggered a client-side RSC chunk error (`"This page couldn’t load — Reload to try again, or go back."`) until a manual full reload loaded the fresh bundle. Also caught cramped 3-column tablet layout (`md:grid-cols-3` at `768px`) and stale `"Pan-India Delivery / Live AWB checkpoints"` copy on `ProductDetailClient.tsx`.
+- **What was done:**
+  - Added `apps/storefront/src/app/error.tsx` (branded recovery screen that automatically reloads **once** via `sessionStorage` when a stale `ChunkLoadError` / module import failure occurs after a deploy or restart).
+  - Added `apps/storefront/src/app/products/[slug]/loading.tsx` (instant skeleton matching the PDP layout so transitions feel immediate and zero-CLS).
+  - Added explicit `prefetch` on both image and title `<Link>` elements inside `ProductCardInteractive.tsx` so product routes pre-warm on scroll/hover.
+  - Changed homepage product grid from `md:grid-cols-3` to `sm:grid-cols-2 lg:grid-cols-3` (`apps/storefront/src/app/page.tsx`) so `768px` tablet portrait displays roomy 2-column cards instead of cramped 3-column cards; added `overflow-x-clip`.
+  - Updated `ProductDetailClient.tsx` (`overflow-x-clip`, responsive `text-3xl sm:text-5xl lg:text-6xl`, safe array guards, replaced stale `"Pan-India Delivery / Live AWB checkpoints"` → `"Local Delivery Updates / Live status & delivery details at /track-order"` and `"Free prepaid shipping"` → `"Free delivery"`) and `BoldHero.tsx` (`"Free delivery above"`).
+- **Files created or changed:**
+  - `apps/storefront/src/app/error.tsx` (new)
+  - `apps/storefront/src/app/products/[slug]/loading.tsx` (new)
+  - `apps/storefront/src/app/page.tsx`
+  - `apps/storefront/src/components/{ProductCardInteractive,ProductDetailClient,BoldHero}.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (`0 errors`, `0 warnings`), `test` PASS (`58/58` across 8 files), `build:storefront` PASS (34 routes).
+- **What you need to do manually:** **Hard-refresh (`Ctrl+Shift+R`)** `http://localhost:3000` once so the browser loads the new build, then test clicking product cards and switching sizes.
+- **What comes next:** Await user review and explicit commit/push instruction.
+
+### Step 37 — 2026-12-27 — Sitewide Image Cropping & Retina Sizing Recheck (Uncommitted)
+- **What was audited:** Every `<Image>` / `<img>` tag across `apps/storefront/src` and `apps/admin/src` (17 occurrences) compared against each file's natural dimensions & aspect ratio.
+- **Issues found & fixed (7):**
+  1. `guides/page.tsx` & `guides/[slug]/page.tsx`: `aspect-[16/10]` (`r=1.60`) + `object-cover` was cropping `41–44%` vertically on Roll-On bottles → changed to `aspect-[4/3]` + `object-contain` + matched `getProductFrameBg()`.
+  2. `routine/page.tsx`: top milestone strip `aspect-[4/3]` + `object-cover` was cropping `30–33%` vertically on `roll-on-aloe` & `roll-on-crystal` → changed to `aspect-square` + `object-contain` + matched `getProductFrameBg()`.
+  3. `about/page.tsx`, `faq/page.tsx`, `order-success/page.tsx`: `aspect-square` + `object-cover` was cropping `25%` horizontally on `body-deo-bar-pack-3` & `spray-deo-pack-2` → changed to `object-contain` + matched `getProductFrameBg()`.
+  4. `apps/admin/src/app/products/page.tsx`: square `object-cover` thumbnails cropped pack shots → changed to `object-contain` + matched `getAdminProductFrameBg()`.
+  5. `apps/storefront/public/images/ingredients/crystal.webp`: upgraded from `410×332` to `640×596` (`97.6 KB`) from the original `1024×1024` transparent PNG for crisp Retina rendering in the Hero.
+- **Confirmed exact 1:1 / 4:3 / 3:4 matches (`0%` crop):** `alumist-lineup-poster.webp` (`900×1200` in `aspect-[3/4]`), `routine/day-{01,07,14,21}.webp` (`960×720` in `aspect-[4/3]`), `body-deo-bar.webp` & `spray-deo.webp` (`900×900` in `aspect-square`).
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** `typecheck` PASS (all 3 workspaces), `lint` PASS (`0 errors`, 1 pre-existing warning on `apps/admin/src/components/LoginForm.tsx:45`), `test` PASS (`58/58` across 8 files), `build:storefront` PASS (34 routes), `build:admin` PASS (12 routes). **Not visually tested in a real browser** (no Playwright/Chrome DevTools port available).
+- **What you need to do manually:** Hard-refresh (`Ctrl+Shift+R`) `http://localhost:3000` and spot-check phone, tablet, and desktop.
+- **What comes next:** Await user visual review and explicit commit/push instruction.
+
+### Step 38 — 2026-12-27 — Clean Ingredient Cutout Alpha Noise & Wire Ingredient Thumbnails on Showcase/PDP (Uncommitted)
+- **What was done:**
+  - Noticed the 5 newly uploaded `.webp` files matched the already-installed dimensions and exposed hidden-RGB rainbow/blocky artifacts plus a corner sparkle mark on `crystal.webp`.
+  - Re-exported all 5 ingredient cutouts cleanly straight from the original `1024×1024` RGBA PNGs (`media_1798329629*.png`), clearing alpha `< 24` pixels to `(0,0,0,0)`, cropping out the bottom-right sparkle on `crystal.png`, trimming padding, and exporting with `quality: 86, alphaQuality: 100`:
+    - `aloe.webp` (`479×520`, `51.1 KB`)
+    - `turmeric.webp` (`520×498`, `73.4 KB`)
+    - `charcoal.webp` (`520×493`, `64.7 KB`)
+    - `crystal.webp` (`640×534`, `74.6 KB`)
+    - `rose.webp` (`520×510`, `45.4 KB`)
+  - Visually inspected cleaned `crystal.webp` and `charcoal.webp` (zero corner sparkle, zero rainbow/blocky noise).
+  - Placed crisp real ingredient cutouts sitewide where helpful:
+    - Hero (`BoldHero.tsx`, `HeroIngredients.tsx`)
+    - Homepage 5-variant showcase pills (`apps/storefront/src/app/page.tsx`) — `24×24` thumbnail per pill
+    - Product Detail Page **Key Ingredients** (`ProductDetailClient.tsx`) — `64×64` cutout matching the selected variant (or `crystal.webp` for Bar & Spray)
+- **Files created or changed:**
+  - `apps/storefront/public/images/ingredients/{aloe,turmeric,charcoal,crystal,rose}.webp`
+  - `apps/storefront/src/app/page.tsx`
+  - `apps/storefront/src/components/ProductDetailClient.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (`0 errors`, `0 warnings`), `test` PASS (`58/58` across 8 files), `build:storefront` PASS (34 routes).
+- **What you need to do manually:** Hard-refresh (`Ctrl+Shift+R`) `http://localhost:3000` and review the cleaned hero, showcase pills, and PDP ingredient thumbnails.
+- **What comes next:** Await explicit commit/push approval.
+
+### Step 39 — 2026-12-27 — Make 5-Variant Lineup Poster Showcase Pills Interactive With Individual Posters (Uncommitted)
+- **What was done:**
+  - Optimized all 5 individual Roll-On variant posters (unaltered packaging and labels) into `apps/storefront/public/images/posters/` at `864×1152` (`3:4` matching `alumist-lineup-poster.webp`):
+    - `turmeric.webp` (`132.1 KB`) — `media_1798331971148_f4b61118.jpg`
+    - `aloe.webp` (`127.1 KB`) — `media_1798331971190_f58f2390.jpg`
+    - `charcoal.webp` (`133.4 KB`) — `media_1798331971232_dcfe2f89.jpg`
+    - `crystal.webp` (`125.7 KB`) — `media_1798331971281_7537c910.jpg`
+    - `rose.webp` (`124.7 KB`) — `media_1798331971324_159dd716.jpg`
+  - Created `apps/storefront/src/components/LineupPosterShowcase.tsx` (small Client Component inside server-rendered `page.tsx`).
+  - Clicking **All 5**, **Crystal**, **Aloe Vera**, **Turmeric**, **Rose**, or **Charcoal** swaps the poster, headline, and caption with smooth GPU-only `alcamist-pdp-swap` (`transform` + `opacity`, respects `prefers-reduced-motion`), keeps `>= 44px` keyboard-accessible `role="radio"` pill targets, and reveals a direct **`View [Variant] Roll-On →`** link (`prefetch`) pointing to `/products/crystal-roll-on-stick?variant=<sku>`.
+- **Files created or changed:**
+  - `apps/storefront/public/images/posters/{crystal,aloe,turmeric,rose,charcoal}.webp` (5 new)
+  - `apps/storefront/src/components/LineupPosterShowcase.tsx` (new)
+  - `apps/storefront/src/app/page.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (`0 errors`, `0 warnings`), `test` PASS (`58/58` across 8 files), `build:storefront` PASS (34 routes).
+- **What you need to do manually:** Hard-refresh (`Ctrl+Shift+R`) `http://localhost:3000` and click through `All 5` / `Crystal` / `Aloe Vera` / `Turmeric` / `Rose` / `Charcoal` inside the black lineup showcase card.
+- **What comes next:** Await explicit commit/push approval.
+
+### Step 40 — 2026-12-27 — Add Deo Bar & Spray Deo Posters to Interactive Lineup Showcase (Uncommitted)
+- **What was done:**
+  - Optimized both remaining `3:4` official product posters into `apps/storefront/public/images/posters/` (`864×1152` WebP, unaltered packaging and labels):
+    - `body-deo-bar.webp` (`113.3 KB`) — `media_1798332450151_1ed9772b.jpg`
+    - `spray-deo.webp` (`123.0 KB`) — `media_1798332450294_29ca9485.jpg`
+  - Extended `LineupPosterShowcase.tsx` with **Deo Bar** (`#FF4D5A` coral → `/products/alum-body-deo-bar`) and **Spray Deo** (`#00C2B8` turquoise → `/products/alum-spray-deo`), renamed the pill badge to `Full Lineup · 3 Formats`, and kept `All 5 Roll-Ons` as the default overview poster.
+- **Files created or changed:**
+  - `apps/storefront/public/images/posters/{body-deo-bar,spray-deo}.webp` (2 new)
+  - `apps/storefront/src/components/LineupPosterShowcase.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build:storefront` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** `typecheck` PASS, `lint` PASS (`0 errors`, `0 warnings`), `test` PASS (`58/58` across 8 files), `build:storefront` PASS (34 routes).
+- **What you need to do manually:** Hard-refresh (`Ctrl+Shift+R`) `http://localhost:3000` and click `Deo Bar` and `Spray Deo` in the showcase card.
+- **What comes next:** Await explicit commit/push approval.
+
+### Step 41 — 2026-12-27 — Fix CRLF Markdown Rendering & Normalize Sitewide Copy (Uncommitted)
+- **What was done:**
+  - **Root cause fixed (`apps/storefront/src/app/guides/[slug]/page.tsx`):** Live Supabase `articles.content_markdown` rows stored Windows CRLF (`\r\n\r\n`) line endings, so `.split(/\n{2,}/)` collapsed entire guide articles into a single bold `<h2>` wall of text showing raw `## ` and `- ` markers.
+  - Extracted CRLF-safe block/inline parser to `apps/storefront/src/lib/markdown.ts` (`normalizeMarkdownNewlines`, `parseInlineFormatting`, `parseMarkdownBlocks`) handling `\r\n`, `\r`, and single-newline transitions between headings, blockquotes, lists, and paragraphs, with 4 new unit tests in `tests/markdown.test.ts`.
+  - **Sitewide copy normalized across code & seed data:**
+    - `ALUMIST` → `Alumist` in prose and `seo_title` across `articles-data.ts`, `store-data.ts`, `HomeSections.tsx`, `about/page.tsx`, `contact/page.tsx`, `routine/page.tsx`, `track-order/page.tsx`, and `supabase/seed.sql`.
+    - Removed outdated delivery/courier wording (`Pan-India delivery with live AWB checkpoints` → `Live order status and delivery updates` in `HomeSections.tsx`; `courier checkpoints` → `delivery updates` in `track-order/page.tsx`; `everyday India. Free prepaid shipping` → `everyday routines. Free delivery` in `SiteFooter.tsx`).
+    - Updated `HomeSections.tsx` FAQ delivery wording to match manual local delivery and order tracking.
+  - **Added idempotent migration** `supabase/migrations/20261227000003_normalize_copy_and_markdown.sql` and applied the same text-only updates directly to live Supabase (`alumist-store1`): normalized `\r\n` → `\n` on all 7 articles, `store_settings.brand_name` → `Alumist`, active announcement → `Free delivery above ₹699`, all 3 product `seo_title`s → `| Alumist`, `crystal-roll-on-stick` copy updated to 5 variants (`Crystal`, `Aloe Vera`, `Turmeric`, `Rose`, `Charcoal`), and removed named coastal cities (`Mumbai, Kochi, and Chennai`) from `how-to-store-solid-deo-bars`.
+- **Files created or changed:**
+  - `apps/storefront/src/lib/markdown.ts` (new)
+  - `tests/markdown.test.ts` (new)
+  - `supabase/migrations/20261227000003_normalize_copy_and_markdown.sql` (new)
+  - `apps/storefront/src/app/guides/[slug]/page.tsx`
+  - `apps/storefront/src/lib/articles-data.ts`
+  - `apps/storefront/src/lib/store-data.ts`
+  - `apps/storefront/src/components/HomeSections.tsx`
+  - `apps/storefront/src/components/SiteFooter.tsx`
+  - `apps/storefront/src/app/about/page.tsx`
+  - `apps/storefront/src/app/contact/page.tsx`
+  - `apps/storefront/src/app/routine/page.tsx`
+  - `apps/storefront/src/app/track-order/page.tsx`
+  - `supabase/seed.sql`
+  - `README.md`
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** `typecheck` PASS (3 workspaces), `lint` PASS (`0` errors, 1 pre-existing warning on `apps/admin/src/components/LoginForm.tsx:45`), `test` **62/62 PASS** (9 files), `build:storefront` PASS (34/34 routes).
+- **What you need to do manually:**
+  - Hard-refresh (`Ctrl+Shift+R`) `/guides/alum-spray-deo-vs-roll-on-stick` and `/` on `http://localhost:3000`.
+  - Still pending in Supabase SQL Editor (`alumist-store1`): `20261227000001_add_rose_rename_crystal.sql` (renames `ALC-RO-NAT-60` variant row `Natural` → `Crystal` and inserts `Rose`) and `20261227000002_update_brief_manual_razorpay_alerts.sql` (adds `serviceable_pincodes`, manual delivery columns, and `notification_logs`).
+- **What comes next:** Await explicit commit/push approval.

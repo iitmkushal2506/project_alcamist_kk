@@ -99,10 +99,11 @@ export function ProductCardInteractive({
 
       <Link
         href={productHref}
+        prefetch
         aria-label={`${product.name} — ${selectedVariant.title}`}
         className="relative z-10 block px-3 pt-3 sm:px-4 sm:pt-4"
       >
-        <div className="pointer-events-none absolute left-4 top-4 z-20 flex flex-wrap gap-1.5 sm:left-5 sm:top-5">
+        <div className="mb-2 flex min-h-[26px] flex-wrap items-center gap-1.5 px-1">
           {product.is_bestseller && (
             <span
               className="rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em]"
@@ -118,12 +119,13 @@ export function ProductCardInteractive({
           )}
         </div>
 
-        <div className="transition-transform duration-500 ease-out [@media(hover:hover)]:group-hover:-translate-y-1.5 [@media(hover:hover)]:group-hover:scale-[1.04] motion-reduce:transition-none">
+        <div className="transition-transform duration-500 ease-out [@media(hover:hover)]:group-hover:-translate-y-1 [@media(hover:hover)]:group-hover:scale-[1.02] motion-reduce:transition-none">
           <div key={selectedVariant.id} className="alcamist-pdp-swap">
             <ProductArtwork
               category={product.category}
               variantTitle={selectedVariant.title}
               transparentStage
+              sizes="(max-width: 640px) 88vw, (max-width: 1024px) 44vw, 360px"
             />
           </div>
         </div>
@@ -143,7 +145,7 @@ export function ProductCardInteractive({
           ))}
         </div>
 
-        <Link href={productHref} className="mt-3 block">
+        <Link href={productHref} prefetch className="mt-3 block">
           <h3 className="font-display text-3xl font-extrabold leading-tight tracking-[-0.02em]">
             {product.name}
           </h3>

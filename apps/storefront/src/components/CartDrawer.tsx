@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { MapPin, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { UNSERVED_PIN_MESSAGE } from '@alcamist/shared/constants';
 import { calculateOrderTotals, formatInr } from '@alcamist/shared/money';
 import { useCartStore } from '@/lib/cart-store';
 import { useHydrated } from '@/lib/use-hydrated';
@@ -16,6 +17,35 @@ interface CartDrawerProps {
 export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }: CartDrawerProps) {
   const hydrated = useHydrated();
   const { items, isOpen, closeCart, setItemQuantity, removeItem } = useCartStore();
+  const [pinInput, setPinInput] = useState('');
+  const [pinChecking, setPinChecking] = useState(false);
+  const [pinResult, setPinResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  const checkPin = async () => {
+    const cleaned = pinInput.replace(/\D/g, '');
+    if (cleaned.length !== 6) {
+      setPinResult({ ok: false, message: 'Enter a valid 6-digit PIN code' });
+      return;
+    }
+    setPinChecking(true);
+    setPinResult(null);
+    try {
+      const res = await fetch('/api/pincode/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pincode: cleaned }),
+      });
+      const data = (await res.json()) as { serviceable?: boolean; message?: string };
+      setPinResult({
+        ok: Boolean(data.serviceable),
+        message: data.serviceable ? 'Delivery available' : (data.message ?? UNSERVED_PIN_MESSAGE),
+      });
+    } catch {
+      setPinResult({ ok: false, message: 'Could not check PIN code right now.' });
+    } finally {
+      setPinChecking(false);
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -85,10 +115,10 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
             <div className="flex items-center gap-2 text-xs font-bold">
               <Truck className="h-4 w-4 shrink-0 text-[#B6F000]" />
               {totals.qualifiesForFreeShipping ? (
-                <span>Free prepaid shipping unlocked.</span>
+                <span>Free delivery unlocked.</span>
               ) : (
                 <span>
-                  Add <strong className="text-[#B6F000]">{formatInr(totals.amountToFreeShippingPaise)}</strong> more for free shipping.
+                  Add <strong className="text-[#B6F000]">{formatInr(totals.amountToFreeShippingPaise)}</strong> more for free delivery.
                 </span>
               )}
             </div>
@@ -133,6 +163,9 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
                       category={item.category}
                       variantTitle={item.variantTitle}
                       className="aspect-square"
+                      transparentStage
+                      showPackBadge={false}
+                      sizes="80px"
                     />
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
@@ -224,13 +257,50 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
 
         {hydrated && totals && items.length > 0 && (
           <div className="shrink-0 border-t border-black/10 bg-[#F4F5F7] px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5">
+            <div className="mb-3 rounded-2xl border border-black/10 bg-white p-3">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 shrink-0 text-[#0B0B0F]/60" />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={pinInput}
+                  onChange={(e) => {
+                    setPinInput(e.target.value.replace(/\D/g, '').slice(0, 6));
+                    if (pinResult) setPinResult(null);
+                  }}
+                  placeholder="Check PIN code"
+                  aria-label="Check delivery PIN code"
+                  className="min-h-[40px] w-full bg-transparent text-base font-medium text-[#0B0B0F] placeholder:text-black/45 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => void checkPin()}
+                  disabled={pinChecking}
+                  className="min-h-[40px] shrink-0 rounded-full bg-[#0B0B0F] px-3.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white disabled:opacity-50"
+                >
+                  {pinChecking ? '...' : 'Check'}
+                </button>
+              </div>
+              {pinResult && (
+                <p
+                  role={pinResult.ok ? 'status' : 'alert'}
+                  className={`mt-1.5 text-xs font-bold ${
+                    pinResult.ok ? 'text-[#00875A]' : 'text-[#FF4D5A]'
+                  }`}
+                >
+                  {pinResult.message}
+                </p>
+              )}
+            </div>
+
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between font-medium text-black/75">
                 <span>Subtotal</span>
                 <span>{formatInr(totals.subtotalPaise)}</span>
               </div>
               <div className="flex justify-between font-medium text-black/75">
-                <span>Shipping</span>
+                <span>Delivery</span>
                 <span>
                   {totals.shippingPaise === 0 ? (
                     <span className="font-extrabold text-[#00875A]">Free</span>
@@ -246,7 +316,7 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
             </div>
 
             <p className="mt-2 text-[11px] font-medium text-black/60">
-              Prepaid orders via secure online payment. No COD. Free shipping above{' '}
+              Prepaid orders via secure online payment. No COD. Free delivery above{' '}
               {formatInr(freeShippingThresholdPaise)}.
             </p>
 

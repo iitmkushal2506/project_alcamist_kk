@@ -85,11 +85,28 @@ export async function requireAdminPage(): Promise<VerifiedAdmin> {
   if (!hasAdminSupabaseEnv()) {
     redirect('/login?reason=unconfigured');
   }
-  const admin = await getVerifiedAdmin();
-  if (!admin) {
+  const supabase = await createAdminAuthServerClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    redirect('/login');
+  }
+
+  const service = createAdminServiceClient();
+  const { data: roleRow } = await service
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (roleRow?.role !== 'admin') {
     redirect('/login?reason=unauthorized');
   }
-  return admin;
+
+  return { userId: user.id, email: user.email ?? 'admin' };
 }
 
 export async function requireAdminOrThrow(): Promise<VerifiedAdmin> {

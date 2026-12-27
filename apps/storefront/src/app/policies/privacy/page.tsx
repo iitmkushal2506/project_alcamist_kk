@@ -5,7 +5,7 @@ import { PolicyPageShell } from '@/components/PolicyPageShell';
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'How ALUMIST collects, uses, and protects personal data for guest prepaid orders in India, including rights under the DPDP Act, 2023.',
+    'How Alumist collects, uses, and protects personal data for guest prepaid orders, including rights under applicable data protection law.',
 };
 
 export default async function PrivacyPolicyPage() {
@@ -19,10 +19,9 @@ export default async function PrivacyPolicyPage() {
       <section>
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">1. Overview</h2>
         <p className="mt-2">
-          This Privacy Policy explains how ALUMIST{hasSellerName ? ` (${settings.seller_legal_name})` : ''}{' '}
+          This Privacy Policy explains how Alumist{hasSellerName ? ` (${settings.seller_legal_name})` : ''}{' '}
           collects, uses, stores, and protects personal information when you browse this website or
-          place a prepaid order in India. By using this site, you agree to the practices described
-          below.
+          place a prepaid order. By using this site, you agree to the practices described below.
         </p>
       </section>
 
@@ -31,19 +30,19 @@ export default async function PrivacyPolicyPage() {
           2. Information We Collect
         </h2>
         <p className="mt-2">
-          ALUMIST currently uses <strong>guest checkout only</strong>. When you place an order, we
+          Alumist currently uses <strong>guest checkout only</strong>. When you place an order, we
           collect only what is required to fulfil and track it:
         </p>
         <ul className="mt-2 list-disc space-y-1.5 pl-6">
           <li>Full name</li>
           <li>10-digit Indian mobile number (for delivery coordination and order tracking)</li>
-          <li>Shipping address, city, state, optional landmark, and 6-digit Indian PIN code</li>
-          <li>Order items, payment reference IDs, and courier tracking checkpoints</li>
+          <li>Delivery address, locality, state, optional landmark, and 6-digit PIN code</li>
+          <li>Order items, payment reference IDs, and delivery status updates</li>
         </ul>
         <p className="mt-2">
-          We do <strong>not</strong> collect email addresses or require customer accounts during
-          checkout. Basic browser storage is used on your device solely to preserve your shopping
-          bag between visits.
+          We do <strong>not</strong> collect email addresses, send customer emails, or require
+          customer accounts during checkout. Basic browser storage is used on your device solely
+          to preserve your shopping bag between visits.
         </p>
       </section>
 
@@ -52,9 +51,9 @@ export default async function PrivacyPolicyPage() {
           3. How We Use Your Data
         </h2>
         <ul className="mt-2 list-disc space-y-1.5 pl-6">
-          <li>To verify product pricing, stock availability, and shipping charges server-side.</li>
+          <li>To verify PIN code serviceability, pricing, stock availability, and delivery fees server-side.</li>
           <li>To process prepaid transactions and handle payment confirmations or refunds.</li>
-          <li>To dispatch parcels, generate shipping labels, and display status checkpoints at <code>/track-order</code>.</li>
+          <li>To fulfil orders, coordinate local delivery, and display status updates at <code>/track-order</code>.</li>
           <li>To respond to support enquiries, damaged-item claims, and statutory grievances.</li>
           <li>To prevent abuse, spam, or fraudulent requests via server-side rate limiting.</li>
         </ul>
@@ -69,13 +68,13 @@ export default async function PrivacyPolicyPage() {
         </p>
         <ul className="mt-2 list-disc space-y-1.5 pl-6">
           <li>
-            <strong>Payments (Cashfree Payments):</strong> UPI, card, and netbanking details are
-            processed directly by Cashfree Payments. ALUMIST never receives or stores your card
+            <strong>Secure Online Payment Processor:</strong> UPI, card, and netbanking details are
+            processed directly by our payment processor. Alumist never receives or stores your card
             numbers, CVV, or UPI PINs.
           </li>
           <li>
-            <strong>Shipping &amp; Logistics:</strong> Your name, delivery address, PIN code, and
-            mobile number are shared with logistics partners solely to deliver your parcel.
+            <strong>Delivery Coordination:</strong> Your name, delivery address, PIN code, and
+            mobile number are used solely to complete delivery of your order.
           </li>
           <li>
             <strong>Database &amp; Hosting:</strong> Order records and store data are stored using
@@ -92,7 +91,7 @@ export default async function PrivacyPolicyPage() {
           Order tracking lookups require both your order number and matching mobile number and hide
           full street addresses and personal details from public display. Personal data is retained
           only for as long as needed to fulfil orders, handle returns or disputes, and comply with
-          applicable Indian record-keeping laws.
+          applicable record-keeping laws.
         </p>
       </section>
 

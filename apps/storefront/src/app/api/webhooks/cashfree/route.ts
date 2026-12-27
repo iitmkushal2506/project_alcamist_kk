@@ -171,7 +171,9 @@ export async function POST(request: Request) {
         console.error('[cashfree-webhook] Refund RPC error:', error.message);
         return NextResponse.json({ error: 'Could not record refund.' }, { status: 500 });
       }
-      return NextResponse.json({ ok: true, result: data });
+      const result = (data ?? {}) as { status?: string; order_id?: string; order_number?: string };
+      await notifyOrderOutcome(supabase, result);
+      return NextResponse.json({ ok: true, result });
     }
 
     // Non-terminal / failed / cancelled refund update: log append-only event without marking refunded

@@ -98,12 +98,12 @@ export const adminStoreSettingsSchema = z.object({
   taxLabel: z.string().trim().max(32).nullable(),
   taxRateBps: z.number().int().min(0).max(5000),
   taxInclusive: z.boolean(),
-  sellerLegalName: z.string().trim().min(2).max(200),
-  sellerAddress: z.string().trim().min(5).max(500),
-  supportPhone: z.string().trim().min(5).max(80),
+  sellerLegalName: z.string().trim().max(200),
+  sellerAddress: z.string().trim().max(500),
+  supportPhone: z.string().trim().max(80),
   supportEmail: z.string().trim().email().max(160),
-  grievanceOfficerName: z.string().trim().min(2).max(120),
-  grievanceOfficerContact: z.string().trim().min(5).max(200),
+  grievanceOfficerName: z.string().trim().max(120),
+  grievanceOfficerContact: z.string().trim().max(200),
 });
 
 export const adminBenefitPillSchema = z.object({
@@ -131,6 +131,45 @@ export const adminPromotionSchema = z.object({
   startsAt: z.string().datetime().nullable(),
   endsAt: z.string().datetime().nullable(),
 });
+
+export const manualDeliveryStatusSchema = z.enum([
+  'confirmed',
+  'packed',
+  'out_for_delivery',
+  'delivered',
+  'cancelled',
+  'returned',
+]);
+
+export const deliveryDetailsSchema = z.object({
+  orderId: z.string().uuid('Invalid order ID'),
+  deliveryPersonName: z.string().trim().max(120).optional().default(''),
+  deliveryPersonPhone: z
+    .string()
+    .trim()
+    .max(20)
+    .optional()
+    .default('')
+    .transform((v) => (v ? normalizeIndianPhone(v) : ''))
+    .refine((v) => v === '' || /^[6-9]\d{9}$/.test(v), {
+      message: 'Enter a valid 10-digit Indian mobile number or leave blank',
+    }),
+  expectedDeliveryTime: z.string().trim().max(120).optional().default(''),
+});
+
+export function parsePincodeBulkInput(raw: string): string[] {
+  const tokens = raw
+    .split(/[\s,;]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const unique = new Set<string>();
+  for (const token of tokens) {
+    if (/^[1-9]\d{5}$/.test(token)) {
+      unique.add(token);
+    }
+  }
+  return Array.from(unique);
+}
 
 export const INDIAN_STATES_AND_UTS = [
   'Andhra Pradesh',

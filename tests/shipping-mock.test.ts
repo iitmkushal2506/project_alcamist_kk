@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  getShippingMode,
   getShippingProvider,
+  isManualShippingMode,
   isMockShiprocketMode,
   MockShiprocketProvider,
 } from '../apps/admin/src/lib/shipping/shiprocket';
@@ -9,9 +11,18 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('Mock Shiprocket shipping adapter', () => {
-  it('defaults to clearly labelled mock mode when Shiprocket is not ready', () => {
+describe('Shipping mode & inactive Shiprocket adapter', () => {
+  it('defaults to manual local delivery mode with mock/Shiprocket UI inactive', () => {
+    vi.stubEnv('SHIPPING_MODE', '');
+    expect(getShippingMode()).toBe('manual');
+    expect(isManualShippingMode()).toBe(true);
+    expect(isMockShiprocketMode()).toBe(false);
+  });
+
+  it('activates clearly labelled mock Shiprocket adapter only when SHIPPING_MODE=shiprocket', () => {
+    vi.stubEnv('SHIPPING_MODE', 'shiprocket');
     vi.stubEnv('SHIPROCKET_MODE', 'mock');
+    expect(isManualShippingMode()).toBe(false);
     expect(isMockShiprocketMode()).toBe(true);
     const resolved = getShippingProvider();
     expect(resolved.isMock).toBe(true);
@@ -22,12 +33,12 @@ describe('Mock Shiprocket shipping adapter', () => {
     const res = await provider.createShipmentAndAwb({
       orderNumber: 'ALC-20261221-AB12CD',
       orderDateIso: '2026-12-21T10:00:00Z',
-      customerName: 'Aarav Sharma',
+      customerName: 'Test Customer',
       customerPhone: '9876543210',
-      addressLine1: '12 MG Road',
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      pincode: '560001',
+      addressLine1: '12 Main Road',
+      city: 'Locality',
+      state: 'Delhi',
+      pincode: '110001',
       subtotalPaise: 54900,
       weightKg: 0.35,
       lengthCm: 15,

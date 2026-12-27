@@ -12,20 +12,24 @@ export interface VividTheme {
   glow: string;
 }
 
+const CRYSTAL_THEME: VividTheme = {
+  id: 'crystal',
+  label: 'Crystal',
+  bg: '#1F5BFF',
+  gradient: 'radial-gradient(circle at 50% 42%, #4A7DFF 0%, #1F5BFF 58%, #0E3DCC 100%)',
+  text: '#FFFFFF',
+  mutedText: 'rgba(255,255,255,0.86)',
+  chipBg: 'rgba(255,255,255,0.16)',
+  chipBorder: 'rgba(255,255,255,0.34)',
+  buttonBg: '#FFFFFF',
+  buttonText: '#0B0B0F',
+  glow: 'rgba(182, 240, 0, 0.28)',
+};
+
 export const VIVID_THEMES: Record<string, VividTheme> = {
-  natural: {
-    id: 'natural',
-    label: 'Natural',
-    bg: '#1F5BFF',
-    gradient: 'radial-gradient(circle at 50% 42%, #4A7DFF 0%, #1F5BFF 58%, #0E3DCC 100%)',
-    text: '#FFFFFF',
-    mutedText: 'rgba(255,255,255,0.86)',
-    chipBg: 'rgba(255,255,255,0.16)',
-    chipBorder: 'rgba(255,255,255,0.34)',
-    buttonBg: '#FFFFFF',
-    buttonText: '#0B0B0F',
-    glow: 'rgba(182, 240, 0, 0.28)',
-  },
+  crystal: CRYSTAL_THEME,
+  // Kept as alias for any historic cart items or order snapshots labelled "Natural"
+  natural: CRYSTAL_THEME,
   aloe: {
     id: 'aloe',
     label: 'Aloe Vera',
@@ -51,6 +55,19 @@ export const VIVID_THEMES: Record<string, VividTheme> = {
     buttonBg: '#0B0B0F',
     buttonText: '#FFFFFF',
     glow: 'rgba(255, 255, 255, 0.52)',
+  },
+  rose: {
+    id: 'rose',
+    label: 'Rose',
+    bg: '#D61F69',
+    gradient: 'radial-gradient(circle at 50% 42%, #F04D8E 0%, #D61F69 58%, #A3134E 100%)',
+    text: '#FFFFFF',
+    mutedText: 'rgba(255,255,255,0.88)',
+    chipBg: 'rgba(255,255,255,0.16)',
+    chipBorder: 'rgba(255,255,255,0.36)',
+    buttonBg: '#FFFFFF',
+    buttonText: '#0B0B0F',
+    glow: 'rgba(255, 255, 255, 0.36)',
   },
   charcoal: {
     id: 'charcoal',
@@ -110,17 +127,19 @@ export function getVividTheme(category: string, variantTitle = ''): VividTheme {
   const key = variantTitle.trim().toLowerCase();
   if (key.includes('aloe')) return VIVID_THEMES.aloe!;
   if (key.includes('turmeric')) return VIVID_THEMES.turmeric!;
+  if (key.includes('rose')) return VIVID_THEMES.rose!;
   if (key.includes('charcoal')) return VIVID_THEMES.charcoal!;
-  if (key.includes('natural')) return VIVID_THEMES.natural!;
+  if (key.includes('crystal') || key.includes('natural')) return VIVID_THEMES.crystal!;
   if (category === 'body-bar') return VIVID_THEMES['body-bar']!;
   if (category === 'spray-deo') return VIVID_THEMES['spray-deo']!;
   if (category === 'mouth-paste') return VIVID_THEMES['mouth-paste']!;
-  return VIVID_THEMES.natural!;
+  return VIVID_THEMES.crystal!;
 }
 
 export const HERO_ROLL_ON_SWATCHES = [
   { key: 'aloe', sku: 'ALC-RO-ALOE-60', shortLabel: 'Aloe Vera', theme: VIVID_THEMES.aloe! },
   { key: 'turmeric', sku: 'ALC-RO-TUR-60', shortLabel: 'Turmeric', theme: VIVID_THEMES.turmeric! },
-  { key: 'natural', sku: 'ALC-RO-NAT-60', shortLabel: 'Natural', theme: VIVID_THEMES.natural! },
+  { key: 'crystal', sku: 'ALC-RO-NAT-60', shortLabel: 'Crystal', theme: VIVID_THEMES.crystal! },
+  { key: 'rose', sku: 'ALC-RO-ROS-60', shortLabel: 'Rose', theme: VIVID_THEMES.rose! },
   { key: 'charcoal', sku: 'ALC-RO-CHA-60', shortLabel: 'Charcoal', theme: VIVID_THEMES.charcoal! },
 ] as const;

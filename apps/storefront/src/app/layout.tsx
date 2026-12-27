@@ -47,6 +47,20 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_IN',
     siteName: BRAND_NAME,
+    images: [
+      {
+        url: '/images/alumist-lineup-poster.webp',
+        width: 900,
+        height: 1200,
+        alt: 'Alumist 5-variant Crystal Roll-On Stick lineup',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${BRAND_NAME} — Everyday Alum Personal Care`,
+    description: BRAND_TAGLINE,
+    images: ['/images/alumist-lineup-poster.webp'],
   },
 };
 

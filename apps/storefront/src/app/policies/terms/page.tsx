@@ -5,7 +5,7 @@ import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
   title: 'Terms of Service',
-  description: 'Terms governing orders, pricing, prepaid payments, product use, and liability for ALUMIST.',
+  description: 'Terms governing orders, pricing, prepaid payments, product use, and liability for Alumist.',
 };
 
 export default async function TermsPolicyPage() {
@@ -20,7 +20,7 @@ export default async function TermsPolicyPage() {
           1. Store &amp; Seller Information
         </h2>
         <p className="mt-2">
-          This storefront operates under the brand name <strong>ALUMIST</strong>.
+          This storefront operates under the brand name <strong>Alumist</strong>.
           {hasSellerName && (
             <>
               <br />
@@ -43,16 +43,16 @@ export default async function TermsPolicyPage() {
           2. Pricing, Promotions &amp; Prepaid Orders
         </h2>
         <p className="mt-2">
-          All product prices and shipping fees are listed in Indian Rupees (INR). Shipping is free
+          All product prices and delivery fees are listed in Indian Rupees (INR). Delivery is free
           on prepaid orders above {formatInr(settings.free_shipping_threshold_paise)}, and{' '}
-          {formatInr(settings.flat_shipping_fee_paise)} flat below that threshold.
+          {formatInr(settings.flat_shipping_fee_paise)} flat at or below that threshold.
         </p>
         <p className="mt-2">
-          We accept <strong>prepaid orders only</strong> through secure online payment processed
-          by Cashfree Payments (UPI, debit/credit cards,
-          and netbanking). Cash on Delivery (COD) is not offered. All product prices, stock levels,
-          applicable discounts, and shipping fees are verified on the server before payment is
-          created; client-side totals are informational only.
+          We accept <strong>prepaid orders only</strong> through secure online payment (UPI,
+          debit/credit cards, and netbanking). Cash on Delivery (COD) is not offered. Orders are
+          accepted only for serviceable PIN codes. All product prices, stock levels, applicable
+          discounts, and delivery fees are verified on the server before payment is created;
+          client-side totals are informational only.
         </p>
       </section>
 
@@ -72,7 +72,7 @@ export default async function TermsPolicyPage() {
           4. Personal Care Usage &amp; Disclaimers
         </h2>
         <p className="mt-2">
-          ALUMIST products contain potassium alum (<em>phitkari</em>), a mineral salt that naturally
+          Alumist products contain potassium alum (<em>phitkari</em>), a mineral salt that naturally
           contains aluminium. They are everyday cosmetic/personal care items—not medicines, and not
           intended to diagnose, treat, cure, or prevent any disease or medical condition.
         </p>
@@ -96,7 +96,7 @@ export default async function TermsPolicyPage() {
           5. Intellectual Property &amp; Acceptable Use
         </h2>
         <p className="mt-2">
-          All brand assets, text, guides, artwork, and code on this website belong to ALUMIST and
+          All brand assets, text, guides, artwork, and code on this website belong to Alumist and
           may not be copied, scraped, or republished commercially without written permission. You
           agree not to attempt unauthorized access, manipulate order data, or abuse checkout or
           tracking endpoints.
@@ -108,7 +108,7 @@ export default async function TermsPolicyPage() {
           6. Limitation of Liability &amp; Governing Law
         </h2>
         <p className="mt-2">
-          To the fullest extent permitted by Indian law, ALUMIST&apos;s liability in connection with
+          To the fullest extent permitted by Indian law, Alumist&apos;s liability in connection with
           any order is limited to the amount paid for that order. These Terms are governed by the
           laws of India. Consumer disputes remain subject to applicable Indian consumer protection
           frameworks and courts of competent jurisdiction. For questions about these Terms, contact{' '}

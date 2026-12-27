@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { sha256Hex } from '@alcamist/shared/server';
-import { createNotificationProvider } from '@/lib/notifications/telegram';
-import { createPaymentGateway, hasRazorpayEnv } from '@/lib/payments/razorpay';
+import { createRazorpayGateway, hasRazorpayEnv } from '@/lib/payments/razorpay';
+import { notifyOrderOutcome } from '@/lib/payments/reconcile';
 import { createServiceSupabaseClient, hasServiceRoleEnv } from '@/lib/supabase/server';
 
 interface RazorpayWebhookPayload {
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
   const rawBody = await request.text();
   const signature = request.headers.get('x-razorpay-signature') ?? '';
 
-  const gateway = createPaymentGateway();
+  const gateway = createRazorpayGateway();
   if (!gateway.verifyWebhookSignature(rawBody, signature)) {
     return NextResponse.json({ error: 'Invalid webhook signature.' }, { status: 400 });
   }
@@ -90,45 +90,8 @@ export async function POST(request: Request) {
     }
 
     const result = (data ?? {}) as { status?: string; order_id?: string; order_number?: string };
-
-    // Best-effort merchant alert (never rolls back order if Telegram fails)
-    if (result.order_id && result.order_number) {
-      try {
-        const notifier = createNotificationProvider();
-        const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://alcamist.in';
-
-        if (result.status === 'paid') {
-          const { data: orderRow } = await supabase
-            .from('orders')
-            .select('customer_name, customer_phone, total_paise, shipping_city, shipping_state, order_items(quantity)')
-            .eq('id', result.order_id)
-            .maybeSingle();
-
-          if (orderRow) {
-            const items = (orderRow.order_items ?? []) as Array<{ quantity: number }>;
-            const itemCount = items.reduce((sum, i) => sum + i.quantity, 0);
-            await notifier.sendOrderPaidAlert({
-              orderNumber: result.order_number,
-              customerName: orderRow.customer_name,
-              customerPhone: orderRow.customer_phone,
-              totalPaise: Number(orderRow.total_paise),
-              itemCount,
-              city: orderRow.shipping_city,
-              state: orderRow.shipping_state,
-              trackingUrl: `${siteUrl}/track-order?order=${encodeURIComponent(result.order_number)}`,
-            });
-          }
-        } else if (result.status === 'insufficient_stock' || result.status === 'amount_mismatch') {
-          await notifier.sendMerchantAlert({
-            title: `Action Required: ${result.status.replace('_', ' ')}`,
-            orderNumber: result.order_number,
-            message: 'Order flagged as needs_review. Open the admin dashboard to inspect and refund if needed.',
-          });
-        }
-      } catch (notifyErr) {
-        console.error('[razorpay-webhook] Notification failed (ignored):', notifyErr);
-      }
-    }
+    // Best-effort send-once merchant email alert (never affects order/stock/payment)
+    await notifyOrderOutcome(supabase, result);
 
     return NextResponse.json({ ok: true, result });
   }
@@ -177,7 +140,11 @@ export async function POST(request: Request) {
       console.error('[razorpay-webhook] Refund RPC error:', error.message);
       return NextResponse.json({ error: 'Could not record refund.' }, { status: 500 });
     }
-    return NextResponse.json({ ok: true, result: data });
+
+    const result = (data ?? {}) as { status?: string; order_id?: string; order_number?: string };
+    await notifyOrderOutcome(supabase, result);
+
+    return NextResponse.json({ ok: true, result });
   }
 
   return NextResponse.json({ ok: true, ignored: true, eventType });

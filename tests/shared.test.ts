@@ -134,12 +134,26 @@ describe('courier status mapping & monotonic transitions', () => {
     expect(mapCourierCheckpointToStatus('Manifest Generated')).toBeNull();
   });
 
-  it('never moves a delivered order backwards', () => {
+  it('only allows Returned from Delivered and never moves Delivered, Returned, or Cancelled backwards', () => {
     expect(canAdvanceFulfillmentStatus('delivered', 'rto')).toBe(false);
     expect(canAdvanceFulfillmentStatus('delivered', 'in_transit')).toBe(false);
     expect(canAdvanceFulfillmentStatus('delivered', 'delivered')).toBe(false);
+    expect(canAdvanceFulfillmentStatus('delivered', 'confirmed')).toBe(false);
+    expect(canAdvanceFulfillmentStatus('delivered', 'cancelled')).toBe(false);
+    expect(canAdvanceFulfillmentStatus('delivered', 'returned')).toBe(true);
+    expect(canAdvanceFulfillmentStatus('returned', 'packed')).toBe(false);
+    expect(canAdvanceFulfillmentStatus('returned', 'delivered')).toBe(false);
+    expect(canAdvanceFulfillmentStatus('cancelled', 'confirmed')).toBe(false);
+    expect(canAdvanceFulfillmentStatus('cancelled', 'returned')).toBe(false);
+    expect(canAdvanceFulfillmentStatus('unfulfilled', 'returned')).toBe(false);
+    expect(canAdvanceFulfillmentStatus('packed', 'returned')).toBe(false);
+    expect(canAdvanceFulfillmentStatus('out_for_delivery', 'returned')).toBe(false);
+    expect(canAdvanceFulfillmentStatus('unfulfilled', 'confirmed')).toBe(true);
+    expect(canAdvanceFulfillmentStatus('confirmed', 'packed')).toBe(true);
+    expect(canAdvanceFulfillmentStatus('packed', 'out_for_delivery')).toBe(true);
     expect(canAdvanceFulfillmentStatus('in_transit', 'out_for_delivery')).toBe(true);
     expect(canAdvanceFulfillmentStatus('out_for_delivery', 'in_transit')).toBe(false);
+    expect(canAdvanceFulfillmentStatus('out_for_delivery', 'delivered')).toBe(true);
   });
 });
 

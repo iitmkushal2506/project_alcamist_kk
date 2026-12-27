@@ -1,29 +1,19 @@
-export type IngredientAssetKey =
-  | 'aloe-leaf-a'
-  | 'aloe-leaf-b'
-  | 'aloe-slice'
-  | 'turmeric-root'
-  | 'turmeric-slice'
-  | 'turmeric-powder'
-  | 'crystal-shard-a'
-  | 'crystal-shard-b'
-  | 'charcoal-chunk-a'
-  | 'charcoal-chunk-b';
+import type { HeroVariantKey } from '@/components/HeroIngredients';
 
 /**
- * Generated/updated automatically by `npm run prepare:ingredients`.
- * Entries stay `null` until real licensed cutout photographs are placed in
- * `apps/storefront/public/ingredients/`.
+ * Maps each hero roll-on variant key to its studio-cutout transparent WebP
+ * ingredient photo saved in `apps/storefront/public/images/ingredients/`.
+ * Source: official client-supplied ingredient cutouts (verified RGBA PNG -> WebP).
  */
-export const INGREDIENT_PHOTO_PATHS: Record<IngredientAssetKey, string | null> = {
-  'aloe-leaf-a': null,
-  'aloe-leaf-b': null,
-  'aloe-slice': null,
-  'turmeric-root': null,
-  'turmeric-slice': null,
-  'turmeric-powder': null,
-  'crystal-shard-a': null,
-  'crystal-shard-b': null,
-  'charcoal-chunk-a': null,
-  'charcoal-chunk-b': null,
+export const INGREDIENT_PHOTO_PATHS: Record<HeroVariantKey, string> = {
+  aloe: '/images/ingredients/aloe.webp',
+  turmeric: '/images/ingredients/turmeric.webp',
+  charcoal: '/images/ingredients/charcoal.webp',
+  crystal: '/images/ingredients/crystal.webp',
+  natural: '/images/ingredients/crystal.webp',
+  rose: '/images/ingredients/rose.webp',
 };
+
+export function getIngredientPhotoPath(variantKey: HeroVariantKey): string {
+  return INGREDIENT_PHOTO_PATHS[variantKey] ?? INGREDIENT_PHOTO_PATHS.crystal;
+}

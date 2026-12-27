@@ -5,7 +5,24 @@ import type {
   TrackingSyncEvent,
 } from '@alcamist/shared';
 
+export type ShippingMode = 'manual' | 'shiprocket';
+
+/**
+ * Defaults to 'manual' local delivery. Shiprocket code remains present but
+ * inactive unless SHIPPING_MODE=shiprocket is explicitly set.
+ */
+export function getShippingMode(): ShippingMode {
+  return (process.env.SHIPPING_MODE ?? 'manual').trim().toLowerCase() === 'shiprocket'
+    ? 'shiprocket'
+    : 'manual';
+}
+
+export function isManualShippingMode(): boolean {
+  return getShippingMode() === 'manual';
+}
+
 export function isMockShiprocketMode(): boolean {
+  if (isManualShippingMode()) return false;
   const mode = (process.env.SHIPROCKET_MODE ?? 'mock').trim().toLowerCase();
   if (mode === 'mock') return true;
   return !(

@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { getStoreSettings } from '@/lib/catalog';
+import { ALL_PRODUCT_PHOTOS, getProductFrameBg } from '@/lib/product-photos';
 
 export const metadata: Metadata = {
-  title: 'About ALUMIST',
-  description:
-    'Why ALUMIST focuses on potassium alum (phitkari), what each format does, and our plain-language principles for everyday personal care in India.',
+          title: 'About Alumist',
+          description:
+            'Why Alumist focuses on potassium alum (phitkari), what each format does, and our plain-language principles for everyday personal care.',
 };
 
 export const revalidate = 300;
@@ -28,13 +30,13 @@ const PRINCIPLES = [
     bg: '#FF8A00',
     text: '#0B0B0F',
     title: 'Built for humid Indian weather',
-    body: 'Every guide, storage note, and routine step is written for real bathrooms across Indian summers, coastal humidity, and monsoon seasons—so solid products stay dry and last cleanly.',
+    body: 'Every guide, storage note, and routine step is written for real bathrooms across warm summers, coastal humidity, and monsoon seasons—so solid products stay dry and last cleanly.',
   },
   {
     bg: '#00C2B8',
     text: '#0B0B0F',
     title: 'Simple guest checkout & clear pricing',
-    body: 'INR pricing, prepaid orders via secure online payment, free shipping above ₹699 (₹60 flat below), and live order tracking using only your order number and mobile number—no account wall required.',
+    body: 'INR pricing, prepaid orders via secure online payment, free delivery above ₹699 (₹60 flat below), and live order tracking using only your order number and mobile number—no account wall required.',
   },
 ];
 
@@ -42,18 +44,24 @@ const LINEUP = [
   {
     name: 'Crystal Roll-On Stick',
     slug: 'crystal-roll-on-stick',
+    image: ALL_PRODUCT_PHOTOS.rollOnCrystal,
+    alt: 'Alumist Crystal Roll-On Stick with raw alum crystals',
     summary:
-      'Solid potassium alum stone in Natural, Aloe Vera, Turmeric, and Charcoal. Dampen lightly, glide gently on clean skin, rinse, and dry.',
+      'Solid potassium alum stone in Crystal, Aloe Vera, Turmeric, Rose, and Charcoal. Dampen lightly, glide gently on clean skin, rinse, and dry.',
   },
   {
     name: 'Alum Body Deo Bar',
     slug: 'alum-body-deo-bar',
+    image: ALL_PRODUCT_PHOTOS.bodyDeoBarPack3,
+    alt: 'Alumist Alum Body Deo Bar Pack of 3 and cartons',
     summary:
       'Solid rinse-off body bar (Single 100g or Pack of 3) formulated for daily showers. Keep on a slotted draining dish away from standing water.',
   },
   {
     name: 'Alum Spray Deo',
     slug: 'alum-spray-deo',
+    image: ALL_PRODUCT_PHOTOS.sprayDeoPack2,
+    alt: 'Alumist Alum Spray Deo Pack of 2 bottles',
     summary:
       'Touch-free liquid potassium alum mist in a Pack of 2 (2 × 100ml) or Single 100ml bottle. Quick post-shower or bag-friendly everyday option.',
   },
@@ -70,14 +78,14 @@ export default async function AboutPage() {
       <section className="bg-[#FF4D5A] py-14 text-[#0B0B0F] sm:py-20">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <p className="inline-flex rounded-full bg-[#0B0B0F] px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.16em] text-white">
-            About ALUMIST
+            About Alumist
           </p>
           <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl">
             Old-school mineral. Honest everyday care.
           </h1>
           <p className="mt-4 max-w-2xl text-base font-medium leading-relaxed text-[#0B0B0F]/85 sm:text-lg">
-            ALUMIST started with a straightforward observation: <em>phitkari</em> (potassium alum)
-            has been part of Indian households for generations, yet online personal care still
+            Alumist started with a straightforward observation: <em>phitkari</em> (potassium alum)
+            has been part of households for generations, yet online personal care still
             buries it under noisy buzzwords and exaggerated claims. We built a focused three-product
             lineup around clear usage, honest chemistry, and practical everyday habits.
           </p>
@@ -98,7 +106,7 @@ export default async function AboutPage() {
           <div className="space-y-4 text-sm leading-relaxed text-[#0B0B0F]/85 sm:text-base lg:col-span-7">
             <p>
               Potassium alum (<em>phitkari</em>) is a translucent crystalline double salt—potassium
-              aluminium sulfate dodecahydrate. For decades across India, it has sat inside bathroom
+              aluminium sulfate dodecahydrate. For decades, it has sat inside bathroom
               cabinets and barber kits as a simple astringent and surface salt.
             </p>
             <p>
@@ -151,17 +159,31 @@ export default async function AboutPage() {
               <Link
                 key={product.slug}
                 href={`/products/${product.slug}`}
-                className="group flex flex-col justify-between rounded-3xl border-2 border-[#0B0B0F] p-6 transition-transform duration-200 hover:-translate-y-1"
+                className="group flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-[#0B0B0F] transition-transform duration-200 hover:-translate-y-1"
               >
                 <div>
-                  <h3 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
-                    {product.name}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#0B0B0F]/75">
-                    {product.summary}
-                  </p>
+                  <div
+                    className="relative aspect-square w-full overflow-hidden border-b border-black/10"
+                    style={{ backgroundColor: getProductFrameBg(product.image) }}
+                  >
+                    <Image
+                      src={product.image}
+                      alt={product.alt}
+                      fill
+                      sizes="(max-width: 768px) 92vw, 320px"
+                      className="object-contain object-center transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <div className="p-6 pb-2">
+                    <h3 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
+                      {product.name}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#0B0B0F]/75">
+                      {product.summary}
+                    </p>
+                  </div>
                 </div>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.12em] text-[#0B0B0F]">
+                <span className="inline-flex items-center gap-1.5 px-6 pb-6 pt-3 text-xs font-extrabold uppercase tracking-[0.12em] text-[#0B0B0F]">
                   View Product <ArrowRight className="h-4 w-4" />
                 </span>
               </Link>
@@ -178,7 +200,7 @@ export default async function AboutPage() {
             Made in India, built for everyday routines.
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base">
-            All ALUMIST products carry <strong>Country of Origin: {settings.country_of_origin_default}</strong>.
+            All Alumist products carry <strong>Country of Origin: {settings.country_of_origin_default}</strong>.
             {hasSellerName && (
               <>
                 {' '}

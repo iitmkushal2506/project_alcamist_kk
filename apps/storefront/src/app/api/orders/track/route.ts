@@ -16,8 +16,7 @@ export async function POST(request: Request) {
   if (!hasServiceRoleEnv()) {
     return NextResponse.json(
       {
-        error:
-          'Live order tracking requires Supabase server credentials in apps/storefront/.env.local.',
+        error: 'Order tracking is temporarily unavailable.',
       },
       { status: 503 },
     );
@@ -41,11 +40,11 @@ export async function POST(request: Request) {
   const supabase = createServiceSupabaseClient();
 
   // Strictly match BOTH order_number and customer_phone server-side;
-  // return ONLY minimal safe fields (no street address, internal notes, or raw phone).
+  // return ONLY minimal safe fields (no street address, internal notes, or raw customer phone).
   const { data: order, error } = await supabase
     .from('orders')
     .select(
-      'id, order_number, payment_status, fulfillment_status, awb_tracking_code, courier_name, shipping_city, shipping_state, subtotal_paise, discount_paise, shipping_paise, total_paise, created_at, paid_at, shipped_at, delivered_at',
+      'id, order_number, payment_status, fulfillment_status, awb_tracking_code, courier_name, delivery_person_name, delivery_person_phone, expected_delivery_time, shipping_city, shipping_state, subtotal_paise, discount_paise, shipping_paise, total_paise, created_at, paid_at, shipped_at, delivered_at',
     )
     .eq('order_number', parsed.data.orderNumber)
     .eq('customer_phone', parsed.data.phone)
@@ -61,7 +60,7 @@ export async function POST(request: Request) {
   const [{ data: items }, { data: events }] = await Promise.all([
     supabase
       .from('order_items')
-      .select('id, product_name_snapshot, variant_title_snapshot, quantity, line_total_paise')
+      .select('id, product_name_snapshot, variant_title_snapshot, sku_snapshot, quantity, line_total_paise')
       .eq('order_id', order.id),
     supabase
       .from('order_events')
@@ -77,6 +76,9 @@ export async function POST(request: Request) {
       fulfillmentStatus: order.fulfillment_status,
       awbTrackingCode: order.awb_tracking_code,
       courierName: order.courier_name,
+      deliveryPersonName: order.delivery_person_name ?? null,
+      deliveryPersonPhone: order.delivery_person_phone ?? null,
+      expectedDeliveryTime: order.expected_delivery_time ?? null,
       destination: `${order.shipping_city}, ${order.shipping_state}`,
       subtotalPaise: Number(order.subtotal_paise),
       discountPaise: Number(order.discount_paise),

@@ -1,6 +1,7 @@
 import type {
   CreateGatewayOrderInput,
   GatewayOrderResult,
+  GatewayPaymentAttempt,
   PaymentGateway,
   VerifyPaymentSignatureInput,
 } from '@alcamist/shared';
@@ -11,9 +12,11 @@ export function hasRazorpayEnv(): boolean {
 }
 
 /**
- * Razorpay implementation of PaymentGateway.
- * Uses official Orders REST API: POST https://api.razorpay.com/v1/orders
- * Cashfree can implement the same interface without changing checkout routes.
+ * Razorpay implementation of PaymentGateway (official REST API v1).
+ * - Create Order: POST https://api.razorpay.com/v1/orders (Basic Auth)
+ * - Fetch Order Payments: GET https://api.razorpay.com/v1/orders/{order_id}/payments
+ * - Checkout Signature: HMAC-SHA256(order_id + "|" + payment_id, RAZORPAY_KEY_SECRET)
+ * - Webhook Signature: HMAC-SHA256(rawBody, RAZORPAY_WEBHOOK_SECRET) via X-Razorpay-Signature
  */
 export class RazorpayGateway implements PaymentGateway {
   readonly name = 'razorpay' as const;
@@ -24,13 +27,15 @@ export class RazorpayGateway implements PaymentGateway {
     private readonly webhookSecret?: string,
   ) {}
 
-  async createOrder(input: CreateGatewayOrderInput): Promise<GatewayOrderResult> {
-    const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64');
+  private authHeader(): string {
+    return `Basic ${Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64')}`;
+  }
 
+  async createOrder(input: CreateGatewayOrderInput): Promise<GatewayOrderResult> {
     const response = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST',
       headers: {
-        Authorization: `Basic ${auth}`,
+        Authorization: this.authHeader(),
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -61,6 +66,52 @@ export class RazorpayGateway implements PaymentGateway {
     };
   }
 
+  async fetchOrderPayments(gatewayOrderId: string): Promise<GatewayPaymentAttempt[]> {
+    const response = await fetch(
+      `https://api.razorpay.com/v1/orders/${encodeURIComponent(gatewayOrderId)}/payments`,
+      {
+        method: 'GET',
+        headers: {
+          Authorization: this.authHeader(),
+        },
+        cache: 'no-store',
+      },
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => 'unknown_error');
+      throw new Error(`Razorpay payments fetch failed (${response.status}): ${errorText}`);
+    }
+
+    const data = (await response.json()) as {
+      items?: Array<{
+        id?: string;
+        order_id?: string;
+        status?: string;
+        amount?: number;
+        currency?: string;
+        error_description?: string;
+      }>;
+    };
+
+    return (data.items ?? []).map((item) => {
+      const rawStatus = (item.status ?? '').toLowerCase();
+      let status: GatewayPaymentAttempt['status'] = 'UNKNOWN';
+      if (rawStatus === 'captured') status = 'SUCCESS';
+      else if (rawStatus === 'authorized' || rawStatus === 'created') status = 'PENDING';
+      else if (rawStatus === 'failed') status = 'FAILED';
+
+      return {
+        gatewayOrderId: item.order_id ?? gatewayOrderId,
+        gatewayPaymentId: item.id ?? '',
+        status,
+        amountPaise: typeof item.amount === 'number' ? item.amount : -1,
+        currency: (item.currency ?? 'INR').toUpperCase(),
+        message: item.error_description,
+      };
+    });
+  }
+
   verifyWebhookSignature(rawBody: string, signatureHeader: string): boolean {
     if (!this.webhookSecret || !signatureHeader) return false;
     const expected = hmacSha256Hex(rawBody, this.webhookSecret);
@@ -86,5 +137,4 @@ export function createRazorpayGateway(): RazorpayGateway {
   return new RazorpayGateway(keyId, keySecret, webhookSecret);
 }
 
-/** Backwards-compatible alias kept dormant for Razorpay fallback. */
 export const createPaymentGateway = createRazorpayGateway;

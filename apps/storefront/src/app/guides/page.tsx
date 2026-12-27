@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, BookOpen } from 'lucide-react';
 import { getPublishedArticles } from '@/lib/catalog';
+import { getArticleCoverPhoto, getProductFrameBg } from '@/lib/product-photos';
 
 export const metadata: Metadata = {
   title: 'Journal & Care Guides',
@@ -33,37 +35,53 @@ export default async function GuidesPage() {
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#0B0B0F]/70 sm:text-base">
         Plain-language guides covering potassium alum chemistry, everyday usage, spray vs stick
-        formats, patch testing, and keeping solid products dry in Indian humidity.
+        formats, patch testing, and keeping solid products dry in humid weather.
       </p>
 
       <div className="mt-10 grid gap-6 md:grid-cols-2">
         {articles.map((article, idx) => {
           const palette = CARD_PALETTE[idx % CARD_PALETTE.length]!;
+          const cover = getArticleCoverPhoto(article.slug);
           return (
             <Link
               key={article.id}
               href={`/guides/${article.slug}`}
-              className="group flex flex-col justify-between rounded-[2rem] p-7 transition-transform duration-300 hover:-translate-y-1"
+              className="group flex flex-col justify-between overflow-hidden rounded-[2rem] transition-transform duration-300 hover:-translate-y-1"
               style={{
                 backgroundColor: palette.bg,
                 color: palette.text,
               }}
             >
-              <div>
-                <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] opacity-85">
-                  <BookOpen className="h-4 w-4" />
-                  <span>{article.category}</span>
-                  <span>·</span>
-                  <span>{article.reading_time_min} min read</span>
-                </div>
-                <h2 className="mt-3 font-display text-3xl font-extrabold leading-tight">
-                  {article.title}
-                </h2>
-                <p className="mt-2 text-sm font-medium opacity-90">{article.excerpt}</p>
+              <div
+                className="relative aspect-[4/3] w-full overflow-hidden"
+                style={{ backgroundColor: getProductFrameBg(cover.src) }}
+              >
+                <Image
+                  src={cover.src}
+                  alt={cover.alt}
+                  fill
+                  sizes="(max-width: 768px) 94vw, 520px"
+                  className="object-contain object-center transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-[1.03]"
+                />
               </div>
-              <span className="mt-6 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em]">
-                Read Guide <ArrowRight className="h-4 w-4" />
-              </span>
+
+              <div className="flex flex-1 flex-col justify-between p-6 sm:p-7">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] opacity-85">
+                    <BookOpen className="h-4 w-4" />
+                    <span>{article.category}</span>
+                    <span>·</span>
+                    <span>{article.reading_time_min} min read</span>
+                  </div>
+                  <h2 className="mt-3 font-display text-2xl font-extrabold leading-tight sm:text-3xl">
+                    {article.title}
+                  </h2>
+                  <p className="mt-2 text-sm font-medium opacity-90">{article.excerpt}</p>
+                </div>
+                <span className="mt-6 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em]">
+                  Read Guide <ArrowRight className="h-4 w-4" />
+                </span>
+              </div>
             </Link>
           );
         })}

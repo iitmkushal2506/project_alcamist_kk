@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, BookOpen } from 'lucide-react';
+import { getProductFrameBg } from '@/lib/product-photos';
 
 export const metadata: Metadata = {
   title: 'Day 1–21 Routine Guide',
   description:
-    'Day-by-day practical routine for introducing ALUMIST potassium alum (phitkari) roll-on sticks, body deo bars, and spray deo—including patch-test steps and humid-weather storage.',
+    'Day-by-day practical routine for introducing Alumist potassium alum (phitkari) roll-on sticks, body deo bars, and spray deo—including patch-test steps and humid-weather storage.',
 };
 
 interface RoutineDay {
@@ -32,26 +33,26 @@ const VISUAL_MILESTONES = [
   {
     day: 'Day 1',
     label: 'Patch test',
-    image: '/images/routine/day-01.webp',
-    alt: 'Inner forearm beside an unbranded matte white crystal alum stick for patch testing',
+    image: '/images/products/roll-on-aloe.webp',
+    alt: 'Alumist Aloe Vera Crystal Roll-On Stick beside fresh aloe slices',
   },
   {
     day: 'Day 7',
     label: 'Rinse & air-dry',
-    image: '/images/routine/day-07.webp',
-    alt: 'Crystal alum roll-on stick uncapped next to a clean white cotton towel',
+    image: '/images/products/roll-on-crystal.webp',
+    alt: 'Alumist Crystal Roll-On Stick beside raw alum crystals',
   },
   {
     day: 'Day 14',
     label: 'Dry storage',
-    image: '/images/routine/day-14.webp',
-    alt: 'Solid body deo bar on a slatted wooden dish next to folded cotton shirt',
+    image: '/images/products/body-deo-bar.webp',
+    alt: 'Alumist Alum Body Deo Bar and carton on stone',
   },
   {
     day: 'Day 21',
     label: 'Full minimal shelf',
-    image: '/images/routine/day-21.webp',
-    alt: 'Minimal sunlit shelf holding roll-on stick, solid body bar, and spray deo bottle',
+    image: '/images/products/spray-deo.webp',
+    alt: 'Alumist Alum Spray Deo bottle spraying a fine mineral mist',
   },
 ];
 
@@ -231,7 +232,7 @@ const ROUTINE_WEEKS: RoutineWeek[] = [
         title: 'Adjust for the season',
         steps:
           'Match your passes to the weather: lighter passes or fewer mists in cool, dry winter air; clean post-shower application and breathable cotton layers during peak summer heat or coastal humidity.',
-        tip: 'Introduce any new stick variant (Aloe Vera, Turmeric, Charcoal) with a fresh patch test first.',
+        tip: 'Introduce any new stick variant (Aloe Vera, Turmeric, Rose, Charcoal) with a fresh patch test first.',
       },
       {
         day: 21,
@@ -300,13 +301,16 @@ export default function RoutinePage() {
           <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
             {VISUAL_MILESTONES.map((step) => (
               <figure key={step.day} className="overflow-hidden rounded-2xl bg-white shadow-sm">
-                <div className="relative aspect-[4/3] w-full overflow-hidden">
+                <div
+                  className="relative aspect-square w-full overflow-hidden"
+                  style={{ backgroundColor: getProductFrameBg(step.image) }}
+                >
                   <Image
                     src={step.image}
                     alt={step.alt}
                     fill
                     sizes="(max-width: 767px) 50vw, 240px"
-                    className="object-cover"
+                    className="object-contain object-center"
                   />
                 </div>
                 <figcaption className="px-3 py-2.5 text-xs">

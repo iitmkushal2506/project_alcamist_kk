@@ -13,12 +13,14 @@ export type PaymentStatus =
 
 export type FulfillmentStatus =
   | 'unfulfilled'
+  | 'confirmed'
   | 'packed'
   | 'shipped'
   | 'in_transit'
   | 'out_for_delivery'
   | 'delivered'
   | 'rto'
+  | 'returned'
   | 'cancelled';
 
 export type ProductCategory =
@@ -169,6 +171,9 @@ export interface OrderRow {
   shiprocket_order_id: string | null;
   shiprocket_shipment_id: string | null;
   label_url: string | null;
+  delivery_person_name: string | null;
+  delivery_person_phone: string | null;
+  expected_delivery_time: string | null;
   needs_review_reason: string | null;
   internal_notes: string | null;
   paid_at: string | null;
@@ -247,4 +252,28 @@ export interface ArticleRow {
 export interface ProductWithVariants extends ProductRow {
   variants: ProductVariantRow[];
   images: ProductImageRow[];
+}
+
+export interface ServiceablePincodeRow {
+  pincode: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export type NotificationLogStatus = 'pending' | 'sent' | 'failed' | 'skipped';
+
+export interface NotificationLogRow {
+  id: string;
+  order_id: string | null;
+  order_number: string | null;
+  alert_type: 'order_paid' | 'order_needs_review' | 'order_refunded';
+  channel: 'email' | 'whatsapp' | 'sms';
+  recipient: string;
+  provider: string;
+  idempotency_key: string;
+  status: NotificationLogStatus;
+  error_message: string | null;
+  provider_message_id: string | null;
+  created_at: string;
+  updated_at: string;
 }

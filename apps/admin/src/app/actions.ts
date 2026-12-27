@@ -5,7 +5,10 @@ import { redirect } from 'next/navigation';
 import {
   adminPromotionSchema,
   adminStoreSettingsSchema,
+  deliveryDetailsSchema,
+  manualDeliveryStatusSchema,
   mapCourierCheckpointToStatus,
+  parsePincodeBulkInput,
   STORAGE_BUCKET_PRODUCT_IMAGES,
 } from '@alcamist/shared';
 import { createAdminAuthServerClient, createAdminServiceClient, requireAdminOrThrow } from '@/lib/auth';
@@ -341,4 +344,114 @@ export async function recordManualDeliveryStatusAction(formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath('/orders');
   revalidatePath('/');
+}
+
+export async function updateManualOrderStatusAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const orderId = String(formData.get('orderId') ?? '').trim();
+  const rawStatus = String(formData.get('status') ?? '').trim();
+  const note = String(formData.get('note') ?? '').trim();
+
+  const parsedStatus = manualDeliveryStatusSchema.safeParse(rawStatus);
+  if (!orderId || !parsedStatus.success) {
+    throw new Error('Invalid delivery status update.');
+  }
+
+  const supabase = createAdminServiceClient();
+  const { data, error } = await supabase.rpc('record_manual_order_status', {
+    p_order_id: orderId,
+    p_next_status: parsedStatus.data,
+    p_note: note || null,
+    p_delivery_person_name: null,
+    p_delivery_person_phone: null,
+    p_expected_delivery_time: null,
+    p_event_key: `manual:${orderId}:${parsedStatus.data}:${Date.now()}`,
+  });
+
+  if (error) throw new Error(error.message);
+  const result = (data ?? {}) as { status?: string };
+  if (result.status === 'transition_blocked') {
+    throw new Error('Order cannot move backwards from its current status.');
+  }
+
+  revalidatePath('/orders');
+  revalidatePath('/');
+}
+
+export async function updateDeliveryDetailsAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const parsed = deliveryDetailsSchema.safeParse({
+    orderId: String(formData.get('orderId') ?? '').trim(),
+    deliveryPersonName: String(formData.get('deliveryPersonName') ?? ''),
+    deliveryPersonPhone: String(formData.get('deliveryPersonPhone') ?? ''),
+    expectedDeliveryTime: String(formData.get('expectedDeliveryTime') ?? ''),
+  });
+
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? 'Invalid delivery details.');
+  }
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('orders')
+    .update({
+      delivery_person_name: parsed.data.deliveryPersonName || null,
+      delivery_person_phone: parsed.data.deliveryPersonPhone || null,
+      expected_delivery_time: parsed.data.expectedDeliveryTime || null,
+    })
+    .eq('id', parsed.data.orderId);
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/orders');
+}
+
+export async function addServiceablePincodesAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const raw = String(formData.get('pincodes') ?? '');
+  const codes = parsePincodeBulkInput(raw);
+  if (codes.length === 0) {
+    throw new Error('Enter one or more valid 6-digit PIN codes.');
+  }
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('serviceable_pincodes')
+    .upsert(
+      codes.map((pincode) => ({ pincode, is_active: true })),
+      { onConflict: 'pincode' },
+    );
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/pincodes');
+}
+
+export async function toggleServiceablePincodeAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const pincode = String(formData.get('pincode') ?? '').trim();
+  const nextActive = formData.get('nextActive') === 'true';
+  if (!/^[1-9]\d{5}$/.test(pincode)) throw new Error('Invalid PIN code.');
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('serviceable_pincodes')
+    .update({ is_active: nextActive })
+    .eq('pincode', pincode);
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/pincodes');
+}
+
+export async function deleteServiceablePincodeAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const pincode = String(formData.get('pincode') ?? '').trim();
+  if (!/^[1-9]\d{5}$/.test(pincode)) throw new Error('Invalid PIN code.');
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('serviceable_pincodes')
+    .delete()
+    .eq('pincode', pincode);
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/pincodes');
 }
