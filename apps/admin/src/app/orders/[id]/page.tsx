@@ -17,7 +17,6 @@ import {
   updateDeliveryDetailsAction,
   updateManualOrderStatusAction,
 } from '@/app/actions';
-import { ResendOrderAlertButton } from '@/components/AdminAlertButtons';
 import { AdminShell } from '@/components/AdminShell';
 import { ConfirmActionForm } from '@/components/ConfirmActionForm';
 import { createAdminServiceClient, requireAdminPage } from '@/lib/auth';
@@ -173,22 +172,6 @@ export default async function AdminOrderDetailPage({
         </div>
 
         <div className="flex flex-wrap items-start gap-2">
-          {(row.payment_status === 'paid' ||
-            row.payment_status === 'needs_review' ||
-            row.payment_status === 'refunded' ||
-            row.payment_status === 'refund_pending') && (
-            <ResendOrderAlertButton
-              orderId={row.id}
-              orderNumber={row.order_number}
-              alertType={
-                row.payment_status === 'needs_review'
-                  ? 'order_needs_review'
-                  : row.payment_status === 'refunded' || row.payment_status === 'refund_pending'
-                    ? 'order_refunded'
-                    : 'order_paid'
-              }
-            />
-          )}
           <Link
             href={`/orders/${row.id}/packing-slip`}
             className="inline-flex min-h-[42px] items-center rounded-full border border-border-warm bg-surface px-4 text-xs font-semibold text-espresso hover:border-espresso"

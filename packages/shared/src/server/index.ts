@@ -29,7 +29,6 @@ export const storefrontServerEnvSchema = z.object({
   EMAIL_PROVIDER: z.enum(['resend']).default('resend'),
   RESEND_API_KEY: z.string().min(6).optional(),
   EMAIL_FROM: z.string().min(3).optional(),
-  INTERNAL_ALERT_SECRET: z.string().min(32).optional(),
   COURIER_WEBHOOK_TOKEN: z.string().min(16).optional(),
 });
 
@@ -39,7 +38,6 @@ export const adminServerEnvSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
   NEXT_PUBLIC_ADMIN_URL: z.string().url().default('http://localhost:3001'),
   STOREFRONT_PUBLIC_URL: z.string().url().optional(),
-  INTERNAL_ALERT_SECRET: z.string().min(32).optional(),
   SHIPPING_MODE: z.enum(['manual', 'shiprocket']).default('manual'),
   SHIPROCKET_MODE: z.enum(['mock', 'live']).default('mock'),
   SHIPROCKET_EMAIL: z.string().email().optional(),
