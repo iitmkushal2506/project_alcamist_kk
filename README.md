@@ -1033,3 +1033,29 @@ To finish it in 2 minutes:
 - **Benchmark note:** `https://project-alcamist-store-kk.vercel.app/` returned HTTP `404 DEPLOYMENT_NOT_FOUND` (`X-Vercel-Id: bom1::...`), and no live admin URL is configured locally — so live deployed before/after numbers could not be measured here (and changes are uncommitted per instructions). See final reply for local baseline/after measurements against live Tokyo Supabase.
 - **What you need to do manually:** Provide the current live storefront & admin Vercel URLs if you want deployed measurements, and explicitly approve commit/push so Vercel redeploys into `hnd1`.
 - **What comes next:** Await commit/push approval and live deployed URLs for post-deploy verification.
+
+### Step 44 — 2026-12-27 — Polish Checkout Page Layout & Fix Promo Code Label Overlap (Uncommitted)
+- **What was done:**
+  - Fixed the inline label collision on `/checkout` (`CheckoutClient.tsx`): `<span className="font-bold">Promo code (optional)</span>` previously sat inline beside `<input className="... sm:max-w-xs" />` with zero gap.
+  - Switched all labels to crisp stacked `block` typography (`text-xs font-extrabold uppercase tracking-[0.06em]`) with consistent `h-12` (`min-h-[48px]`) inputs and focus rings.
+  - Grouped the Delivery Details form inside a cohesive rounded white card (`1 · Contact`, `2 · Delivery Address`, `3 · Promo Code`) matching the sticky right-hand `Order Summary` card.
+  - Balanced the address row (`sm:grid-cols-12`: 5 City / 4 State / 3 PIN) and replaced the cramped native select arrow with `appearance-none pr-10` + aligned `ChevronDown`.
+  - Added a `normal-case` promo placeholder, subtle clear (`X`) button, server-verification helper note, promo badge inside Order Summary when entered, item count pill, and dynamic free-delivery remaining indicator.
+  - Preserved all Razorpay/Cashfree/PIN-check/validation logic unchanged.
+- **Files created or changed:**
+  - `apps/storefront/src/components/CheckoutClient.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** Verified clean (see final reply).
+- **What you need to do manually:** Review `/checkout` locally on `http://localhost:3000/checkout` and confirm when ready to commit & push.
+- **What comes next:** Await explicit commit/push approval.
+
+### Step 45 — 2026-12-27 — Add Non-Guaranteed 7 Working Days Delivery Note After Payment (Uncommitted)
+- **What was done:** Added a calm, honest delivery estimate callout on `/order-success` (`apps/storefront/src/app/order-success/page.tsx`) shown when `paymentStatus === 'paid'`: states we aim to deliver within 7 working days without guaranteeing an exact date, and asks customers for patience while the order is fulfilled.
+- **Files created or changed:**
+  - `apps/storefront/src/app/order-success/page.tsx`
+  - `README.md`
+- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0**. **Not committed or pushed.**
+- **Test, lint and build results:** Verified clean (see final reply).
+- **What you need to do manually:** Review alongside Step 44's `/checkout` fixes and confirm when ready to commit & push.
+- **What comes next:** Await explicit commit/push approval.

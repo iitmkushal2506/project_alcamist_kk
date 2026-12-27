@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Lock, MapPin, ShoppingBag, Truck } from 'lucide-react';
+import { ChevronDown, Lock, MapPin, ShieldCheck, ShoppingBag, Truck, X } from 'lucide-react';
 import {
   BRAND_NAME,
   calculateOrderTotals,
@@ -381,267 +381,355 @@ export function CheckoutClient({
     }
   };
 
+  const inputClass =
+    'mt-1.5 block h-12 min-h-[48px] w-full rounded-xl border border-black/15 bg-white px-3.5 text-base text-[#0B0B0F] placeholder:text-black/40 transition-colors focus:border-[#0B0B0F] focus:outline-none focus:ring-2 focus:ring-[#0B0B0F]/10';
+  const labelTextClass = 'block text-xs font-extrabold uppercase tracking-[0.06em] text-[#0B0B0F]/80';
+
+  const remainingForFreeShipping = Math.max(
+    0,
+    freeShippingThresholdPaise - estimate.subtotalPaise,
+  );
+
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-12">
-      <div className="lg:col-span-7">
-        <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#0B0B0F]/60">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="mb-8">
+        <p className="inline-flex rounded-full bg-[#B6F000] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
           Guest Checkout · Prepaid Only
         </p>
-        <h1 className="mt-2 font-display text-4xl font-extrabold text-[#0B0B0F]">
+        <h1 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.02em] text-[#0B0B0F] sm:text-5xl">
           Delivery Details
         </h1>
-        <p className="mt-2 text-sm text-[#0B0B0F]/70">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#0B0B0F]/70">
           No account or email needed. Enter your mobile number so you can track your order anytime
-          at <code>/track-order</code>.
+          at <code className="rounded bg-black/5 px-1.5 py-0.5 text-xs font-semibold">/track-order</code>.
         </p>
-
-        {error && (
-          <div
-            role="alert"
-            className="mt-5 rounded-2xl border border-[#FF4D5A] bg-[#FF4D5A]/10 px-4 py-3 text-sm font-medium text-[#0B0B0F]"
-          >
-            {error}
-          </div>
-        )}
-
-        {statusNote && (
-          <div
-            role="status"
-            className="mt-5 rounded-2xl border border-[#FF8A00] bg-[#FF8A00]/10 px-4 py-3 text-sm font-medium text-[#0B0B0F]"
-          >
-            {statusNote}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm">
-              <span className="font-bold text-[#0B0B0F]">Full name *</span>
-              <input
-                type="text"
-                required
-                autoComplete="name"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Your full name"
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
-              />
-            </label>
-
-            <label className="block text-sm">
-              <span className="font-bold text-[#0B0B0F]">Mobile number (India) *</span>
-              <input
-                type="tel"
-                required
-                inputMode="numeric"
-                autoComplete="tel"
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="10-digit mobile number"
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
-              />
-            </label>
-          </div>
-
-          <label className="block text-sm">
-            <span className="font-bold text-[#0B0B0F]">Flat / House no. &amp; Street *</span>
-            <input
-              type="text"
-              required
-              autoComplete="street-address"
-              value={addressLine1}
-              onChange={(e) => setAddressLine1(e.target.value)}
-              placeholder="House / flat number and street"
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
-            />
-          </label>
-
-          <label className="block text-sm">
-            <span className="font-bold text-[#0B0B0F]">Landmark / Apartment (optional)</span>
-            <input
-              type="text"
-              autoComplete="address-line2"
-              value={addressLine2}
-              onChange={(e) => setAddressLine2(e.target.value)}
-              placeholder="Nearby landmark"
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
-            />
-          </label>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <label className="block text-sm">
-              <span className="font-bold text-[#0B0B0F]">Locality / City *</span>
-              <input
-                type="text"
-                required
-                autoComplete="address-level2"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="Locality or city"
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
-              />
-            </label>
-
-            <label className="block text-sm">
-              <span className="font-bold text-[#0B0B0F]">State *</span>
-              <select
-                required
-                autoComplete="address-level1"
-                value={state}
-                onChange={(e) => setState(e.target.value)}
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
-              >
-                <option value="">Select state</option>
-                {INDIAN_STATES_AND_UTS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block text-sm">
-              <span className="font-bold text-[#0B0B0F]">PIN code *</span>
-              <input
-                type="text"
-                required
-                inputMode="numeric"
-                autoComplete="postal-code"
-                pattern="[1-9][0-9]{5}"
-                maxLength={6}
-                value={pincode}
-                onChange={(e) => {
-                  const next = e.target.value.replace(/\D/g, '').slice(0, 6);
-                  setPincode(next);
-                  setPinState(next.length === 6 ? { status: 'checking' } : { status: 'idle' });
-                }}
-                placeholder="6-digit PIN"
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none"
-              />
-            </label>
-          </div>
-
-          {pinState.status === 'checking' && (
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-[#0B0B0F]/65">
-              <MapPin className="h-3.5 w-3.5" /> Checking PIN code...
-            </p>
-          )}
-          {pinState.status === 'ok' && (
-            <p className="flex items-center gap-1.5 text-xs font-bold text-[#00875A]">
-              <MapPin className="h-3.5 w-3.5" /> {pinState.message}
-            </p>
-          )}
-          {pinState.status === 'unserved' && (
-            <p
-              role="alert"
-              className="flex items-center gap-1.5 rounded-xl border border-[#FF4D5A] bg-[#FF4D5A]/10 px-3 py-2 text-xs font-bold text-[#0B0B0F]"
-            >
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FF4D5A]" /> {pinState.message}
-            </p>
-          )}
-
-          <label className="block text-sm">
-            <span className="font-bold text-[#0B0B0F]">Promo code (optional)</span>
-            <input
-              type="text"
-              autoCapitalize="characters"
-              autoCorrect="off"
-              spellCheck={false}
-              value={promoCode}
-              onChange={(e) => setPromoCode(e.target.value)}
-              placeholder="Enter code"
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-base uppercase text-[#0B0B0F] focus:border-[#0B0B0F] focus:outline-none sm:max-w-xs"
-            />
-          </label>
-
-          <button
-            type="submit"
-            disabled={submitting || isPinBlocked}
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0B0B0F] px-6 py-4 text-sm font-extrabold uppercase tracking-[0.06em] text-white transition-transform [@media(hover:hover)]:hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Lock className="h-4 w-4" />
-            {submitting
-              ? 'Opening Secure Checkout...'
-              : pinState.status === 'unserved'
-                ? 'PIN Code Not Serviceable'
-                : `Pay Prepaid · Est. ${formatInr(estimate.totalPaise)}`}
-          </button>
-
-          <p className="text-center text-[11px] font-medium text-[#0B0B0F]/60">
-            Final prices, stock, promo discounts, and delivery fees are re-verified on our server
-            before secure online payment. No Cash on Delivery.
-          </p>
-        </form>
       </div>
 
-      <aside className="lg:col-span-5">
-        <div className="rounded-3xl border border-black/10 bg-[#F4F5F7] p-6">
-          <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">Order Summary</h2>
-          <ul className="mt-5 divide-y divide-black/10">
-            {items.map((item) => {
-              const thumb =
-                getProductPhotoPath(item.category, item.variantTitle) ??
-                '/images/products/roll-on-crystal.webp';
-              return (
-                <li key={item.variantId} className="flex items-center justify-between gap-3 py-3 text-sm">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div
-                      className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-black/10"
-                      style={{ backgroundColor: getProductFrameBg(thumb) }}
-                    >
-                      <Image
-                        src={thumb}
-                        alt={`${item.productName} — ${item.variantTitle}`}
-                        fill
-                        sizes="56px"
-                        className="object-contain object-center"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate font-bold text-[#0B0B0F]">{item.productName}</p>
-                      <p className="text-xs text-[#0B0B0F]/60">
-                        {item.variantTitle} × {item.quantity}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="shrink-0 font-bold text-[#0B0B0F]">
-                    {formatInr(item.pricePaise * item.quantity)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="mt-4 space-y-2 border-t border-black/10 pt-4 text-sm">
-            <div className="flex justify-between text-[#0B0B0F]/75">
-              <span>Subtotal</span>
-              <span>{formatInr(estimate.subtotalPaise)}</span>
+      <div className="grid items-start gap-8 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          {error && (
+            <div
+              role="alert"
+              className="mb-5 rounded-2xl border border-[#FF4D5A] bg-[#FF4D5A]/10 px-4 py-3 text-sm font-medium text-[#0B0B0F]"
+            >
+              {error}
             </div>
-            <div className="flex justify-between text-[#0B0B0F]/75">
-              <span>Delivery</span>
-              <span>
-                {estimate.shippingPaise === 0 ? (
-                  <span className="font-bold text-[#00875A]">Free</span>
-                ) : (
-                  formatInr(estimate.shippingPaise)
-                )}
+          )}
+
+          {statusNote && (
+            <div
+              role="status"
+              className="mb-5 rounded-2xl border border-[#FF8A00] bg-[#FF8A00]/10 px-4 py-3 text-sm font-medium text-[#0B0B0F]"
+            >
+              {statusNote}
+            </div>
+          )}
+
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-6 rounded-3xl border border-black/10 bg-white p-5 shadow-sm sm:p-7"
+          >
+            {/* Contact */}
+            <div className="space-y-4">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]/50">
+                1 · Contact
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block min-w-0">
+                  <span className={labelTextClass}>Full name *</span>
+                  <input
+                    type="text"
+                    required
+                    autoComplete="name"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Your full name"
+                    className={inputClass}
+                  />
+                </label>
+
+                <label className="block min-w-0">
+                  <span className={labelTextClass}>Mobile number (India) *</span>
+                  <input
+                    type="tel"
+                    required
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    placeholder="10-digit mobile number"
+                    className={inputClass}
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* Address */}
+            <div className="space-y-4 border-t border-black/10 pt-6">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]/50">
+                2 · Delivery Address
+              </p>
+
+              <label className="block">
+                <span className={labelTextClass}>Flat / House no. &amp; Street *</span>
+                <input
+                  type="text"
+                  required
+                  autoComplete="street-address"
+                  value={addressLine1}
+                  onChange={(e) => setAddressLine1(e.target.value)}
+                  placeholder="House / flat number and street"
+                  className={inputClass}
+                />
+              </label>
+
+              <label className="block">
+                <span className={labelTextClass}>Landmark / Apartment (optional)</span>
+                <input
+                  type="text"
+                  autoComplete="address-line2"
+                  value={addressLine2}
+                  onChange={(e) => setAddressLine2(e.target.value)}
+                  placeholder="Nearby landmark"
+                  className={inputClass}
+                />
+              </label>
+
+              <div className="grid gap-4 sm:grid-cols-12">
+                <label className="block min-w-0 sm:col-span-5">
+                  <span className={labelTextClass}>Locality / City *</span>
+                  <input
+                    type="text"
+                    required
+                    autoComplete="address-level2"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="Locality or city"
+                    className={inputClass}
+                  />
+                </label>
+
+                <label className="block min-w-0 sm:col-span-4">
+                  <span className={labelTextClass}>State *</span>
+                  <div className="relative mt-1.5">
+                    <select
+                      required
+                      autoComplete="address-level1"
+                      value={state}
+                      onChange={(e) => setState(e.target.value)}
+                      className="block h-12 min-h-[48px] w-full appearance-none rounded-xl border border-black/15 bg-white pl-3.5 pr-10 text-base text-[#0B0B0F] transition-colors focus:border-[#0B0B0F] focus:outline-none focus:ring-2 focus:ring-[#0B0B0F]/10"
+                    >
+                      <option value="">Select state</option>
+                      {INDIAN_STATES_AND_UTS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0B0B0F]/55"
+                    />
+                  </div>
+                </label>
+
+                <label className="block min-w-0 sm:col-span-3">
+                  <span className={labelTextClass}>PIN code *</span>
+                  <input
+                    type="text"
+                    required
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    pattern="[1-9][0-9]{5}"
+                    maxLength={6}
+                    value={pincode}
+                    onChange={(e) => {
+                      const next = e.target.value.replace(/\D/g, '').slice(0, 6);
+                      setPincode(next);
+                      setPinState(next.length === 6 ? { status: 'checking' } : { status: 'idle' });
+                    }}
+                    placeholder="6-digit PIN"
+                    className={inputClass}
+                  />
+                </label>
+              </div>
+
+              {pinState.status === 'checking' && (
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#0B0B0F]/65">
+                  <MapPin className="h-3.5 w-3.5" /> Checking PIN code...
+                </p>
+              )}
+              {pinState.status === 'ok' && (
+                <p className="flex items-center gap-1.5 rounded-xl bg-[#00875A]/10 px-3 py-2 text-xs font-bold text-[#00875A]">
+                  <MapPin className="h-3.5 w-3.5 shrink-0" /> {pinState.message}
+                </p>
+              )}
+              {pinState.status === 'unserved' && (
+                <p
+                  role="alert"
+                  className="flex items-center gap-1.5 rounded-xl border border-[#FF4D5A] bg-[#FF4D5A]/10 px-3 py-2 text-xs font-bold text-[#0B0B0F]"
+                >
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FF4D5A]" /> {pinState.message}
+                </p>
+              )}
+            </div>
+
+            {/* Promo code */}
+            <div className="space-y-2 border-t border-black/10 pt-6">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]/50">
+                3 · Promo Code
+              </p>
+              <div className="block">
+                <label htmlFor="checkout-promo-code" className={labelTextClass}>
+                  Promo code (optional)
+                </label>
+                <div className="relative mt-1.5 w-full sm:max-w-sm">
+                  <input
+                    id="checkout-promo-code"
+                    type="text"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={promoCode}
+                    onChange={(e) => setPromoCode(e.target.value)}
+                    placeholder="Enter promo code"
+                    className="block h-12 min-h-[48px] w-full rounded-xl border border-black/15 bg-white pl-3.5 pr-10 text-base uppercase tracking-[0.04em] text-[#0B0B0F] placeholder:normal-case placeholder:tracking-normal placeholder:text-black/40 transition-colors focus:border-[#0B0B0F] focus:outline-none focus:ring-2 focus:ring-[#0B0B0F]/10"
+                  />
+                  {promoCode && (
+                    <button
+                      type="button"
+                      onClick={() => setPromoCode('')}
+                      aria-label="Clear promo code"
+                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#0B0B0F]/55 hover:bg-black/5 hover:text-[#0B0B0F]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+                <p className="mt-1.5 text-xs text-[#0B0B0F]/60">
+                  Discounts are checked and applied on the server when payment opens.
+                </p>
+              </div>
+            </div>
+
+            <div className="border-t border-black/10 pt-6">
+              <button
+                type="submit"
+                disabled={submitting || isPinBlocked}
+                className="flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0B0B0F] px-6 py-4 text-sm font-extrabold uppercase tracking-[0.06em] text-white transition-transform active:scale-[0.99] [@media(hover:hover)]:hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Lock className="h-4 w-4" />
+                {submitting
+                  ? 'Opening Secure Checkout...'
+                  : pinState.status === 'unserved'
+                    ? 'PIN Code Not Serviceable'
+                    : `Pay Prepaid · Est. ${formatInr(estimate.totalPaise)}`}
+              </button>
+
+              <p className="mt-3 text-center text-[11px] leading-relaxed font-medium text-[#0B0B0F]/60">
+                Final prices, stock, promo discounts, and delivery fees are re-verified on our
+                server before secure online payment. No Cash on Delivery.
+              </p>
+            </div>
+          </form>
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:col-span-5">
+          <div className="rounded-3xl border border-black/10 bg-[#F4F5F7] p-5 sm:p-7">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">Order Summary</h2>
+              <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#0B0B0F]/70">
+                {items.reduce((sum, i) => sum + i.quantity, 0)} item
+                {items.reduce((sum, i) => sum + i.quantity, 0) === 1 ? '' : 's'}
               </span>
             </div>
-            <div className="flex justify-between border-t border-black/10 pt-3 text-base font-extrabold text-[#0B0B0F]">
-              <span>Estimated Total</span>
-              <span>{formatInr(estimate.totalPaise)}</span>
+
+            <ul className="mt-5 divide-y divide-black/10">
+              {items.map((item) => {
+                const thumb =
+                  getProductPhotoPath(item.category, item.variantTitle) ??
+                  '/images/products/roll-on-crystal.webp';
+                return (
+                  <li
+                    key={item.variantId}
+                    className="flex items-center justify-between gap-3 py-3.5 text-sm"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-black/10"
+                        style={{ backgroundColor: getProductFrameBg(thumb) }}
+                      >
+                        <Image
+                          src={thumb}
+                          alt={`${item.productName} — ${item.variantTitle}`}
+                          fill
+                          sizes="56px"
+                          className="object-contain object-center"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate font-bold text-[#0B0B0F]">{item.productName}</p>
+                        <p className="text-xs text-[#0B0B0F]/60">
+                          {item.variantTitle} × {item.quantity}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-bold text-[#0B0B0F]">
+                      {formatInr(item.pricePaise * item.quantity)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="mt-4 space-y-2 border-t border-black/10 pt-4 text-sm">
+              <div className="flex justify-between text-[#0B0B0F]/75">
+                <span>Subtotal</span>
+                <span className="font-medium text-[#0B0B0F]">
+                  {formatInr(estimate.subtotalPaise)}
+                </span>
+              </div>
+              <div className="flex justify-between text-[#0B0B0F]/75">
+                <span>Delivery</span>
+                <span>
+                  {estimate.shippingPaise === 0 ? (
+                    <span className="font-bold text-[#00875A]">Free</span>
+                  ) : (
+                    formatInr(estimate.shippingPaise)
+                  )}
+                </span>
+              </div>
+              {promoCode.trim() && (
+                <div className="flex items-center justify-between gap-2 text-xs text-[#0B0B0F]/75">
+                  <span>Promo code</span>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 font-mono font-bold uppercase text-[#0B0B0F]">
+                    {promoCode.trim()} · verified at payment
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-black/10 pt-3 text-base font-extrabold text-[#0B0B0F]">
+                <span>Estimated Total</span>
+                <span>{formatInr(estimate.totalPaise)}</span>
+              </div>
+            </div>
+
+            <div className="mt-5 space-y-2.5 rounded-2xl bg-white p-4 text-xs leading-relaxed text-[#0B0B0F]/75">
+              <div className="flex items-start gap-2.5">
+                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#00875A]" />
+                <p>
+                  {remainingForFreeShipping === 0
+                    ? 'You qualify for free delivery on this order.'
+                    : `Add ${formatInr(remainingForFreeShipping)} more for free delivery (free above ${formatInr(freeShippingThresholdPaise)}).`}
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0B0B0F]" />
+                <p>Prepaid UPI, cards &amp; netbanking via secure online payment.</p>
+              </div>
             </div>
           </div>
-
-          <div className="mt-5 flex items-start gap-2 rounded-2xl bg-white p-3.5 text-xs text-[#0B0B0F]/75">
-            <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#00875A]" />
-            <p>
-              Free delivery above {formatInr(freeShippingThresholdPaise)}. Delivery is checked
-              against serviceable PIN codes before secure online payment.
-            </p>
-          </div>
-        </div>
-      </aside>
+        </aside>
+      </div>
     </div>
   );
 }

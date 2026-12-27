@@ -108,6 +108,16 @@ export default async function OrderSuccessPage({
           'No confirmed payment was received for this order. You can return to checkout to try again securely with UPI, card, or netbanking.'}
       </p>
 
+      {isPaid && (
+        <div className="mx-auto mt-5 max-w-md rounded-2xl border border-black/10 bg-[#F4F5F7] px-4 py-3.5 text-sm leading-relaxed text-[#0B0B0F]/80">
+          <p className="font-bold text-[#0B0B0F]">Estimated delivery: within 7 working days</p>
+          <p className="mt-1">
+            We do not guarantee an exact delivery date, though we try our best to fulfil every
+            order within 7 working days. Please be patient while we prepare your order.
+          </p>
+        </div>
+      )}
+
       {orderNumber && (
         <>
           <div className="mt-6 rounded-2xl bg-[#0B0B0F] px-5 py-4 text-white">
