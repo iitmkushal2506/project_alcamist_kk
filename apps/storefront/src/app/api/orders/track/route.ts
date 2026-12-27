@@ -41,8 +41,9 @@ export async function POST(request: Request) {
 
   const supabase = createServiceSupabaseClient();
 
-  // Single embedded query strictly matching BOTH order_number and customer_phone server-side;
-  // returns ONLY minimal safe fields (no street address, internal notes, or raw customer phone).
+  // Single embedded query strictly matching BOTH order_number and customer_phone server-side,
+  // excluding unpaid orders (pending/failed/abandoned) so no details leak before payment.
+  // Returns ONLY minimal safe fields (no street address, internal notes, or raw customer phone).
   const { data: order, error } = await supabase
     .from('orders')
     .select(
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
     )
     .eq('order_number', parsed.data.orderNumber)
     .eq('customer_phone', parsed.data.phone)
+    .in('payment_status', ['paid', 'needs_review', 'refund_pending', 'refunded'])
     .order('occurred_at', { referencedTable: 'order_events', ascending: true })
     .maybeSingle();
 

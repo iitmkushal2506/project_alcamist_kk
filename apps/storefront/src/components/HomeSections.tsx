@@ -5,10 +5,6 @@ import type { ArticleRow, ReviewRow } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import { SOCIAL_REVIEW_VIDEOS } from '@/lib/social-videos';
 import { LineupPosterShowcase } from './LineupPosterShowcase';
-import {
-  PreviewReelsCarousel,
-  PreviewWrittenReviewsCarousel,
-} from './ReviewsPreviewCarousels';
 import { ScrollReveal } from './ScrollReveal';
 import { SocialVideoReviews } from './SocialVideoReviews';
 import { WrittenReviewsCarousel } from './WrittenReviewsCarousel';
@@ -88,7 +84,7 @@ const BRAND_PRINCIPLES = [
 
 /**
  * Pure Server Component for lower editorial sections.
- * Shows clean layout-preview frames for Reviews & Reels when no real data exists yet.
+ * Hides the Reviews & Reels section completely when no real reviews or videos exist yet.
  */
 export function TrustEditorialSections({
   reviews,
@@ -103,46 +99,34 @@ export function TrustEditorialSections({
 }) {
   const realReviews = reviews.filter((r) => !r.is_placeholder);
   const realVideos = SOCIAL_REVIEW_VIDEOS.filter((v) => v.url.trim().length > 0);
+  const hasRealFeedback = realReviews.length > 0 || realVideos.length > 0;
 
   return (
     <>
-      {/* Reviews — shown with neutral empty layout preview frames until real reviews/videos are added */}
-      <section className="border-t border-black/10 bg-white py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="inline-flex rounded-full bg-[#00C2B8] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
-                {realReviews.length > 0 || realVideos.length > 0
-                  ? 'Verified Feedback'
-                  : 'Reviews · Layout Preview'}
-              </p>
-              <h2 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-5xl">
-                Real feedback lives here.
-              </h2>
+      {/* Reviews — rendered only when verified real reviews or videos exist */}
+      {hasRealFeedback && (
+        <section className="border-t border-black/10 bg-white py-16 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="inline-flex rounded-full bg-[#00C2B8] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
+                  Verified Feedback
+                </p>
+                <h2 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-5xl">
+                  Real feedback lives here.
+                </h2>
+              </div>
             </div>
-            {realReviews.length === 0 && realVideos.length === 0 && (
-              <span className="text-xs font-semibold text-[#0B0B0F]/60">
-                Empty preview frames — no fabricated reviews shown.
-              </span>
-            )}
+
+            {realVideos.length > 0 && <SocialVideoReviews videos={realVideos} />}
+
+            {realReviews.length > 0 && <WrittenReviewsCarousel reviews={realReviews} />}
           </div>
-
-          {realVideos.length > 0 ? (
-            <SocialVideoReviews videos={realVideos} />
-          ) : (
-            <PreviewReelsCarousel />
-          )}
-
-          {realReviews.length > 0 ? (
-            <WrittenReviewsCarousel reviews={realReviews} />
-          ) : (
-            <PreviewWrittenReviewsCarousel />
-          )}
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Interactive official product poster showcase */}
-      <section className="bg-white pb-16 sm:pb-24">
+      <section className="border-t border-black/10 bg-white py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <LineupPosterShowcase />
         </div>

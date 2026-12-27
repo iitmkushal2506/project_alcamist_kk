@@ -1236,6 +1236,20 @@ To finish it in 2 minutes:
 - **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
 - **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
 
-### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
-- **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
-- **Commands run:** `npm run typecheck --workspace=@alcamist/storefront; npm run lint --workspace=@alcamist/storefront; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0** (`62/62` tests). **Not committed or pushed.**
+### Step 53 — 2026-12-27 — Live End-to-End Audit & Fixes
+- **What was done:** Ran a full live end-to-end audit against `https://project-alcamist-kk.vercel.app` and `https://project-alcamist-kk-zk8n.vercel.app` (pages, headers, images, OG/JSON-LD, checkout API rules, forged webhook rejection, tracking, rate limiting, anon Supabase RLS, 24 client JS chunks secret scan, response times). Found and fixed **2 real bugs** with automated regression tests:
+  1. **Hidden empty Reviews & Reels preview frames (`apps/storefront/src/components/HomeSections.tsx`):** Removed `PreviewReelsCarousel` and `PreviewWrittenReviewsCarousel` rendering when `realReviews.length === 0 && realVideos.length === 0` so no empty preview frames appear on `/`.
+  2. **Blocked unpaid orders on tracking API (`apps/storefront/src/app/api/orders/track/route.ts`):** Added `.in('payment_status', ['paid', 'needs_review', 'refund_pending', 'refunded'])` so `pending`, `failed`, and `abandoned` orders return the exact same generic `404` as wrong order/phone with zero data leaked.
+- **Files created or changed:**
+  - `apps/storefront/src/components/HomeSections.tsx`
+  - `apps/storefront/src/app/api/orders/track/route.ts`
+  - `tests/e2e-audit-regressions.test.ts` (new)
+  - `README.md`
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. Committed and pushed to `origin/main` to deploy on Vercel.
+- **Test, lint and build results:**
+  - `npm run typecheck`: **PASS** (all 3 workspaces).
+  - `npm run lint`: **PASS** (0 errors, 1 pre-existing warning on `apps/admin/src/components/LoginForm.tsx:45`).
+  - `npm test`: **PASS** — 10 test files, **64/64 tests passed**.
+  - `npm run build`: **PASS** — `apps/storefront` (29 routes) & `apps/admin` (15 routes + `Proxy`).
+- **What you need to do manually:** Run the 3 Razorpay test-mode browser payments (success / fail / closed modal), verify layouts on your phone (`360–1280px`), test authenticated Admin UI clicks, and clean up the listed test orders when ready.
+- **What comes next:** Await Razorpay test-payment verification and client go-live details.
