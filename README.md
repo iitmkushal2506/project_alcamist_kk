@@ -1365,3 +1365,7 @@ To finish it in 2 minutes:
   - **Tests:** Added `tests/prebooking-mode.test.ts` (email template, schema, gateway-skip, abuse checks, revenue exclusion, PGlite atomic stock/idempotency/cancel-restore/phone-cap).
 - **What you need to do manually:** Run `supabase/migrations/20261230000004_prebooking_mode.sql` in the Supabase SQL Editor. No new environment variables needed!
 - **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
+
+### Step 68 — 2026-12-30 — Live 48-Hour Sale Countdown Timer & Admin Quick Presets (Uncommitted)
+- **What was done:** Added a hydration-safe ticking countdown timer (`SaleCountdown.tsx`) shown across the **lime marquee**, **Festival Offer pop-up**, and **`/offers` hero banner**, plus upgraded Admin **Festival Offers** (`FestivalOfferForm.tsx`) from `date` to `datetime-local` with 1-click **`+24h`**, **`+48h`**, **`+72h`**, **`+7 Days`**, and **`Clear`** buttons and an active IST countdown badge on the status strip. Added migration `supabase/migrations/20261230000005_set_48h_sale_countdown.sql` setting a **48-hour countdown** on the live sale, and unit tests in `tests/festival-offers.test.ts`.
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**

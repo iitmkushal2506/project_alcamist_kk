@@ -1,4 +1,5 @@
 import {
+  getActiveFestivalOffer,
   getActiveProducts,
   getActiveSocialVideos,
   getApprovedReviews,
@@ -13,14 +14,16 @@ import { TrustEditorialSections } from '@/components/HomeSections';
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const [settings, products, reviews, articles, socialVideos, checkoutMode] = await Promise.all([
-    getStoreSettings(),
-    getActiveProducts(),
-    getApprovedReviews(),
-    getPublishedArticles(),
-    getActiveSocialVideos(),
-    getLiveCheckoutMode(),
-  ]);
+  const [settings, products, reviews, articles, socialVideos, checkoutMode, festivalOffer] =
+    await Promise.all([
+      getStoreSettings(),
+      getActiveProducts(),
+      getApprovedReviews(),
+      getPublishedArticles(),
+      getActiveSocialVideos(),
+      getLiveCheckoutMode(),
+      getActiveFestivalOffer(),
+    ]);
 
   const rollOn = products.find((p) => p.category === 'roll-on') ?? products[0];
 
@@ -29,6 +32,7 @@ export default async function HomePage() {
       <BoldHero
         rollOnProduct={rollOn}
         freeShippingThresholdPaise={settings.free_shipping_threshold_paise}
+        liveFestivalOffer={festivalOffer?.offer ?? null}
       />
 
       {/* Big Colour-Blocked Product Cards */}

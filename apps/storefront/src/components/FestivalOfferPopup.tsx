@@ -7,6 +7,7 @@ import { ArrowRight, Gift, X } from 'lucide-react';
 import type { ComboOfferRow, FestivalOfferRow } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import { describeComboSlots, getFestivalTheme } from '@alcamist/shared/offers';
+import { SaleCountdown } from './SaleCountdown';
 
 const SUPPRESSED_PATHS = ['/offers', '/checkout', '/order-success', '/track-order'];
 
@@ -94,6 +95,13 @@ export function FestivalOfferPopup({
           >
             {offer.headline}
           </h2>
+
+          <SaleCountdown
+            endsAt={offer.ends_at}
+            variant="popup"
+            badgeBg={theme.badgeBg}
+            badgeText={theme.badgeText}
+          />
 
           {offer.subheadline && (
             <p className="mt-2 text-xs font-medium leading-relaxed sm:text-sm" style={{ color: theme.mutedText }}>

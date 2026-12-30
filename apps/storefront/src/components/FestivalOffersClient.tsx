@@ -12,6 +12,7 @@ import {
 } from '@alcamist/shared/offers';
 import { useCartStore } from '@/lib/cart-store';
 import { getProductFrameBg, getProductPhotoPath } from '@/lib/product-photos';
+import { SaleCountdown } from './SaleCountdown';
 
 interface VariantOption {
   variantId: string;
@@ -375,6 +376,8 @@ export function FestivalOffersClient({
                 {offer.subheadline}
               </p>
             )}
+
+            <SaleCountdown endsAt={offer.ends_at} variant="banner" />
 
             <div className="mt-6 flex flex-wrap gap-2.5">
               {combos.map((c) => (

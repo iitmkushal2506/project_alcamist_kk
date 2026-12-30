@@ -157,6 +157,19 @@ export default async function AdminOffersPage() {
               >
                 Pop-up: {offer.show_popup ? 'ON' : 'OFF'}
               </span>
+              {offer.ends_at && (
+                <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-900">
+                  Countdown ends:{' '}
+                  {new Date(offer.ends_at).toLocaleString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                    day: 'numeric',
+                    month: 'short',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                  })}{' '}
+                  IST
+                </span>
+              )}
             </div>
           </div>
 

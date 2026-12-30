@@ -10,12 +10,18 @@ import {
 import { updateFestivalOfferAction } from '@/app/actions';
 import { ConfirmActionForm } from '@/components/ConfirmActionForm';
 
-function toLocalDateInput(iso: string | null): string {
+function toLocalDateTimeInput(iso: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function addHoursToLocalInput(hours: number): string {
+  const target = new Date(Date.now() + hours * 3600 * 1000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}T${pad(target.getHours())}:${pad(target.getMinutes())}`;
 }
 
 export function FestivalOfferForm({ offer }: { offer: FestivalOfferRow }) {
@@ -24,7 +30,7 @@ export function FestivalOfferForm({ offer }: { offer: FestivalOfferRow }) {
   const [subheadline, setSubheadline] = useState(offer.subheadline);
   const [badgeText, setBadgeText] = useState(offer.badge_text);
   const [themeKey, setThemeKey] = useState<FestivalThemeKey>(offer.theme_key);
-  const [endsAt, setEndsAt] = useState(toLocalDateInput(offer.ends_at));
+  const [endsAt, setEndsAt] = useState(toLocalDateTimeInput(offer.ends_at));
 
   const theme = FESTIVAL_THEMES[themeKey] ?? FESTIVAL_THEMES['new-year'];
 
@@ -175,11 +181,11 @@ export function FestivalOfferForm({ offer }: { offer: FestivalOfferRow }) {
           </div>
         </div>
 
-        <label className="text-xs sm:col-span-1">
-          <span className="font-semibold text-espresso">Offer End Date (optional)</span>
+        <div className="text-xs sm:col-span-1">
+          <span className="font-semibold text-espresso">Sale Countdown / End Date &amp; Time (optional)</span>
           <div className="mt-1 flex items-center gap-2">
             <input
-              type="date"
+              type="datetime-local"
               name="endsAt"
               value={endsAt}
               onChange={(e) => setEndsAt(e.target.value)}
@@ -195,10 +201,28 @@ export function FestivalOfferForm({ offer }: { offer: FestivalOfferRow }) {
               </button>
             )}
           </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {[
+              { label: '24h', hours: 24 },
+              { label: '48h', hours: 48 },
+              { label: '72h', hours: 72 },
+              { label: '7 Days', hours: 168 },
+            ].map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => setEndsAt(addHoursToLocalInput(preset.hours))}
+                className="min-h-[34px] rounded-full border border-espresso/25 bg-white px-3 text-[11px] font-semibold text-espresso hover:bg-espresso hover:text-cream"
+              >
+                +{preset.label}
+              </button>
+            ))}
+          </div>
           <span className="mt-1 block text-[11px] text-espresso/60">
-            Leave blank to keep running until you turn it off.
+            Tap a quick button (e.g. +48h) to show a live ticking countdown on the marquee, pop-up,
+            and Offers page — then click <strong>Save Festival Settings</strong>.
           </span>
-        </label>
+        </div>
 
         <div className="flex flex-col justify-center gap-2 sm:col-span-1">
           <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-xs font-semibold text-espresso">

@@ -68,7 +68,7 @@ export const DEFAULT_FESTIVAL_OFFER: FestivalOfferRow = {
   is_active: true,
   show_popup: true,
   show_header_link: true,
-  ends_at: null,
+  ends_at: '2027-01-01T14:48:00.000Z',
   updated_at: NOW_ISO,
 };
 

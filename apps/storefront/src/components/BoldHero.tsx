@@ -1,14 +1,16 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ShoppingBag } from 'lucide-react';
-import type { ProductWithVariants } from '@alcamist/shared';
+import type { FestivalOfferRow, ProductWithVariants } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import { HERO_ROLL_ON_SWATCHES } from '@/lib/brand-theme';
 import { useCartStore } from '@/lib/cart-store';
 import { HeroIngredients, type HeroVariantKey } from './HeroIngredients';
 import { ProductArtwork } from './ProductArtwork';
+import { SaleCountdown } from './SaleCountdown';
 
 /**
  * Zero-dependency, GPU-composited hero (phones, tablets & laptops):
@@ -20,9 +22,11 @@ import { ProductArtwork } from './ProductArtwork';
 export function BoldHero({
   rollOnProduct,
   freeShippingThresholdPaise,
+  liveFestivalOffer,
 }: {
   rollOnProduct: ProductWithVariants | undefined;
   freeShippingThresholdPaise: number;
+  liveFestivalOffer?: FestivalOfferRow | null;
 }) {
   const addItem = useCartStore((s) => s.addItem);
   const heroRef = useRef<HTMLElement>(null);
@@ -137,6 +141,21 @@ export function BoldHero({
           >
             Mineral Alum · Scroll to Morph ↓
           </p>
+
+          {liveFestivalOffer?.is_active && liveFestivalOffer.ends_at && (
+            <div className="mt-2.5">
+              <Link
+                href="/offers"
+                className="inline-flex transition-transform active:scale-[0.98] [@media(hover:hover)]:hover:scale-[1.02]"
+              >
+                <SaleCountdown
+                  endsAt={liveFestivalOffer.ends_at}
+                  variant="hero"
+                  badgeText={`${liveFestivalOffer.festival_name || 'Sale'} ends in`}
+                />
+              </Link>
+            </div>
+          )}
 
           <h1 className="mt-3 break-words font-display text-[2.25rem] font-extrabold leading-[0.98] tracking-[-0.03em] min-[390px]:text-4xl sm:mt-4 sm:text-6xl lg:text-7xl">
             Raw stone.

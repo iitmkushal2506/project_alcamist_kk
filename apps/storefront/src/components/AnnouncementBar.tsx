@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { FestivalOfferRow, PromotionRow } from '@alcamist/shared';
+import { SaleCountdown } from './SaleCountdown';
 
 /**
  * Lime #B6F000 promo marquee driven strictly by active database promotions
@@ -13,13 +14,14 @@ export function AnnouncementBar({
   promotions: PromotionRow[];
   liveFestivalOffer?: FestivalOfferRow | null;
 }) {
-  const entries: Array<{ text: string; href?: string }> = [];
+  const entries: Array<{ text: string; href?: string; showCountdown?: boolean }> = [];
 
   if (liveFestivalOffer?.is_active) {
     const label = liveFestivalOffer.festival_name.trim() || 'Festival Sale';
     entries.push({
       text: `${label} is LIVE — Build your combo →`,
       href: '/offers',
+      showCountdown: Boolean(liveFestivalOffer.ends_at),
     });
   }
 
@@ -44,8 +46,11 @@ export function AnnouncementBar({
         {repeated.map((item, idx) => (
           <span key={idx} className="inline-flex shrink-0 items-center gap-8 whitespace-nowrap">
             {item.href ? (
-              <Link href={item.href} className="hover:underline">
-                {item.text}
+              <Link href={item.href} className="inline-flex items-center gap-2 hover:underline">
+                <span>{item.text}</span>
+                {item.showCountdown && (
+                  <SaleCountdown endsAt={liveFestivalOffer?.ends_at} variant="marquee" />
+                )}
               </Link>
             ) : (
               <span>{item.text}</span>

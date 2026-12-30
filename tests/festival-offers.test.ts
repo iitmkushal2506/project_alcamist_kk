@@ -12,6 +12,7 @@ import {
   splitPaiseAcrossItems,
 } from '@alcamist/shared';
 import { DEFAULT_COMBO_OFFERS, DEFAULT_FESTIVAL_OFFER } from '../apps/storefront/src/lib/store-data';
+import { computeTimeLeft } from '../apps/storefront/src/components/SaleCountdown';
 
 describe('Festival Offers & Mix-and-Match Combos', () => {
   it('splits combo prices exactly in integer paise with zero rounding drift', () => {
@@ -144,5 +145,25 @@ describe('Festival Offers & Mix-and-Match Combos', () => {
     );
     expect(headerSrc).toContain('useCartStore((s) => s.combos)');
     expect(headerSrc).toContain('(combos ?? []).reduce((sum, combo) => sum + combo.quantity, 0)');
+  });
+
+  it('computes 48-hour live sale countdown accurately and expires cleanly', () => {
+    const base = Date.parse('2026-12-30T14:48:00.000Z');
+    const in48h = '2027-01-01T14:48:00.000Z';
+    const left = computeTimeLeft(in48h, base);
+    expect(left.expired).toBe(false);
+    expect(left.totalHours).toBe(48);
+    expect(left.days).toBe(2);
+    expect(left.minutes).toBe(0);
+    expect(left.seconds).toBe(0);
+
+    const expired = computeTimeLeft(in48h, base + 49 * 3600 * 1000);
+    expect(expired.expired).toBe(true);
+
+    const sql = readFileSync(
+      path.resolve(process.cwd(), 'supabase/migrations/20261230000005_set_48h_sale_countdown.sql'),
+      'utf8',
+    );
+    expect(sql).toContain("interval '48 hours'");
   });
 });
