@@ -23,6 +23,8 @@ function getAlertSubject(payload: MerchantOrderAlertPayload): string {
   switch (payload.alertType) {
     case 'order_paid':
       return `Alumist · Paid Order ${payload.orderNumber} (${formatInr(payload.totalPaise)})`;
+    case 'order_prebooked':
+      return `Alumist · Pre-booking ${payload.orderNumber} (${formatInr(payload.totalPaise)})`;
     case 'order_needs_review':
       return `Alumist · Action Required: ${payload.orderNumber}`;
     case 'order_refunded':
@@ -39,9 +41,11 @@ export function buildMerchantAlertEmailContent(payload: MerchantOrderAlertPayloa
   const heading =
     payload.alertType === 'order_paid'
       ? 'New Paid Order'
-      : payload.alertType === 'order_needs_review'
-        ? 'Order Needs Review'
-        : 'Order Refunded';
+      : payload.alertType === 'order_prebooked'
+        ? 'New Pre-booking'
+        : payload.alertType === 'order_needs_review'
+          ? 'Order Needs Review'
+          : 'Order Refunded';
 
   const itemsText = payload.items
     .map(
@@ -54,6 +58,7 @@ export function buildMerchantAlertEmailContent(payload: MerchantOrderAlertPayloa
   const textLines = [
     `${heading} — Alumist`,
     `Order: ${payload.orderNumber}`,
+    payload.alertType === 'order_prebooked' ? 'Payment: not taken (pre-booking)' : null,
     `Total: ${formatInr(payload.totalPaise)}`,
     `Customer: ${payload.customerName} (${payload.customerPhone})`,
     payload.reason ? `Reason: ${payload.reason}` : null,
@@ -75,6 +80,7 @@ export function buildMerchantAlertEmailContent(payload: MerchantOrderAlertPayloa
     <div style="font-family:system-ui,-apple-system,sans-serif;color:#0B0B0F;line-height:1.5;max-width:560px">
       <h2 style="margin:0 0 12px">${escapeHtml(heading)}</h2>
       <p style="margin:4px 0"><strong>Order:</strong> ${escapeHtml(payload.orderNumber)}</p>
+      ${payload.alertType === 'order_prebooked' ? '<p style="margin:4px 0"><strong>Payment:</strong> not taken (pre-booking)</p>' : ''}
       <p style="margin:4px 0"><strong>Total:</strong> ${escapeHtml(formatInr(payload.totalPaise))}</p>
       <p style="margin:4px 0"><strong>Customer:</strong> ${escapeHtml(payload.customerName)} (${escapeHtml(payload.customerPhone)})</p>
       ${payload.reason ? `<p style="margin:8px 0;padding:8px 12px;background:#FFF4E5;border-radius:8px"><strong>Reason:</strong> ${escapeHtml(payload.reason)}</p>` : ''}

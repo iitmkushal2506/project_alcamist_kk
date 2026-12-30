@@ -10,6 +10,7 @@ import { getProductFrameBg, getProductPhotoPathBySku } from '@/lib/product-photo
 
 interface TrackedOrderResponse {
   orderNumber: string;
+  isPrebooking?: boolean;
   paymentStatus: PaymentStatus;
   fulfillmentStatus: FulfillmentStatus;
   awbTrackingCode: string | null;
@@ -157,8 +158,16 @@ export function TrackOrderClient({ initialOrderNumber = '' }: { initialOrderNumb
               <p className="mt-0.5 text-xs text-[#0B0B0F]/65">Destination: {order.destination}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <span className="rounded-full bg-[#F4F5F7] px-3 py-1 text-xs font-bold text-[#0B0B0F]">
-                Payment: {PAYMENT_STATUS_LABELS[order.paymentStatus] ?? order.paymentStatus}
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                  order.isPrebooking || order.paymentStatus === 'not_required'
+                    ? 'bg-[#FFD166] text-[#0B0B0F]'
+                    : 'bg-[#F4F5F7] text-[#0B0B0F]'
+                }`}
+              >
+                {order.isPrebooking || order.paymentStatus === 'not_required'
+                  ? 'Pre-booking, payment not taken'
+                  : `Payment: ${PAYMENT_STATUS_LABELS[order.paymentStatus] ?? order.paymentStatus}`}
               </span>
               <span className="rounded-full bg-[#B6F000] px-3 py-1 text-xs font-extrabold text-[#0B0B0F]">
                 {FULFILLMENT_STATUS_LABELS[order.fulfillmentStatus] ?? order.fulfillmentStatus}

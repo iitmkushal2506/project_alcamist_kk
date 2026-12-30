@@ -1,6 +1,10 @@
 export type NotificationChannel = 'email' | 'whatsapp' | 'sms';
 
-export type MerchantAlertType = 'order_paid' | 'order_needs_review' | 'order_refunded';
+export type MerchantAlertType =
+  | 'order_paid'
+  | 'order_prebooked'
+  | 'order_needs_review'
+  | 'order_refunded';
 
 export interface EmailMessage {
   from: string;

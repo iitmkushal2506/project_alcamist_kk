@@ -6,6 +6,7 @@ import {
   splitPaiseAcrossItems,
   UNSERVED_PIN_MESSAGE,
   type ApplicablePromotion,
+  type CheckoutMode,
   type ComboOfferRow,
   type FestivalOfferRow,
   type ProductVariantRow,
@@ -13,9 +14,12 @@ import {
   type StoreSettingsRow,
 } from '@alcamist/shared';
 import { generateOrderNumber } from '@alcamist/shared/server';
+import { sendMerchantOrderAlertOnce } from '@/lib/notifications/merchant-alerts';
 import { getActivePaymentGateway, hasActiveGatewayEnv } from '@/lib/payments';
 import { enforceRateLimit, getClientIp } from '@/lib/rate-limit';
 import { createServiceSupabaseClient, hasServiceRoleEnv } from '@/lib/supabase/server';
+
+const MAX_OPEN_PREBOOKINGS_PER_PHONE = 3;
 
 export const dynamic = 'force-dynamic';
 
@@ -47,10 +51,10 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!hasServiceRoleEnv() || !hasActiveGatewayEnv()) {
+  if (!hasServiceRoleEnv()) {
     return NextResponse.json(
       {
-        error: 'Online checkout is not configured yet. Please try again later.',
+        error: 'Checkout is not configured yet. Please try again later.',
       },
       { status: 503 },
     );
@@ -58,6 +62,11 @@ export async function POST(request: Request) {
 
   const input = parsed.data;
   const supabase = createServiceSupabaseClient();
+
+  // Bot protection: hidden honeypot field must stay blank
+  if (input.website && input.website.trim().length > 0) {
+    return NextResponse.json({ error: 'Unable to submit order. Please try again.' }, { status: 400 });
+  }
 
   // Deduplicate requested quantities across regular items AND combo selections
   const regularQtyByVariant = new Map<string, number>();
@@ -97,7 +106,7 @@ export async function POST(request: Request) {
       .maybeSingle(),
     supabase
       .from('store_settings')
-      .select('free_shipping_threshold_paise, flat_shipping_fee_paise, tax_enabled, tax_rate_bps, tax_inclusive')
+      .select('checkout_mode, free_shipping_threshold_paise, flat_shipping_fee_paise, tax_enabled, tax_rate_bps, tax_inclusive')
       .eq('id', 1)
       .single(),
     supabase
@@ -152,8 +161,15 @@ export async function POST(request: Request) {
 
   const settings = settingsRow as Pick<
     StoreSettingsRow,
-    'free_shipping_threshold_paise' | 'flat_shipping_fee_paise' | 'tax_enabled' | 'tax_rate_bps' | 'tax_inclusive'
+    | 'checkout_mode'
+    | 'free_shipping_threshold_paise'
+    | 'flat_shipping_fee_paise'
+    | 'tax_enabled'
+    | 'tax_rate_bps'
+    | 'tax_inclusive'
   >;
+  const liveCheckoutMode: CheckoutMode =
+    settings.checkout_mode === 'paid' ? 'paid' : 'prebooking';
   type VariantWithProduct = Pick<
     ProductVariantRow,
     'id' | 'product_id' | 'sku' | 'title' | 'pack_quantity' | 'mrp_paise' | 'price_paise' | 'stock_qty' | 'is_active'
@@ -367,6 +383,134 @@ export async function POST(request: Request) {
   const siteUrl = (
     process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin
   ).replace(/\/$/, '');
+
+  // -------------------------------------------------------------------------
+  // PRE-BOOKING MODE: zero gateway calls, atomic stock decrement, send-once alert
+  // -------------------------------------------------------------------------
+  if (liveCheckoutMode === 'prebooking') {
+    // Light bot timing check on pre-bookings (submissions faster than 1.2s are rejected)
+    if (typeof input.formStartedAt === 'number') {
+      const elapsedMs = Date.now() - input.formStartedAt;
+      if (elapsedMs < 1200 || elapsedMs < -60_000) {
+        return NextResponse.json(
+          { error: 'Please take a moment to review your details before submitting.' },
+          { status: 400 },
+        );
+      }
+    }
+
+    // Per-IP and per-phone rate limiting
+    const [ipLimit, phoneLimit] = await Promise.all([
+      enforceRateLimit(`prebook_ip:${ip}`, 60, 6),
+      enforceRateLimit(`prebook_phone:${input.customerPhone}`, 60, 4),
+    ]);
+    if (!ipLimit.allowed || !phoneLimit.allowed) {
+      return NextResponse.json(
+        { error: 'Too many pre-booking attempts. Please wait a minute and try again.' },
+        { status: 429 },
+      );
+    }
+
+    const { data: rpcResult, error: rpcErr } = await supabase.rpc('create_prebooking_order', {
+      p_order_number: orderNumber,
+      p_idempotency_key: input.idempotencyKey ?? null,
+      p_customer_name: input.customerName,
+      p_customer_phone: input.customerPhone,
+      p_address_line1: input.addressLine1,
+      p_address_line2: input.addressLine2 || '',
+      p_city: input.city,
+      p_state: input.state,
+      p_pincode: input.pincode,
+      p_subtotal_paise: totals.subtotalPaise,
+      p_discount_paise: totals.discountPaise,
+      p_shipping_paise: totals.shippingPaise,
+      p_tax_paise: totals.taxPaise,
+      p_total_paise: totals.totalPaise,
+      p_promo_id: promoId,
+      p_promo_code: promoCode,
+      p_items: resolvedOrderItems,
+      p_max_open_per_phone: MAX_OPEN_PREBOOKINGS_PER_PHONE,
+    });
+
+    if (rpcErr) {
+      console.error('[checkout] Pre-booking RPC error:', rpcErr);
+      return NextResponse.json({ error: 'Could not save your pre-booking right now.' }, { status: 500 });
+    }
+
+    const result = (rpcResult ?? {}) as {
+      status?: string;
+      order_id?: string;
+      order_number?: string;
+      total_paise?: number;
+      sku?: string;
+      available_qty?: number;
+      max_allowed?: number;
+    };
+
+    if (result.status === 'phone_limit_reached') {
+      return NextResponse.json(
+        {
+          error: `You already have ${result.max_allowed ?? MAX_OPEN_PREBOOKINGS_PER_PHONE} open pre-bookings on this mobile number. Please wait for us to confirm them before placing another.`,
+        },
+        { status: 429 },
+      );
+    }
+
+    if (result.status === 'insufficient_stock') {
+      return NextResponse.json(
+        {
+          error: `Only ${result.available_qty ?? 0} left in stock for one of your selected items (${result.sku ?? 'item'}).`,
+        },
+        { status: 409 },
+      );
+    }
+
+    if (result.status === 'variant_unavailable') {
+      return NextResponse.json(
+        { error: 'One or more items in your bag are no longer available.' },
+        { status: 400 },
+      );
+    }
+
+    const finalOrderId = result.order_id;
+    const finalOrderNumber = result.order_number ?? orderNumber;
+    const isDuplicate = result.status === 'duplicate';
+
+    // Send merchant email alert exactly once; failure MUST NEVER block pre-booking
+    if (finalOrderId) {
+      try {
+        await sendMerchantOrderAlertOnce(supabase, {
+          orderId: finalOrderId,
+          orderNumber: finalOrderNumber,
+          alertType: 'order_prebooked',
+        });
+      } catch (err) {
+        console.error('[checkout] Pre-booking alert failed (ignored):', err);
+      }
+    }
+
+    return NextResponse.json({
+      mode: 'prebooking',
+      orderNumber: finalOrderNumber,
+      paymentStatus: 'not_required',
+      totalPaise: Number(result.total_paise ?? totals.totalPaise),
+      trackingPath: `/track-order?order=${encodeURIComponent(finalOrderNumber)}`,
+      duplicate: isDuplicate,
+      totals,
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // PAID CHECKOUT MODE: unchanged Razorpay / Cashfree flow
+  // -------------------------------------------------------------------------
+  if (!hasActiveGatewayEnv()) {
+    return NextResponse.json(
+      {
+        error: 'Online checkout is not configured yet. Please try again later.',
+      },
+      { status: 503 },
+    );
+  }
 
   let gatewayResult;
   try {

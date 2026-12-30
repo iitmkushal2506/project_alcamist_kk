@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getActiveFestivalOffer, getActiveProducts, getStoreSettings } from '@/lib/catalog';
+import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { FestivalOffersClient } from '@/components/FestivalOffersClient';
 
 export const revalidate = 15;
@@ -10,10 +11,11 @@ export const metadata = {
 };
 
 export default async function OffersPage() {
-  const [offerBundle, products, settings] = await Promise.all([
+  const [offerBundle, products, settings, checkoutMode] = await Promise.all([
     getActiveFestivalOffer(),
     getActiveProducts(),
     getStoreSettings(),
+    getLiveCheckoutMode(),
   ]);
 
   if (!offerBundle) {
@@ -41,6 +43,7 @@ export default async function OffersPage() {
       combos={offerBundle.combos}
       products={products}
       freeShippingThresholdPaise={settings.free_shipping_threshold_paise}
+      checkoutMode={checkoutMode}
     />
   );
 }

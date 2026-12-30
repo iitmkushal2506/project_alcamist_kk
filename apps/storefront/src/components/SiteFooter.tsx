@@ -1,7 +1,14 @@
 import Link from 'next/link';
-import { BRAND_NAME, formatInr, type StoreSettingsRow } from '@alcamist/shared';
+import { BRAND_NAME, formatInr, type CheckoutMode, type StoreSettingsRow } from '@alcamist/shared';
 
-export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
+export function SiteFooter({
+  settings,
+  checkoutMode = 'prebooking',
+}: {
+  settings: StoreSettingsRow;
+  checkoutMode?: CheckoutMode;
+}) {
+  const isPrebooking = checkoutMode === 'prebooking';
   const hasSellerName = settings.seller_legal_name.trim().length > 0;
   const hasSellerAddress = settings.seller_address.trim().length > 0;
 
@@ -120,7 +127,10 @@ export function SiteFooter({ settings }: { settings: StoreSettingsRow }) {
       </div>
 
       <div className="border-t border-white/10 px-4 py-4 text-center text-xs text-white/60">
-        © {new Date().getUTCFullYear()} {BRAND_NAME}. Prepaid orders via secure online payment.
+        © {new Date().getUTCFullYear()} {BRAND_NAME}.{' '}
+        {isPrebooking
+          ? "Pre-booking mode: no payment is taken now. We'll contact you to confirm."
+          : 'Prepaid orders via secure online payment.'}
       </div>
     </footer>
   );

@@ -60,6 +60,8 @@ export const cartComboInputSchema = z.object({
  * - Client totals are NEVER accepted (recomputed server-side from DB)
  * - Orders can contain regular items, festival combos, or both.
  */
+export const checkoutModeSchema = z.enum(['prebooking', 'paid']);
+
 export const guestCheckoutSchema = z
   .object({
     customerName: z.string().trim().min(2, 'Enter your full name').max(120),
@@ -75,6 +77,11 @@ export const guestCheckoutSchema = z
       .max(32)
       .optional()
       .transform((v) => (v && v.length > 0 ? v.toUpperCase() : undefined)),
+    idempotencyKey: z.string().trim().min(8).max(80).optional(),
+    /** Hidden honeypot field — must stay empty for real human visitors. */
+    website: z.string().max(200).optional().default(''),
+    /** Client form render timestamp (ms) used as a light anti-bot speed check. */
+    formStartedAt: z.number().int().positive().optional(),
     items: z.array(cartItemInputSchema).max(30).default([]),
     combos: z.array(cartComboInputSchema).max(15).optional().default([]),
   })
@@ -110,6 +117,7 @@ export const adminCreateReviewSchema = submitReviewSchema.extend({
 });
 
 export const adminStoreSettingsSchema = z.object({
+  checkoutMode: checkoutModeSchema.optional().default('prebooking'),
   freeShippingThresholdPaise: z.number().int().min(0).max(10_000_000),
   flatShippingFeePaise: z.number().int().min(0).max(1_000_000),
   taxEnabled: z.boolean(),

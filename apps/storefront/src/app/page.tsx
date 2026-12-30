@@ -5,6 +5,7 @@ import {
   getPublishedArticles,
   getStoreSettings,
 } from '@/lib/catalog';
+import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { BoldHero } from '@/components/BoldHero';
 import { ProductCard } from '@/components/ProductCard';
 import { TrustEditorialSections } from '@/components/HomeSections';
@@ -12,12 +13,13 @@ import { TrustEditorialSections } from '@/components/HomeSections';
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const [settings, products, reviews, articles, socialVideos] = await Promise.all([
+  const [settings, products, reviews, articles, socialVideos, checkoutMode] = await Promise.all([
     getStoreSettings(),
     getActiveProducts(),
     getApprovedReviews(),
     getPublishedArticles(),
     getActiveSocialVideos(),
+    getLiveCheckoutMode(),
   ]);
 
   const rollOn = products.find((p) => p.category === 'roll-on') ?? products[0];
@@ -61,6 +63,7 @@ export default async function HomePage() {
         socialVideos={socialVideos}
         freeShippingThresholdPaise={settings.free_shipping_threshold_paise}
         flatShippingFeePaise={settings.flat_shipping_fee_paise}
+        checkoutMode={checkoutMode}
       />
     </>
   );

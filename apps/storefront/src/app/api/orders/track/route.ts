@@ -42,16 +42,16 @@ export async function POST(request: Request) {
   const supabase = createServiceSupabaseClient();
 
   // Single embedded query strictly matching BOTH order_number and customer_phone server-side,
-  // excluding unpaid orders (pending/failed/abandoned) so no details leak before payment.
-  // Returns ONLY minimal safe fields (no street address, internal notes, or raw customer phone).
+  // excluding unpaid orders (pending/failed/abandoned) while allowing confirmed pre-bookings
+  // ('not_required'). Returns ONLY minimal safe fields (no street address, notes, or phone).
   const { data: order, error } = await supabase
     .from('orders')
     .select(
-      'order_number, payment_status, fulfillment_status, awb_tracking_code, courier_name, delivery_person_name, delivery_person_phone, expected_delivery_time, shipping_city, shipping_state, subtotal_paise, discount_paise, shipping_paise, total_paise, created_at, paid_at, shipped_at, delivered_at, order_items(id, product_name_snapshot, variant_title_snapshot, sku_snapshot, quantity, line_total_paise), order_events(id, event_type, status_to, message, courier_checkpoint, courier_location, occurred_at)',
+      'order_number, is_prebooking, payment_status, fulfillment_status, awb_tracking_code, courier_name, delivery_person_name, delivery_person_phone, expected_delivery_time, shipping_city, shipping_state, subtotal_paise, discount_paise, shipping_paise, total_paise, created_at, paid_at, shipped_at, delivered_at, order_items(id, product_name_snapshot, variant_title_snapshot, sku_snapshot, quantity, line_total_paise), order_events(id, event_type, status_to, message, courier_checkpoint, courier_location, occurred_at)',
     )
     .eq('order_number', parsed.data.orderNumber)
     .eq('customer_phone', parsed.data.phone)
-    .in('payment_status', ['paid', 'needs_review', 'refund_pending', 'refunded'])
+    .in('payment_status', ['paid', 'not_required', 'needs_review', 'refund_pending', 'refunded'])
     .order('occurred_at', { referencedTable: 'order_events', ascending: true })
     .maybeSingle();
 
@@ -65,6 +65,7 @@ export async function POST(request: Request) {
   return NextResponse.json({
     order: {
       orderNumber: order.order_number,
+      isPrebooking: Boolean(order.is_prebooking || order.payment_status === 'not_required'),
       paymentStatus: order.payment_status,
       fulfillmentStatus: order.fulfillment_status,
       awbTrackingCode: order.awb_tracking_code,

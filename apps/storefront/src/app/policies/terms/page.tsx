@@ -1,15 +1,20 @@
 import type { Metadata } from 'next';
 import { formatInr } from '@alcamist/shared/money';
+import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { getStoreSettings } from '@/lib/catalog';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
   title: 'Terms of Service',
-  description: 'Terms governing orders, pricing, prepaid payments, product use, and liability for Alumist.',
+  description: 'Terms governing orders, pre-bookings, pricing, product use, and liability for Alumist.',
 };
 
 export default async function TermsPolicyPage() {
-  const settings = await getStoreSettings();
+  const [settings, checkoutMode] = await Promise.all([
+    getStoreSettings(),
+    getLiveCheckoutMode(),
+  ]);
+  const isPrebooking = checkoutMode === 'prebooking';
   const hasSellerName = settings.seller_legal_name.trim().length > 0;
   const hasSellerAddress = settings.seller_address.trim().length > 0;
 
@@ -40,19 +45,31 @@ export default async function TermsPolicyPage() {
 
       <section>
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
-          2. Pricing, Promotions &amp; Prepaid Orders
+          {isPrebooking ? '2. Pricing, Promotions & Pre-bookings' : '2. Pricing, Promotions & Prepaid Orders'}
         </h2>
         <p className="mt-2">
           All product prices and delivery fees are listed in Indian Rupees (INR). Delivery is free
-          on prepaid orders above {formatInr(settings.free_shipping_threshold_paise)}, and{' '}
+          on orders above {formatInr(settings.free_shipping_threshold_paise)}, and{' '}
           {formatInr(settings.flat_shipping_fee_paise)} flat at or below that threshold.
         </p>
         <p className="mt-2">
-          We accept <strong>prepaid orders only</strong> through secure online payment (UPI,
-          debit/credit cards, and netbanking). Cash on Delivery (COD) is not offered. Orders are
-          accepted only for serviceable PIN codes. All product prices, stock levels, applicable
-          discounts, and delivery fees are verified on the server before payment is created;
-          client-side totals are informational only.
+          {isPrebooking ? (
+            <>
+              We are currently accepting <strong>pre-bookings only — no payment is taken online</strong>.
+              A pre-booking is a reservation request, not a confirmed sale, until we contact you by
+              phone call or WhatsApp on the mobile number you provide and confirm the order and
+              delivery details. All prices, stock levels, applicable discounts, and delivery fees
+              are verified on the server when the pre-booking is submitted.
+            </>
+          ) : (
+            <>
+              We accept <strong>prepaid orders only</strong> through secure online payment (UPI,
+              debit/credit cards, and netbanking). Cash on Delivery (COD) is not offered. Orders are
+              accepted only for serviceable PIN codes. All product prices, stock levels, applicable
+              discounts, and delivery fees are verified on the server before payment is created;
+              client-side totals are informational only.
+            </>
+          )}
         </p>
       </section>
 
@@ -61,9 +78,9 @@ export default async function TermsPolicyPage() {
           3. Order Confirmation &amp; Inventory
         </h2>
         <p className="mt-2">
-          An order is confirmed only once payment capture is verified by our server. In the rare
-          event that an item sells out between checkout initiation and payment capture, we will flag
-          the order for review and initiate a refund to your original payment method.
+          {isPrebooking
+            ? 'Submitting a pre-booking reserves stock temporarily while we review it. A pre-booking becomes a confirmed order only after our team contacts you and marks it Confirmed. If an item is unavailable or details cannot be verified, we may cancel the pre-booking with no amount charged.'
+            : 'An order is confirmed only once payment capture is verified by our server. In the rare event that an item sells out between checkout initiation and payment capture, we will flag the order for review and initiate a refund to your original payment method.'}
         </p>
       </section>
 

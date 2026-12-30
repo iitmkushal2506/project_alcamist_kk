@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { Check, Gift, ShoppingBag, Sparkles } from 'lucide-react';
-import type { ComboOfferRow, FestivalOfferRow, ProductWithVariants } from '@alcamist/shared';
+import type { CheckoutMode, ComboOfferRow, FestivalOfferRow, ProductWithVariants } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import {
   describeComboSlots,
@@ -318,12 +318,15 @@ export function FestivalOffersClient({
   combos,
   products,
   freeShippingThresholdPaise,
+  checkoutMode = 'prebooking',
 }: {
   offer: FestivalOfferRow;
   combos: ComboOfferRow[];
   products: ProductWithVariants[];
   freeShippingThresholdPaise: number;
+  checkoutMode?: CheckoutMode;
 }) {
+  const isPrebooking = checkoutMode === 'prebooking';
   const theme = getFestivalTheme(offer.theme_key);
   const allOptions = useMemo(() => getVariantOptionsForProductList(products), [products]);
   const endDateLabel = offer.ends_at
@@ -387,7 +390,10 @@ export function FestivalOffersClient({
             </div>
 
             <p className="mt-4 text-xs font-semibold" style={{ color: theme.mutedText }}>
-              Free delivery above {formatInr(freeShippingThresholdPaise)} · Prepaid only (no COD)
+              Free delivery above {formatInr(freeShippingThresholdPaise)} ·{' '}
+              {isPrebooking
+                ? "No payment is taken now — we'll contact you to confirm"
+                : 'Prepaid only (no COD)'}
             </p>
           </div>
         </div>

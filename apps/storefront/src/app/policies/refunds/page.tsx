@@ -1,14 +1,19 @@
 import type { Metadata } from 'next';
+import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { getStoreSettings } from '@/lib/catalog';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
   title: 'Refund & Return Policy',
-  description: 'Eligibility, timelines, and refund process for Alumist prepaid personal care orders.',
+  description: 'Eligibility, timelines, cancellations, and refund process for Alumist personal care orders.',
 };
 
 export default async function RefundsPolicyPage() {
-  const settings = await getStoreSettings();
+  const [settings, checkoutMode] = await Promise.all([
+    getStoreSettings(),
+    getLiveCheckoutMode(),
+  ]);
+  const isPrebooking = checkoutMode === 'prebooking';
   const hasSupportPhone = settings.support_phone.trim().length > 0;
 
   return (
@@ -42,9 +47,9 @@ export default async function RefundsPolicyPage() {
           3. Out-of-Stock or Cancelled Orders
         </h2>
         <p className="mt-2">
-          If an order cannot be fulfilled because an item runs out of stock after payment capture,
-          or if you request cancellation before the order is marked Out for Delivery, we will cancel
-          the order and initiate a full refund to your original prepaid payment method.
+          {isPrebooking
+            ? 'No payment is taken when you submit a pre-booking, so no refund is needed if you cancel before confirmation or dispatch. If an item is unavailable or you ask us to cancel via phone call or WhatsApp, we simply cancel the pre-booking with zero charge.'
+            : 'If an order cannot be fulfilled because an item runs out of stock after payment capture, or if you request cancellation before the order is marked Out for Delivery, we will cancel the order and initiate a full refund to your original prepaid payment method.'}
         </p>
       </section>
 
@@ -53,10 +58,9 @@ export default async function RefundsPolicyPage() {
           4. How Refunds Are Processed
         </h2>
         <p className="mt-2">
-          All approved refunds are issued back to the original UPI account, debit/credit card, or
-          netbanking method via secure online payment. We do not issue cash refunds. After
-          initiation, banks and payment networks typically take 5 to 7 business days to reflect the
-          credit in your statement.
+          {isPrebooking
+            ? 'For pre-bookings, no online payment is collected on this website. Any refund terms apply only once payment has actually been received for a confirmed order.'
+            : 'All approved refunds are issued back to the original UPI account, debit/credit card, or netbanking method via secure online payment. We do not issue cash refunds. After initiation, banks and payment networks typically take 5 to 7 business days to reflect the credit in your statement.'}
         </p>
       </section>
 
@@ -65,9 +69,9 @@ export default async function RefundsPolicyPage() {
           5. Undeliverable / Returned Orders
         </h2>
         <p className="mt-2">
-          If a prepaid order cannot be delivered due to an incorrect address, unreachable mobile
-          number, or repeated failed delivery attempts and is returned to us, we will verify the
-          returned items before arranging redelivery or a refund.
+          {isPrebooking
+            ? 'If a confirmed pre-booking cannot be delivered due to an incorrect address, unreachable mobile number, or repeated failed delivery attempts, it will be marked Returned or Cancelled and we will contact you on your mobile number.'
+            : 'If a prepaid order cannot be delivered due to an incorrect address, unreachable mobile number, or repeated failed delivery attempts and is returned to us, we will verify the returned items before arranging redelivery or a refund.'}
         </p>
       </section>
 

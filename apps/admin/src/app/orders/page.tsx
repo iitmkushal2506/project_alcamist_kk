@@ -27,13 +27,14 @@ export const dynamic = 'force-dynamic';
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; order?: string; q?: string; status?: string }>;
+  searchParams: Promise<{ tab?: string; order?: string; q?: string; status?: string; type?: string }>;
 }) {
   const admin = await requireAdminPage();
-  const { tab, order: highlightOrder, q: rawQuery, status: rawStatus } = await searchParams;
+  const { tab, order: highlightOrder, q: rawQuery, status: rawStatus, type: rawType } = await searchParams;
   const activeTab = tab === 'other' ? 'other' : 'active';
   const searchQuery = (rawQuery ?? '').trim().toLowerCase();
   const statusFilter = (rawStatus ?? '').trim().toLowerCase();
+  const typeFilter = rawType === 'prebooking' || rawType === 'paid' ? rawType : '';
   const manualMode = isManualShippingMode();
   const mockMode = !manualMode && isMockShiprocketMode();
 
@@ -47,7 +48,7 @@ export default async function AdminOrdersPage({
   const { data: orders } = await supabase
     .from('orders')
     .select(
-      'id, order_number, payment_status, fulfillment_status, customer_name, customer_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, total_paise, needs_review_reason, awb_tracking_code, courier_name, label_url, delivery_person_name, delivery_person_phone, expected_delivery_time, created_at, order_items(id, product_name_snapshot, variant_title_snapshot, quantity)',
+      'id, order_number, is_prebooking, payment_status, fulfillment_status, customer_name, customer_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, total_paise, needs_review_reason, awb_tracking_code, courier_name, label_url, delivery_person_name, delivery_person_phone, expected_delivery_time, created_at, order_items(id, product_name_snapshot, variant_title_snapshot, quantity)',
     )
     .order('created_at', { ascending: false })
     .limit(150);
@@ -60,6 +61,7 @@ export default async function AdminOrdersPage({
     OrderRow,
     | 'id'
     | 'order_number'
+    | 'is_prebooking'
     | 'payment_status'
     | 'fulfillment_status'
     | 'customer_name'
@@ -81,10 +83,17 @@ export default async function AdminOrdersPage({
   > & { order_items?: OrderListItem[] };
   const allRows = (orders ?? []) as unknown as OrderWithItems[];
 
-  const activeRows = allRows.filter((o) => o.payment_status === 'paid');
-  const otherRows = allRows.filter((o) => o.payment_status !== 'paid');
+  const activeRows = allRows.filter(
+    (o) => o.payment_status === 'paid' || o.payment_status === 'not_required',
+  );
+  const otherRows = allRows.filter(
+    (o) => o.payment_status !== 'paid' && o.payment_status !== 'not_required',
+  );
   const tabRows = activeTab === 'active' ? activeRows : otherRows;
   const displayedRows = tabRows.filter((o) => {
+    const isPrebook = Boolean(o.is_prebooking || o.payment_status === 'not_required');
+    if (typeFilter === 'prebooking' && !isPrebook) return false;
+    if (typeFilter === 'paid' && isPrebook) return false;
     if (statusFilter && o.fulfillment_status !== statusFilter) return false;
     if (!searchQuery) return true;
     const haystack = [
@@ -160,12 +169,21 @@ export default async function AdminOrdersPage({
           name="q"
           defaultValue={rawQuery ?? ''}
           placeholder="Search order #, name, phone, city, or PIN..."
-          className="min-h-[42px] rounded-xl border border-border-warm bg-white px-3 text-base sm:col-span-6 sm:text-sm"
+          className="min-h-[42px] rounded-xl border border-border-warm bg-white px-3 text-base sm:col-span-4 sm:text-sm"
         />
+        <select
+          name="type"
+          defaultValue={typeFilter}
+          className="min-h-[42px] rounded-xl border border-border-warm bg-white px-3 text-base sm:col-span-3 sm:text-sm"
+        >
+          <option value="">All types</option>
+          <option value="prebooking">Pre-bookings</option>
+          <option value="paid">Paid orders</option>
+        </select>
         <select
           name="status"
           defaultValue={statusFilter}
-          className="min-h-[42px] rounded-xl border border-border-warm bg-white px-3 text-base sm:col-span-4 sm:text-sm"
+          className="min-h-[42px] rounded-xl border border-border-warm bg-white px-3 text-base sm:col-span-3 sm:text-sm"
         >
           <option value="">All statuses</option>
           {MANUAL_FULFILLMENT_STATUSES.map((st) => (
@@ -182,7 +200,7 @@ export default async function AdminOrdersPage({
           >
             Filter
           </button>
-          {(searchQuery || statusFilter) && (
+          {(searchQuery || statusFilter || typeFilter) && (
             <Link
               href={`/orders?tab=${activeTab}`}
               className="inline-flex min-h-[42px] items-center rounded-full border border-border-warm bg-cream px-3 text-xs font-medium text-espresso"
@@ -230,6 +248,11 @@ export default async function AdminOrdersPage({
                       >
                         {order.order_number}
                       </Link>
+                      {(order.is_prebooking || order.payment_status === 'not_required') && (
+                        <span className="rounded-full bg-amber-200 px-2.5 py-0.5 text-[11px] font-bold uppercase text-amber-950">
+                          Pre-booking
+                        </span>
+                      )}
                       <span className="rounded-full bg-cream px-2.5 py-0.5 text-[11px] font-semibold text-espresso">
                         {PAYMENT_STATUS_LABELS[order.payment_status]}
                       </span>
@@ -322,7 +345,7 @@ export default async function AdminOrdersPage({
                   </div>
                 </div>
 
-                {manualMode && order.payment_status === 'paid' && (
+                {manualMode && (order.payment_status === 'paid' || order.payment_status === 'not_required') && (
                   <div className="mt-4 space-y-4 border-t border-border-warm pt-4">
                     <ConfirmActionForm
                       action={updateManualOrderStatusAction}

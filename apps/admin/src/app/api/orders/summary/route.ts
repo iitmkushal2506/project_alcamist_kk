@@ -15,7 +15,7 @@ export async function GET() {
     supabase
       .from('orders')
       .select('id', { count: 'exact', head: true })
-      .eq('payment_status', 'paid')
+      .in('payment_status', ['paid', 'not_required'])
       .eq('fulfillment_status', 'unfulfilled'),
     supabase
       .from('orders')

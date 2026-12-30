@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { getStoreSettings } from '@/lib/catalog';
 import { ALL_PRODUCT_PHOTOS, getProductFrameBg } from '@/lib/product-photos';
 
@@ -68,9 +69,24 @@ const LINEUP = [
 ];
 
 export default async function AboutPage() {
-  const settings = await getStoreSettings();
+  const [settings, checkoutMode] = await Promise.all([
+    getStoreSettings(),
+    getLiveCheckoutMode(),
+  ]);
+  const isPrebooking = checkoutMode === 'prebooking';
   const hasSellerName = settings.seller_legal_name.trim().length > 0;
   const hasSellerAddress = settings.seller_address.trim().length > 0;
+
+  const principles = PRINCIPLES.map((item) =>
+    item.title === 'Simple guest checkout & clear pricing'
+      ? {
+          ...item,
+          body: isPrebooking
+            ? "INR pricing, pre-booking with no payment taken now (we'll contact you by phone or WhatsApp to confirm), free delivery above ₹499 (₹60 flat below), and live order tracking using only your order number and mobile number—no account wall required."
+            : item.body,
+        }
+      : item,
+  );
 
   return (
     <div className="bg-white text-[#0B0B0F]">
@@ -133,7 +149,7 @@ export default async function AboutPage() {
           </h2>
 
           <div className="mt-8 grid gap-5 sm:grid-cols-2">
-            {PRINCIPLES.map((item) => (
+            {principles.map((item) => (
               <div
                 key={item.title}
                 className="rounded-[2rem] p-6 sm:p-7"

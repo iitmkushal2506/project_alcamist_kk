@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { MapPin, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import type { CheckoutMode } from '@alcamist/shared';
 import { UNSERVED_PIN_MESSAGE } from '@alcamist/shared/constants';
 import { calculateOrderTotals, formatInr } from '@alcamist/shared/money';
 import { useCartStore } from '@/lib/cart-store';
@@ -12,9 +13,15 @@ import { ProductArtwork } from './ProductArtwork';
 interface CartDrawerProps {
   freeShippingThresholdPaise: number;
   flatShippingFeePaise: number;
+  checkoutMode?: CheckoutMode;
 }
 
-export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }: CartDrawerProps) {
+export function CartDrawer({
+  freeShippingThresholdPaise,
+  flatShippingFeePaise,
+  checkoutMode = 'prebooking',
+}: CartDrawerProps) {
+  const isPrebooking = checkoutMode === 'prebooking';
   const hydrated = useHydrated();
   const {
     items,
@@ -413,9 +420,10 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
               </div>
             </div>
 
-            <p className="mt-2 text-[11px] font-medium text-black/60">
-              Prepaid orders via secure online payment. No COD. Free delivery above{' '}
-              {formatInr(freeShippingThresholdPaise)}.
+            <p className="mt-2 text-[11px] font-medium text-black/65">
+              {isPrebooking
+                ? `No payment is taken now. We'll contact you to confirm your order. Free delivery above ${formatInr(freeShippingThresholdPaise)}.`
+                : `Prepaid orders via secure online payment. No COD. Free delivery above ${formatInr(freeShippingThresholdPaise)}.`}
             </p>
 
             <Link
@@ -423,7 +431,9 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
               onClick={closeCart}
               className="mt-4 flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#0B0B0F] px-6 py-3.5 text-sm font-extrabold uppercase tracking-[0.08em] text-white transition-transform [@media(hover:hover)]:hover:scale-[1.01]"
             >
-              Checkout · {formatInr(totals.totalPaise)}
+              {isPrebooking
+                ? `Pre-book now · ${formatInr(totals.totalPaise)}`
+                : `Checkout · ${formatInr(totals.totalPaise)}`}
             </Link>
           </div>
         )}

@@ -26,6 +26,48 @@ export default async function AdminSettingsPage() {
         confirmButtonLabel="Confirm & Save Changes"
         className="mt-6 space-y-6 rounded-2xl border border-border-warm bg-surface p-4 sm:p-6"
       >
+        <fieldset className="rounded-xl border-2 border-espresso/20 bg-cream/60 p-4">
+          <legend className="px-2 text-xs font-semibold uppercase tracking-[0.14em] text-espresso">
+            Checkout Mode (Read Live on Every Checkout Request)
+          </legend>
+          <p className="mt-1 text-xs text-espresso/75">
+            Switch anytime without changing code. Existing pre-bookings keep working normally even
+            after switching to Paid checkout.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className="flex min-h-[48px] cursor-pointer items-start gap-2.5 rounded-xl border border-border-warm bg-white p-3 text-sm">
+              <input
+                type="radio"
+                name="checkoutMode"
+                value="prebooking"
+                defaultChecked={(settings.checkout_mode ?? 'prebooking') !== 'paid'}
+                className="mt-1 h-4 w-4 shrink-0"
+              />
+              <span>
+                <strong className="block text-espresso">Pre-booking (no payment)</strong>
+                <span className="text-xs text-espresso/70">
+                  Customers reserve items without paying. You confirm and follow up manually.
+                </span>
+              </span>
+            </label>
+            <label className="flex min-h-[48px] cursor-pointer items-start gap-2.5 rounded-xl border border-border-warm bg-white p-3 text-sm">
+              <input
+                type="radio"
+                name="checkoutMode"
+                value="paid"
+                defaultChecked={settings.checkout_mode === 'paid'}
+                className="mt-1 h-4 w-4 shrink-0"
+              />
+              <span>
+                <strong className="block text-espresso">Paid checkout</strong>
+                <span className="text-xs text-espresso/70">
+                  Collect online payment via the configured payment gateway before confirming orders.
+                </span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
             <span className="font-medium">Free shipping threshold (₹)</span>

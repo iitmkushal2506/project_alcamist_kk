@@ -44,7 +44,7 @@ export default async function AdminOrderDetailPage({
     supabase
       .from('orders')
       .select(
-        'id, order_number, created_at, paid_at, shipped_at, delivered_at, payment_gateway, payment_status, fulfillment_status, gateway_order_id, gateway_payment_id, needs_review_reason, applied_promotion_code, customer_name, customer_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, delivery_person_name, delivery_person_phone, expected_delivery_time, awb_tracking_code, courier_name, subtotal_paise, discount_paise, shipping_paise, total_paise, order_items(id, product_name_snapshot, variant_title_snapshot, sku_snapshot, quantity, mrp_at_purchase_paise, price_at_purchase_paise, line_total_paise), order_events(id, event_type, source, status_from, status_to, message, courier_checkpoint, courier_location, occurred_at)',
+        'id, order_number, is_prebooking, created_at, paid_at, shipped_at, delivered_at, payment_gateway, payment_status, fulfillment_status, gateway_order_id, gateway_payment_id, needs_review_reason, applied_promotion_code, customer_name, customer_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, delivery_person_name, delivery_person_phone, expected_delivery_time, awb_tracking_code, courier_name, subtotal_paise, discount_paise, shipping_paise, total_paise, order_items(id, product_name_snapshot, variant_title_snapshot, sku_snapshot, quantity, mrp_at_purchase_paise, price_at_purchase_paise, line_total_paise), order_events(id, event_type, source, status_from, status_to, message, courier_checkpoint, courier_location, occurred_at)',
       )
       .eq('id', id)
       .order('occurred_at', { referencedTable: 'order_events', ascending: false })
@@ -92,6 +92,7 @@ export default async function AdminOrderDetailPage({
     OrderRow,
     | 'id'
     | 'order_number'
+    | 'is_prebooking'
     | 'created_at'
     | 'paid_at'
     | 'shipped_at'
@@ -145,6 +146,11 @@ export default async function AdminOrderDetailPage({
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <h1 className="font-mono text-2xl font-semibold text-espresso">{row.order_number}</h1>
+            {(row.is_prebooking || row.payment_status === 'not_required') && (
+              <span className="rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-bold uppercase text-amber-950">
+                Pre-booking
+              </span>
+            )}
             <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-semibold text-espresso">
               {PAYMENT_STATUS_LABELS[row.payment_status]}
             </span>
@@ -284,7 +290,7 @@ export default async function AdminOrderDetailPage({
           </section>
 
           {/* Status & delivery controls */}
-          {manualMode && row.payment_status === 'paid' && (
+          {manualMode && (row.payment_status === 'paid' || row.payment_status === 'not_required') && (
             <section className="space-y-4 rounded-2xl border border-border-warm bg-surface p-5">
               <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-espresso/65">
                 Update Delivery Status

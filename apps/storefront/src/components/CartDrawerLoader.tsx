@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import type { CheckoutMode } from '@alcamist/shared';
 import { useCartStore } from '@/lib/cart-store';
 
 const LazyCartDrawer = dynamic(
@@ -15,9 +16,11 @@ const LazyCartDrawer = dynamic(
 export function CartDrawerLoader({
   freeShippingThresholdPaise,
   flatShippingFeePaise,
+  checkoutMode = 'prebooking',
 }: {
   freeShippingThresholdPaise: number;
   flatShippingFeePaise: number;
+  checkoutMode?: CheckoutMode;
 }) {
   const isOpen = useCartStore((s) => s.isOpen);
   if (!isOpen) return null;
@@ -26,6 +29,7 @@ export function CartDrawerLoader({
     <LazyCartDrawer
       freeShippingThresholdPaise={freeShippingThresholdPaise}
       flatShippingFeePaise={flatShippingFeePaise}
+      checkoutMode={checkoutMode}
     />
   );
 }

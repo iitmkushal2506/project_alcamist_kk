@@ -36,11 +36,12 @@ export default async function AdminOverviewPage() {
     { data: recentAlertOrders },
     { data: failedNotifications },
     { data: paidRevenueRows },
+    { data: prebookingRows },
   ] = await Promise.all([
     supabase
       .from('orders')
       .select('id', { count: 'exact', head: true })
-      .eq('payment_status', 'paid')
+      .in('payment_status', ['paid', 'not_required'])
       .eq('fulfillment_status', 'unfulfilled'),
     supabase
       .from('orders')
@@ -56,11 +57,11 @@ export default async function AdminOverviewPage() {
       .lte('stock_qty', 10)
       .order('stock_qty', { ascending: true })
       .limit(10),
-    supabase.from('store_settings').select('free_shipping_threshold_paise').eq('id', 1).maybeSingle(),
+    supabase.from('store_settings').select('checkout_mode, free_shipping_threshold_paise').eq('id', 1).maybeSingle(),
     supabase
       .from('orders')
-      .select('id, order_number, customer_name, total_paise, payment_status, needs_review_reason, updated_at')
-      .in('payment_status', ['paid', 'needs_review', 'refunded'])
+      .select('id, order_number, is_prebooking, customer_name, total_paise, payment_status, needs_review_reason, updated_at')
+      .in('payment_status', ['paid', 'not_required', 'needs_review', 'refunded'])
       .order('updated_at', { ascending: false })
       .limit(10),
     supabase
@@ -72,6 +73,10 @@ export default async function AdminOverviewPage() {
       .from('orders')
       .select('total_paise, paid_at')
       .eq('payment_status', 'paid'),
+    supabase
+      .from('orders')
+      .select('total_paise, fulfillment_status')
+      .eq('payment_status', 'not_required'),
   ]);
 
   const paidRows = (paidRevenueRows ?? []) as Array<{ total_paise: number; paid_at: string | null }>;
@@ -79,6 +84,9 @@ export default async function AdminOverviewPage() {
     paidRows,
     getLast7DaysCutoffMs(),
   );
+  const prebookedList = (prebookingRows ?? []) as Array<{ total_paise: number; fulfillment_status: string }>;
+  const activePrebookings = prebookedList.filter((r) => r.fulfillment_status !== 'cancelled');
+  const prebookedValuePaise = activePrebookings.reduce((sum, r) => sum + Number(r.total_paise), 0);
 
   const alertOrders = (recentAlertOrders ?? []) as Array<
     Pick<
@@ -169,11 +177,35 @@ export default async function AdminOverviewPage() {
         </div>
       </div>
 
+      {/* Pre-booked value kept strictly separate from paid revenue */}
+      <div className="mt-4 rounded-2xl border-2 border-amber-300 bg-amber-50 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-amber-900">
+              Pre-booked value, not collected
+            </p>
+            <p className="mt-1 text-3xl font-semibold text-amber-950">
+              {formatInr(prebookedValuePaise)}
+            </p>
+            <p className="mt-0.5 text-xs text-amber-900/80">
+              {activePrebookings.length} non-cancelled pre-booking
+              {activePrebookings.length === 1 ? '' : 's'} · Excluded from paid revenue above.
+            </p>
+          </div>
+          <Link
+            href="/orders?tab=active&type=prebooking"
+            className="inline-flex min-h-[42px] items-center rounded-full bg-amber-900 px-4 text-xs font-semibold text-white hover:bg-amber-950"
+          >
+            View Pre-bookings
+          </Link>
+        </div>
+      </div>
+
       {/* Action queue KPIs */}
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link href="/orders?tab=active" className="rounded-2xl border border-border-warm bg-surface p-5">
           <p className="text-xs font-medium uppercase tracking-[0.12em] text-espresso/60">
-            New Paid Orders
+            New Orders / Pre-bookings
           </p>
           <p className="mt-2 text-3xl font-semibold text-espresso">{paidUnfulfilled ?? 0}</p>
         </Link>
@@ -226,12 +258,16 @@ export default async function AdminOverviewPage() {
                         className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                           order.payment_status === 'needs_review'
                             ? 'bg-amber-100 text-amber-900'
-                            : order.payment_status === 'refunded'
-                              ? 'bg-purple-100 text-purple-900'
-                              : 'bg-emerald-100 text-emerald-900'
+                            : order.payment_status === 'not_required'
+                              ? 'bg-amber-200 text-amber-950'
+                              : order.payment_status === 'refunded'
+                                ? 'bg-purple-100 text-purple-900'
+                                : 'bg-emerald-100 text-emerald-900'
                         }`}
                       >
-                        {order.payment_status.replace('_', ' ')}
+                        {order.payment_status === 'not_required'
+                          ? 'Pre-booking'
+                          : order.payment_status.replace('_', ' ')}
                       </span>
                       {latestLog ? (
                         <span

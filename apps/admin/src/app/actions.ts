@@ -34,6 +34,7 @@ export async function updateStoreSettingsAction(formData: FormData) {
   const taxRatePercent = Number(formData.get('taxRatePercent') ?? 0);
 
   const parsed = adminStoreSettingsSchema.safeParse({
+    checkoutMode: String(formData.get('checkoutMode') ?? 'prebooking') === 'paid' ? 'paid' : 'prebooking',
     freeShippingThresholdPaise: Math.round(thresholdRupees * 100),
     flatShippingFeePaise: Math.round(feeRupees * 100),
     taxEnabled: formData.get('taxEnabled') === 'on',
@@ -56,6 +57,7 @@ export async function updateStoreSettingsAction(formData: FormData) {
   const { error } = await supabase
     .from('store_settings')
     .update({
+      checkout_mode: parsed.data.checkoutMode,
       free_shipping_threshold_paise: parsed.data.freeShippingThresholdPaise,
       flat_shipping_fee_paise: parsed.data.flatShippingFeePaise,
       tax_enabled: parsed.data.taxEnabled,

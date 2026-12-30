@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle2, Clock, PackageSearch, XCircle } from 'lucide-react';
-import type { PaymentStatus } from '@alcamist/shared';
+import { formatInr, type PaymentStatus } from '@alcamist/shared';
 import { OrderSuccessActions } from '@/components/OrderSuccessActions';
 import { getActivePaymentGateway, hasActiveGatewayEnv } from '@/lib/payments';
 import { reconcileGatewayOrder } from '@/lib/payments/reconcile';
@@ -30,6 +30,13 @@ export default async function OrderSuccessPage({
   const fullTrackUrl = `${siteUrl}${trackPath}`;
 
   let paymentStatus: PaymentStatus | 'unknown' = 'unknown';
+  let isPrebooking = false;
+  let prebookingSummary: {
+    totalPaise: number;
+    subtotalPaise: number;
+    shippingPaise: number;
+    items: Array<{ id: string; product_name_snapshot: string; variant_title_snapshot: string; quantity: number; line_total_paise: number }>;
+  } | null = null;
 
   // Never trust browser redirect alone — confirm order status server-side
   if (orderNumber && hasServiceRoleEnv()) {
@@ -37,13 +44,29 @@ export default async function OrderSuccessPage({
       const supabase = createServiceSupabaseClient();
       const { data: orderRow } = await supabase
         .from('orders')
-        .select('order_number, payment_gateway, payment_status, gateway_order_id')
+        .select(
+          'order_number, is_prebooking, payment_gateway, payment_status, gateway_order_id, subtotal_paise, shipping_paise, total_paise, order_items(id, product_name_snapshot, variant_title_snapshot, quantity, line_total_paise)',
+        )
         .eq('order_number', orderNumber)
         .maybeSingle();
 
       if (orderRow) {
         paymentStatus = orderRow.payment_status as PaymentStatus;
-        if (
+        isPrebooking = Boolean(orderRow.is_prebooking || paymentStatus === 'not_required');
+        if (isPrebooking) {
+          prebookingSummary = {
+            subtotalPaise: Number(orderRow.subtotal_paise),
+            shippingPaise: Number(orderRow.shipping_paise),
+            totalPaise: Number(orderRow.total_paise),
+            items: (orderRow.order_items ?? []) as Array<{
+              id: string;
+              product_name_snapshot: string;
+              variant_title_snapshot: string;
+              quantity: number;
+              line_total_paise: number;
+            }>,
+          };
+        } else if (
           orderRow.payment_status === 'pending' &&
           orderRow.gateway_order_id &&
           hasActiveGatewayEnv()
@@ -67,37 +90,43 @@ export default async function OrderSuccessPage({
 
   const isPaid = paymentStatus === 'paid';
   const isNeedsReview = paymentStatus === 'needs_review';
-  const isPending = paymentStatus === 'pending' || paymentStatus === 'unknown';
+  const isPending = !isPrebooking && (paymentStatus === 'pending' || paymentStatus === 'unknown');
   const isFailed = paymentStatus === 'failed' || paymentStatus === 'abandoned';
 
   return (
     <div className="mx-auto max-w-xl px-4 py-20 text-center sm:px-6">
-      {isPaid && <CheckCircle2 className="mx-auto h-12 w-12 text-[#00875A]" />}
+      {(isPaid || isPrebooking) && <CheckCircle2 className="mx-auto h-12 w-12 text-[#00875A]" />}
       {isNeedsReview && <AlertCircle className="mx-auto h-12 w-12 text-[#FF8A00]" />}
       {isPending && <Clock className="mx-auto h-12 w-12 text-[#1F5BFF]" />}
       {isFailed && <XCircle className="mx-auto h-12 w-12 text-[#FF4D5A]" />}
 
       <p className="mt-4 inline-flex rounded-full bg-[#B6F000] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
-        {isPaid
-          ? 'Payment Confirmed'
-          : isNeedsReview
-            ? 'Under Review'
-            : isFailed
-              ? 'Payment Incomplete'
-              : 'Confirming Payment'}
+        {isPrebooking
+          ? 'Pre-booking Received'
+          : isPaid
+            ? 'Payment Confirmed'
+            : isNeedsReview
+              ? 'Under Review'
+              : isFailed
+                ? 'Payment Incomplete'
+                : 'Confirming Payment'}
       </p>
 
       <h1 className="mt-3 font-display text-4xl font-extrabold text-[#0B0B0F] sm:text-5xl">
-        {isPaid
-          ? 'Order Confirmed'
-          : isNeedsReview
-            ? 'Order Flagged for Review'
-            : isFailed
-              ? 'Payment Not Completed'
-              : 'Checking Your Payment'}
+        {isPrebooking
+          ? 'Pre-booking Confirmed'
+          : isPaid
+            ? 'Order Confirmed'
+            : isNeedsReview
+              ? 'Order Flagged for Review'
+              : isFailed
+                ? 'Payment Not Completed'
+                : 'Checking Your Payment'}
       </h1>
 
       <p className="mt-3 text-sm leading-relaxed text-[#0B0B0F]/75 sm:text-base">
+        {isPrebooking &&
+          "No payment is taken now. We'll contact you on your mobile number to confirm your order and coordinate delivery."}
         {isPaid &&
           'Your prepaid payment has been verified on our server. Save your order number below to track delivery updates using your mobile number.'}
         {isNeedsReview &&
@@ -122,12 +151,50 @@ export default async function OrderSuccessPage({
         <>
           <div className="mt-6 rounded-2xl bg-[#0B0B0F] px-5 py-4 text-white">
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#B6F000]">
-              Order Number
+              {isPrebooking ? 'Pre-booking Number' : 'Order Number'}
             </p>
             <p className="mt-1 font-mono text-lg font-extrabold">{orderNumber}</p>
+            {isPrebooking && (
+              <p className="mt-1 text-xs font-medium text-white/75">
+                Pre-booking, payment not taken
+              </p>
+            )}
           </div>
           <OrderSuccessActions orderNumber={orderNumber} trackingUrl={fullTrackUrl} />
         </>
+      )}
+
+      {isPrebooking && prebookingSummary && (
+        <div className="mx-auto mt-6 rounded-2xl border border-black/10 bg-[#F4F5F7] p-5 text-left text-sm">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#0B0B0F]/60">
+            Pre-booking Summary
+          </p>
+          <ul className="mt-3 divide-y divide-black/10">
+            {prebookingSummary.items.map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-2 py-2">
+                <span className="min-w-0 truncate text-[#0B0B0F]">
+                  <strong>{item.product_name_snapshot}</strong> ({item.variant_title_snapshot}) ×{' '}
+                  {item.quantity}
+                </span>
+                <span className="shrink-0 font-bold">{formatInr(Number(item.line_total_paise))}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 space-y-1 border-t border-black/10 pt-3 text-xs">
+            <div className="flex justify-between text-[#0B0B0F]/70">
+              <span>Delivery</span>
+              <span>
+                {prebookingSummary.shippingPaise === 0
+                  ? 'Free'
+                  : formatInr(prebookingSummary.shippingPaise)}
+              </span>
+            </div>
+            <div className="flex justify-between text-sm font-extrabold text-[#0B0B0F]">
+              <span>Estimated Total (not charged)</span>
+              <span>{formatInr(prebookingSummary.totalPaise)}</span>
+            </div>
+          </div>
+        </div>
       )}
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">

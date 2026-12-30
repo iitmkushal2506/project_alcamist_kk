@@ -91,6 +91,7 @@ export function mapCourierCheckpointToStatus(rawStatus: string): MappedCourierSt
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   pending: 'Awaiting Payment',
   paid: 'Paid',
+  not_required: 'Pre-booking, payment not taken',
   failed: 'Payment Failed',
   abandoned: 'Abandoned',
   needs_review: 'Under Review',

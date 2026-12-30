@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, DM_Sans } from 'next/font/google';
 import { BRAND_NAME, BRAND_TAGLINE } from '@alcamist/shared/constants';
 import { getActiveFestivalOffer, getAnnouncementPromotions, getStoreSettings } from '@/lib/catalog';
+import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { AnnouncementBar } from '@/components/AnnouncementBar';
 import { BackToTopButton } from '@/components/BackToTopButton';
 import { CartDrawerLoader } from '@/components/CartDrawerLoader';
@@ -70,10 +71,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [settings, announcements, festivalOffer] = await Promise.all([
+  const [settings, announcements, festivalOffer, checkoutMode] = await Promise.all([
     getStoreSettings(),
     getAnnouncementPromotions(),
     getActiveFestivalOffer(),
+    getLiveCheckoutMode(),
   ]);
 
   const showOffersLink = Boolean(
@@ -90,7 +92,7 @@ export default async function RootLayout({
         />
         <SiteHeader showOffersLink={showOffersLink} offersLinkLabel={offersLinkLabel} />
         <main className="flex-1">{children}</main>
-        <SiteFooter settings={settings} />
+        <SiteFooter settings={settings} checkoutMode={checkoutMode} />
         <BackToTopButton />
         {festivalOffer && (
           <FestivalOfferPopup offer={festivalOffer.offer} combos={festivalOffer.combos} />
@@ -98,6 +100,7 @@ export default async function RootLayout({
         <CartDrawerLoader
           freeShippingThresholdPaise={settings.free_shipping_threshold_paise}
           flatShippingFeePaise={settings.flat_shipping_fee_paise}
+          checkoutMode={checkoutMode}
         />
       </body>
     </html>

@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, ChevronDown, ShieldCheck, Truck } from 'lucide-react';
-import type { ArticleRow, ReviewRow } from '@alcamist/shared';
+import type { ArticleRow, CheckoutMode, ReviewRow } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import { parseSocialVideoUrl, SOCIAL_REVIEW_VIDEOS, type SocialVideoItem } from '@/lib/social-videos';
 import { LineupPosterShowcase } from './LineupPosterShowcase';
@@ -95,13 +95,26 @@ export function TrustEditorialSections({
   socialVideos = [],
   freeShippingThresholdPaise = 49900,
   flatShippingFeePaise = 6000,
+  checkoutMode = 'prebooking',
 }: {
   reviews: ReviewRow[];
   articles: ArticleRow[];
   socialVideos?: SocialVideoItem[];
   freeShippingThresholdPaise?: number;
   flatShippingFeePaise?: number;
+  checkoutMode?: CheckoutMode;
 }) {
+  const isPrebooking = checkoutMode === 'prebooking';
+  const faqs = CORE_FAQS.map((item) =>
+    item.q.includes('delivery cost')
+      ? {
+          ...item,
+          a: isPrebooking
+            ? `We currently deliver across Delhi, Gurgaon, Faridabad, Noida, Greater Noida, Ghaziabad, and Chandigarh (verified by PIN code in the bag drawer and at checkout). No payment is taken now—we'll contact you to confirm your pre-booking. Delivery is free above ${formatInr(freeShippingThresholdPaise)} and ${formatInr(flatShippingFeePaise)} flat below that.`
+            : item.a,
+        }
+      : item,
+  );
   const realReviews = reviews.filter((r) => !r.is_placeholder);
   const candidateVideos = socialVideos.length > 0 ? socialVideos : SOCIAL_REVIEW_VIDEOS;
   const realVideos = candidateVideos.filter((v) =>
@@ -286,7 +299,7 @@ export function TrustEditorialSections({
             </div>
 
             <div className="mt-7 divide-y divide-black/10 rounded-[2rem] border-2 border-[#0B0B0F] bg-white px-5 sm:px-7">
-              {CORE_FAQS.map((item) => (
+              {faqs.map((item) => (
                 <details key={item.q} className="group py-5">
                   <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 text-left text-base font-extrabold text-[#0B0B0F]">
                     <span>{item.q}</span>
@@ -324,10 +337,15 @@ export function TrustEditorialSections({
                 <div className="flex items-start gap-3">
                   <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#B6F000]" />
                   <div>
-                    <p className="text-sm font-extrabold">Prepaid · Secure online payment</p>
+                    <p className="text-sm font-extrabold">
+                      {isPrebooking
+                        ? 'Pre-booking · No payment taken now'
+                        : 'Prepaid · Secure online payment'}
+                    </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-white/75">
-                      UPI, Cards &amp; Netbanking. No Cash on Delivery. Personal care items are
-                      non-returnable once opened unless damaged in transit or wrongly fulfilled.
+                      {isPrebooking
+                        ? "We'll contact you by phone or WhatsApp to confirm your order. Personal care items are non-returnable once opened unless damaged or wrongly fulfilled."
+                        : 'UPI, Cards & Netbanking. No Cash on Delivery. Personal care items are non-returnable once opened unless damaged in transit or wrongly fulfilled.'}
                     </p>
                   </div>
                 </div>

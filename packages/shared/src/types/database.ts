@@ -2,11 +2,14 @@ import type { ComboSlotDefinition, FestivalThemeKey } from '../offers';
 
 export type AppRole = 'customer' | 'admin';
 
-export type PaymentGatewayName = 'razorpay' | 'cashfree';
+export type PaymentGatewayName = 'razorpay' | 'cashfree' | 'none';
+
+export type CheckoutMode = 'prebooking' | 'paid';
 
 export type PaymentStatus =
   | 'pending'
   | 'paid'
+  | 'not_required'
   | 'failed'
   | 'abandoned'
   | 'needs_review'
@@ -59,6 +62,7 @@ export interface StoreSettingsRow {
   currency: 'INR';
   free_shipping_threshold_paise: number;
   flat_shipping_fee_paise: number;
+  checkout_mode?: CheckoutMode;
   tax_enabled: boolean;
   tax_label: string | null;
   tax_rate_bps: number;
@@ -158,6 +162,10 @@ export interface OrderRow {
   payment_gateway: PaymentGatewayName;
   payment_status: PaymentStatus;
   fulfillment_status: FulfillmentStatus;
+  is_prebooking?: boolean;
+  idempotency_key?: string | null;
+  stock_decremented_at?: string | null;
+  stock_restored_at?: string | null;
   gateway_order_id: string | null;
   gateway_payment_id: string | null;
   currency: 'INR';
@@ -266,6 +274,7 @@ export type NotificationLogStatus = 'pending' | 'sent' | 'failed' | 'skipped';
 
 export type NotificationLogAlertType =
   | 'order_paid'
+  | 'order_prebooked'
   | 'order_needs_review'
   | 'order_refunded'
   | 'test_alert';

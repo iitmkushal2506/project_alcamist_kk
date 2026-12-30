@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Lock, MapPin, ShieldCheck, ShoppingBag, Truck, X } from 'lucide-react';
 import {
   BRAND_NAME,
@@ -11,6 +11,7 @@ import {
   formatInr,
   INDIAN_STATES_AND_UTS,
   UNSERVED_PIN_MESSAGE,
+  type CheckoutMode,
 } from '@alcamist/shared';
 import { useCartStore } from '@/lib/cart-store';
 import { getProductFrameBg, getProductPhotoPath } from '@/lib/product-photos';
@@ -92,10 +93,13 @@ type PinCheckState =
 export function CheckoutClient({
   freeShippingThresholdPaise,
   flatShippingFeePaise,
+  checkoutMode = 'prebooking',
 }: {
   freeShippingThresholdPaise: number;
   flatShippingFeePaise: number;
+  checkoutMode?: CheckoutMode;
 }) {
+  const isPrebooking = checkoutMode === 'prebooking';
   const router = useRouter();
   const hydrated = useHydrated();
   const { items, combos, promoCode, setPromoCode, clearCart } = useCartStore();
@@ -107,6 +111,19 @@ export function CheckoutClient({
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [pincode, setPincode] = useState('');
+  // Hidden honeypot field for basic bot protection (must remain blank)
+  const [website, setWebsite] = useState('');
+  const formStartedAtRef = useRef<number | null>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (formStartedAtRef.current === null) formStartedAtRef.current = Date.now();
+    if (idempotencyKeyRef.current === null) {
+      idempotencyKeyRef.current =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `pb-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
+  }, []);
   const [pinState, setPinState] = useState<PinCheckState>({ status: 'idle' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,7 +183,9 @@ export function CheckoutClient({
         <ShoppingBag className="mx-auto h-10 w-10 text-[#0B0B0F]/35" />
         <h1 className="mt-4 font-display text-4xl font-extrabold text-[#0B0B0F]">Your bag is empty</h1>
         <p className="mt-2 text-sm text-[#0B0B0F]/70">
-          Add an item before heading to prepaid checkout.
+          {isPrebooking
+            ? 'Add an item before submitting a pre-booking.'
+            : 'Add an item before heading to prepaid checkout.'}
         </p>
         <Link
           href="/#shop"
@@ -270,6 +289,9 @@ export function CheckoutClient({
           state,
           pincode,
           promoCode: promoCode.trim() || undefined,
+          idempotencyKey: idempotencyKeyRef.current ?? undefined,
+          website,
+          formStartedAt: formStartedAtRef.current ?? undefined,
           items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
           combos: combos.map((c) => ({
             comboId: c.comboId,
@@ -281,7 +303,9 @@ export function CheckoutClient({
 
       const data = (await res.json()) as {
         error?: string;
+        mode?: 'prebooking' | 'paid';
         orderNumber?: string;
+        paymentStatus?: string;
         gateway?: 'cashfree' | 'razorpay';
         gatewayOrderId?: string;
         paymentSessionId?: string;
@@ -291,8 +315,16 @@ export function CheckoutClient({
         publicCheckoutKey?: string;
       };
 
+      // Pre-booking success path: never load Razorpay or any gateway script
+      if (data.mode === 'prebooking' && res.ok && data.orderNumber) {
+        clearCart();
+        idempotencyKeyRef.current = null;
+        router.push(`/order-success?order=${encodeURIComponent(data.orderNumber)}`);
+        return;
+      }
+
       if (!res.ok || !data.gatewayOrderId || !data.orderNumber) {
-        setError(data.error ?? 'Could not initiate checkout. Please check your details.');
+        setError(data.error ?? 'Could not submit your order. Please check your details.');
         if (res.status === 422) {
           setPinState({ status: 'unserved', message: data.error ?? UNSERVED_PIN_MESSAGE });
         }
@@ -408,14 +440,16 @@ export function CheckoutClient({
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="mb-8">
         <p className="inline-flex rounded-full bg-[#B6F000] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
-          Guest Checkout · Prepaid Only
+          {isPrebooking ? 'Pre-booking · No Payment Taken' : 'Guest Checkout · Prepaid Only'}
         </p>
         <h1 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.02em] text-[#0B0B0F] sm:text-5xl">
           Delivery Details
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#0B0B0F]/70">
-          No account or email needed. Enter your mobile number so you can track your order anytime
-          on our{' '}
+          {isPrebooking
+            ? "No payment is taken now. We'll contact you to confirm your order. "
+            : 'No account or email needed. '}
+          Enter your mobile number so you can track your order anytime on our{' '}
           <Link
             href="/track-order"
             className="font-semibold text-[#0B0B0F] underline underline-offset-2 hover:opacity-70"
@@ -634,6 +668,21 @@ export function CheckoutClient({
             </div>
 
             <div className="border-t border-black/10 pt-6">
+              {/* Hidden honeypot field — human visitors leave this blank */}
+              <div className="hidden" aria-hidden="true">
+                <label>
+                  Website
+                  <input
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </label>
+              </div>
+
               <button
                 type="submit"
                 disabled={submitting || isPinBlocked}
@@ -641,15 +690,20 @@ export function CheckoutClient({
               >
                 <Lock className="h-4 w-4" />
                 {submitting
-                  ? 'Opening Secure Checkout...'
+                  ? isPrebooking
+                    ? 'Submitting Pre-booking...'
+                    : 'Opening Secure Checkout...'
                   : pinState.status === 'unserved'
                     ? 'PIN Code Not Serviceable'
-                    : `Pay Prepaid · Est. ${formatInr(estimate.totalPaise)}`}
+                    : isPrebooking
+                      ? 'Pre-book now'
+                      : `Pay Prepaid · Est. ${formatInr(estimate.totalPaise)}`}
               </button>
 
-              <p className="mt-3 text-center text-[11px] leading-relaxed font-medium text-[#0B0B0F]/60">
-                Final prices, stock, promo discounts, and delivery fees are re-verified on our
-                server before secure online payment. No Cash on Delivery.
+              <p className="mt-3 text-center text-[11px] leading-relaxed font-medium text-[#0B0B0F]/65">
+                {isPrebooking
+                  ? "No payment is taken now. We'll contact you to confirm your order. Prices, stock, and delivery fees are re-verified on our server."
+                  : 'Final prices, stock, promo discounts, and delivery fees are re-verified on our server before secure online payment. No Cash on Delivery.'}
               </p>
             </div>
           </form>
@@ -776,7 +830,11 @@ export function CheckoutClient({
               </div>
               <div className="flex items-start gap-2.5">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0B0B0F]" />
-                <p>Prepaid UPI, cards &amp; netbanking via secure online payment.</p>
+                <p>
+                  {isPrebooking
+                    ? "No payment is taken now. We'll contact you to confirm your order."
+                    : 'Prepaid UPI, cards & netbanking via secure online payment.'}
+                </p>
               </div>
             </div>
           </div>

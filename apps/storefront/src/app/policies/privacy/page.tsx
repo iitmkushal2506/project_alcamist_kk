@@ -1,15 +1,20 @@
 import type { Metadata } from 'next';
+import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { getStoreSettings } from '@/lib/catalog';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'How Alumist collects, uses, and protects personal data for guest prepaid orders, including rights under applicable data protection law.',
+    'How Alumist collects, uses, and protects personal data for guest orders and pre-bookings, including rights under applicable data protection law.',
 };
 
 export default async function PrivacyPolicyPage() {
-  const settings = await getStoreSettings();
+  const [settings, checkoutMode] = await Promise.all([
+    getStoreSettings(),
+    getLiveCheckoutMode(),
+  ]);
+  const isPrebooking = checkoutMode === 'prebooking';
   const hasGrievanceName = settings.grievance_officer_name.trim().length > 0;
   const hasGrievanceContact = settings.grievance_officer_contact.trim().length > 0;
   const hasSellerName = settings.seller_legal_name.trim().length > 0;
@@ -21,7 +26,8 @@ export default async function PrivacyPolicyPage() {
         <p className="mt-2">
           This Privacy Policy explains how Alumist{hasSellerName ? ` (${settings.seller_legal_name})` : ''}{' '}
           collects, uses, stores, and protects personal information when you browse this website or
-          place a prepaid order. By using this site, you agree to the practices described below.
+          {isPrebooking ? ' submit a pre-booking.' : ' place a prepaid order.'} By using this site,
+          you agree to the practices described below.
         </p>
       </section>
 
@@ -52,7 +58,11 @@ export default async function PrivacyPolicyPage() {
         </h2>
         <ul className="mt-2 list-disc space-y-1.5 pl-6">
           <li>To verify PIN code serviceability, pricing, stock availability, and delivery fees server-side.</li>
-          <li>To process prepaid transactions and handle payment confirmations or refunds.</li>
+          <li>
+            {isPrebooking
+              ? 'To record your pre-booking, contact you by phone call or WhatsApp to confirm the order, and arrange delivery.'
+              : 'To process prepaid transactions and handle payment confirmations or refunds.'}
+          </li>
           <li>To fulfil orders, coordinate local delivery, and display status updates on our Track Order page.</li>
           <li>To respond to support enquiries, damaged-item claims, and statutory grievances.</li>
           <li>To prevent abuse, spam, or fraudulent requests via server-side rate limiting.</li>
@@ -67,11 +77,13 @@ export default async function PrivacyPolicyPage() {
           We share only the minimum data required with trusted infrastructure partners:
         </p>
         <ul className="mt-2 list-disc space-y-1.5 pl-6">
-          <li>
-            <strong>Secure Online Payment Processor:</strong> UPI, card, and netbanking details are
-            processed directly by our payment processor. Alumist never receives or stores your card
-            numbers, CVV, or UPI PINs.
-          </li>
+          {!isPrebooking && (
+            <li>
+              <strong>Secure Online Payment Processor:</strong> UPI, card, and netbanking details are
+              processed directly by our payment processor. Alumist never receives or stores your card
+              numbers, CVV, or UPI PINs.
+            </li>
+          )}
           <li>
             <strong>Delivery Coordination:</strong> Your name, delivery address, PIN code, and
             mobile number are used solely to complete delivery of your order.

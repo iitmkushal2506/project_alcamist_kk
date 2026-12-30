@@ -3,19 +3,24 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { formatInr } from '@alcamist/shared/money';
+import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { getStoreSettings } from '@/lib/catalog';
 import { ALL_PRODUCT_PHOTOS, getProductFrameBg } from '@/lib/product-photos';
 
 export const metadata: Metadata = {
   title: 'Frequently Asked Questions',
   description:
-    'Answers to common questions about Alumist potassium alum (phitkari) roll-on sticks, body bars, spray deo packs, patch testing, prepaid delivery, and returns.',
+    'Answers to common questions about Alumist potassium alum (phitkari) roll-on sticks, body bars, spray deo packs, patch testing, delivery, and returns.',
 };
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export default async function FaqPage() {
-  const settings = await getStoreSettings();
+  const [settings, checkoutMode] = await Promise.all([
+    getStoreSettings(),
+    getLiveCheckoutMode(),
+  ]);
+  const isPrebooking = checkoutMode === 'prebooking';
   const freeThreshold = formatInr(settings.free_shipping_threshold_paise);
   const flatFee = formatInr(settings.flat_shipping_fee_paise);
 
@@ -62,12 +67,16 @@ export default async function FaqPage() {
       heading: 'Orders, Payments, Delivery & Returns',
       items: [
         {
-          q: 'What payment methods do you accept? Is Cash on Delivery (COD) available?',
-          a: 'We accept prepaid orders only through secure online payment (UPI, debit/credit cards, and netbanking). Cash on Delivery (COD) is not available.',
+          q: isPrebooking
+            ? 'Do I need to pay now to pre-book?'
+            : 'What payment methods do you accept? Is Cash on Delivery (COD) available?',
+          a: isPrebooking
+            ? "No payment is taken now. A pre-booking reserves your selected items without charging you. It is not a confirmed sale until we contact you by phone call or WhatsApp on the mobile number you entered to confirm your order and delivery details."
+            : 'We accept prepaid orders only through secure online payment (UPI, debit/credit cards, and netbanking). Cash on Delivery (COD) is not available.',
         },
         {
           q: 'How much does delivery cost and do you deliver to my PIN code?',
-          a: `We currently deliver in Delhi, Gurgaon, Faridabad, Noida, Greater Noida, Ghaziabad, and Chandigarh (verified by 6-digit PIN code in the bag drawer and at checkout). Delivery is free on prepaid orders above ${freeThreshold}, and ${flatFee} flat at or below ${freeThreshold}.`,
+          a: `We currently deliver in Delhi, Gurgaon, Faridabad, Noida, Greater Noida, Ghaziabad, and Chandigarh (verified by 6-digit PIN code in the bag drawer and at checkout). Delivery is free ${isPrebooking ? 'on orders' : 'on prepaid orders'} above ${freeThreshold}, and ${flatFee} flat at or below ${freeThreshold}.`,
         },
         {
           q: 'How do I track my order without an email account?',
@@ -75,7 +84,9 @@ export default async function FaqPage() {
         },
         {
           q: 'What is your return and refund policy?',
-          a: 'Because these are personal care items, opened or used products are generally non-returnable unless damaged in delivery, defective, or incorrectly fulfilled. Approved refunds and out-of-stock refunds are issued back to the original prepaid payment method via secure online payment.',
+          a: isPrebooking
+            ? 'Because no payment is taken during pre-booking, you can cancel before confirmation with zero charge. For hygiene reasons, opened or used personal care products are generally non-returnable once delivered unless damaged, defective, or incorrectly fulfilled.'
+            : 'Because these are personal care items, opened or used products are generally non-returnable unless damaged in delivery, defective, or incorrectly fulfilled. Approved refunds and out-of-stock refunds are issued back to the original prepaid payment method via secure online payment.',
         },
       ],
     },
@@ -90,7 +101,9 @@ export default async function FaqPage() {
         Frequently Asked Questions
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-[#0B0B0F]/75 sm:text-base">
-        Plain answers about potassium alum, daily care, safe use, prepaid orders, and delivery.
+        {isPrebooking
+          ? 'Plain answers about potassium alum, daily care, safe use, pre-bookings, and delivery.'
+          : 'Plain answers about potassium alum, daily care, safe use, prepaid orders, and delivery.'}
       </p>
 
       <div className="mt-8 grid grid-cols-3 gap-3 sm:gap-4">

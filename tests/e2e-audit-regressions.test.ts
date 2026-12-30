@@ -59,6 +59,7 @@ describe('E2E audit regressions', () => {
 
     expect(mockIn).toHaveBeenCalledWith('payment_status', [
       'paid',
+      'not_required',
       'needs_review',
       'refund_pending',
       'refunded',

@@ -1,16 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatInr } from '@alcamist/shared';
+import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { getStoreSettings } from '@/lib/catalog';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
   title: 'Delivery & Shipping Policy',
-  description: 'Delivery fees, serviceable PIN codes, order handling, and live tracking for Alumist prepaid orders.',
+  description: 'Delivery fees, serviceable PIN codes, order handling, and live tracking for Alumist orders and pre-bookings.',
 };
 
 export default async function ShippingPolicyPage() {
-  const settings = await getStoreSettings();
+  const [settings, checkoutMode] = await Promise.all([
+    getStoreSettings(),
+    getLiveCheckoutMode(),
+  ]);
+  const isPrebooking = checkoutMode === 'prebooking';
   return (
     <PolicyPageShell title="Delivery & Shipping Policy" lastUpdated="December 2026">
       <section>
@@ -18,9 +23,19 @@ export default async function ShippingPolicyPage() {
           1. Delivery Charges &amp; Payment Mode
         </h2>
         <p className="mt-2">
-          We accept <strong>prepaid orders only</strong> (UPI, cards, and netbanking via secure
-          online payment). Cash on Delivery (COD) is not available. Delivery is currently available
-          across{' '}
+          {isPrebooking ? (
+            <>
+              We are currently accepting <strong>pre-bookings with no payment taken online</strong>.
+              A pre-booking is not a confirmed sale until our team contacts you by phone call or
+              WhatsApp on your mobile number to confirm the order.{' '}
+            </>
+          ) : (
+            <>
+              We accept <strong>prepaid orders only</strong> (UPI, cards, and netbanking via secure
+              online payment). Cash on Delivery (COD) is not available.{' '}
+            </>
+          )}
+          Delivery is currently available across{' '}
           <strong>
             Delhi, Gurgaon, Faridabad, Noida, Greater Noida, Ghaziabad, and Chandigarh
           </strong>{' '}
@@ -43,9 +58,9 @@ export default async function ShippingPolicyPage() {
           2. Order Confirmation &amp; Packing
         </h2>
         <p className="mt-2">
-          Orders are confirmed and packed only after payment is verified on our servers. Items are
-          cushioned to help reduce chipping or cracking of solid alum sticks and bars during handoff.
-          We update orders through Confirmed, Packed, Out for Delivery, and Delivered stages.
+          {isPrebooking
+            ? 'After you submit a pre-booking, we contact you by phone call or WhatsApp to confirm the order before packing. Items are cushioned to help reduce chipping or cracking of solid alum sticks and bars during handoff. We update orders through Confirmed, Packed, Out for Delivery, and Delivered stages.'
+            : 'Orders are confirmed and packed only after payment is verified on our servers. Items are cushioned to help reduce chipping or cracking of solid alum sticks and bars during handoff. We update orders through Confirmed, Packed, Out for Delivery, and Delivered stages.'}
         </p>
       </section>
 
@@ -54,9 +69,11 @@ export default async function ShippingPolicyPage() {
           3. Live Order Tracking
         </h2>
         <p className="mt-2">
-          After payment succeeds, save the direct tracking link displayed on your order confirmation
-          page (or copy/share it via WhatsApp). You can check order status, expected delivery time,
-          and assigned delivery contact details anytime on our{' '}
+          {isPrebooking
+            ? 'After submitting a pre-booking, save the direct tracking link displayed on your confirmation page (or copy/share it via WhatsApp). '
+            : 'After payment succeeds, save the direct tracking link displayed on your order confirmation page (or copy/share it via WhatsApp). '}
+          You can check order status, expected delivery time, and assigned delivery contact details
+          anytime on our{' '}
           <Link href="/track-order" className="font-semibold underline underline-offset-2 hover:opacity-70">
             Track Order
           </Link>{' '}
