@@ -1,11 +1,36 @@
 import type { Metadata } from 'next';
 import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { getStoreSettings } from '@/lib/catalog';
+import { canonicalUrl, getSiteUrl } from '@/lib/site-url';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
+const siteUrl = getSiteUrl();
+const REFUNDS_TITLE = 'Refund, Cancellation & Return Policy Details';
+const REFUNDS_DESC =
+  'Learn about Alumist hygiene rules for personal care returns, damaged or wrong-item claims, cancellations, and refund timelines to the original method.';
+const REFUNDS_OG = `${siteUrl}/images/og/og-home.jpg`;
+
 export const metadata: Metadata = {
-  title: 'Refund & Return Policy',
-  description: 'Eligibility, timelines, cancellations, and refund process for Alumist personal care orders.',
+  title: REFUNDS_TITLE,
+  description: REFUNDS_DESC,
+  alternates: {
+    canonical: canonicalUrl('/policies/refunds'),
+  },
+  openGraph: {
+    title: `${REFUNDS_TITLE} | Alumist`,
+    description: REFUNDS_DESC,
+    url: canonicalUrl('/policies/refunds'),
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'Alumist',
+    images: [{ url: REFUNDS_OG, width: 1200, height: 630, alt: 'Alumist refund and return policy' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${REFUNDS_TITLE} | Alumist`,
+    description: REFUNDS_DESC,
+    images: [{ url: REFUNDS_OG, alt: 'Alumist refund and return policy' }],
+  },
 };
 
 export default async function RefundsPolicyPage() {
@@ -17,7 +42,14 @@ export default async function RefundsPolicyPage() {
   const hasSupportPhone = settings.support_phone.trim().length > 0;
 
   return (
-    <PolicyPageShell title="Refund & Return Policy" lastUpdated="December 2026">
+    <PolicyPageShell
+      title="Refund & Return Policy"
+      lastUpdated="December 2026"
+      breadcrumbs={[
+        { name: 'Home', href: '/' },
+        { name: 'Refund & Return Policy', href: '/policies/refunds' },
+      ]}
+    >
       <section>
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
           1. Hygiene &amp; Personal Care Returns

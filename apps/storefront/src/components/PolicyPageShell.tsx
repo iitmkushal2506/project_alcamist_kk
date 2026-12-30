@@ -1,16 +1,24 @@
 import { Info } from 'lucide-react';
+import { Breadcrumbs, type BreadcrumbItem } from './Breadcrumbs';
 
 export function PolicyPageShell({
   title,
   lastUpdated,
+  breadcrumbs,
   children,
 }: {
   title: string;
   lastUpdated?: string;
+  breadcrumbs?: BreadcrumbItem[];
   children: React.ReactNode;
 }) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
+      {breadcrumbs && breadcrumbs.length > 0 && (
+        <div className="mb-5">
+          <Breadcrumbs items={breadcrumbs} />
+        </div>
+      )}
       <h1 className="font-display text-4xl font-extrabold text-[#0B0B0F] sm:text-5xl">{title}</h1>
       {lastUpdated && (
         <p className="mt-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#0B0B0F]/60">

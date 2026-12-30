@@ -1,9 +1,12 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useState } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
+  BookOpen,
   Check,
   Minus,
   Plus,
@@ -18,7 +21,30 @@ import { computeDiscountPercent, formatInr } from '@alcamist/shared/money';
 import { getVividTheme } from '@/lib/brand-theme';
 import { useCartStore } from '@/lib/cart-store';
 import { getIngredientPhotoPath } from '@/lib/ingredient-photos';
+import { Breadcrumbs } from './Breadcrumbs';
 import { ProductArtwork } from './ProductArtwork';
+
+function getRelatedGuides(category: string) {
+  if (category === 'bar' || category === 'body-bar') {
+    return [
+      { href: '/guides/how-to-store-solid-deo-bars', label: 'How to store solid deo bars in humid weather' },
+      { href: '/guides/what-is-potassium-alum-phitkari', label: 'What is potassium alum (phitkari)?' },
+      { href: '/guides/how-to-patch-test-mineral-care', label: 'How to patch test before daily use' },
+    ];
+  }
+  if (category === 'spray') {
+    return [
+      { href: '/guides/alum-spray-deo-vs-roll-on-stick', label: 'Alum Spray Deo vs. Crystal Roll-On Stick' },
+      { href: '/guides/building-a-minimal-daily-routine', label: 'Building a minimal daily routine for humid weather' },
+      { href: '/guides/potassium-alum-vs-antiperspirant', label: 'Potassium alum deodorant vs. antiperspirant' },
+    ];
+  }
+  return [
+    { href: '/guides/getting-started-with-phitkari-care', label: 'Getting started with phitkari personal care' },
+    { href: '/guides/alum-spray-deo-vs-roll-on-stick', label: 'Alum Spray Deo vs. Crystal Roll-On Stick' },
+    { href: '/guides/how-to-patch-test-mineral-care', label: 'How to patch test before daily use' },
+  ];
+}
 
 export function ProductDetailClient({
   product,
@@ -83,12 +109,23 @@ export function ProductDetailClient({
   };
 
   const realReviews = reviews.filter((r) => !r.is_placeholder);
+  const relatedGuides = getRelatedGuides(product.category);
+  const breadcrumbTone = theme.text === '#FFFFFF' ? 'light' : 'dark';
 
   return (
     <div>
       {/* Full-bleed vivid hero section matching variant colour */}
       <section className="overflow-x-clip" style={{ background: theme.gradient, color: theme.text }}>
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:gap-10 sm:px-6 sm:py-12 lg:grid-cols-12 lg:items-center lg:py-16">
+        <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-6">
+          <Breadcrumbs
+            tone={breadcrumbTone}
+            items={[
+              { name: 'Home', href: '/' },
+              { name: product.name, href: `/products/${product.slug}` },
+            ]}
+          />
+        </div>
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:gap-10 sm:px-6 sm:py-10 lg:grid-cols-12 lg:items-center lg:py-14">
           <div className="lg:col-span-6">
             <div className="relative mx-auto max-w-[420px]">
               <div className="mb-3 flex flex-wrap gap-2">
@@ -354,6 +391,36 @@ export function ProductDetailClient({
             </div>
           </aside>
         </div>
+
+        {/* Related Care Guides internal cross-links */}
+        <section className="mt-12 rounded-3xl border-2 border-[#0B0B0F] bg-[#F5F5F7] p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-[#0B0B0F]" />
+              <h2 className="font-display text-xl font-extrabold text-[#0B0B0F] sm:text-2xl">
+                Related Care Guides
+              </h2>
+            </div>
+            <Link
+              href="/guides"
+              className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#0B0B0F] underline underline-offset-4 hover:opacity-70"
+            >
+              View all guides
+            </Link>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {relatedGuides.map((guide) => (
+              <Link
+                key={guide.href}
+                href={guide.href}
+                className="group flex items-center justify-between gap-3 rounded-2xl border border-black/10 bg-white px-4 py-3.5 text-sm font-bold text-[#0B0B0F] transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                <span className="leading-snug">{guide.label}</span>
+                <ArrowRight className="h-4 w-4 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {/* Approved Reviews — hidden completely until real approved reviews exist */}
         {realReviews.length > 0 && (

@@ -3,11 +3,36 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, BookOpen } from 'lucide-react';
 import { getProductFrameBg } from '@/lib/product-photos';
+import { canonicalUrl, getSiteUrl } from '@/lib/site-url';
+import { Breadcrumbs } from '@/components/Breadcrumbs';
+
+const siteUrl = getSiteUrl();
+const ROUTINE_TITLE = 'Day 1–21 Phitkari Personal Care Routine';
+const ROUTINE_DESC =
+  'Follow a calm 21-day routine for potassium alum (phitkari) roll-on sticks, body deo bars, and spray deo—covering patch tests and humid-weather care.';
+const ROUTINE_OG = `${siteUrl}/images/og/og-guides.jpg`;
 
 export const metadata: Metadata = {
-  title: 'Day 1–21 Routine Guide',
-  description:
-    'Day-by-day practical routine for introducing Alumist potassium alum (phitkari) roll-on sticks, body deo bars, and spray deo—including patch-test steps and humid-weather storage.',
+  title: ROUTINE_TITLE,
+  description: ROUTINE_DESC,
+  alternates: {
+    canonical: canonicalUrl('/routine'),
+  },
+  openGraph: {
+    title: `${ROUTINE_TITLE} | Alumist`,
+    description: ROUTINE_DESC,
+    url: canonicalUrl('/routine'),
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'Alumist',
+    images: [{ url: ROUTINE_OG, width: 1200, height: 630, alt: 'Alumist Day 1 to 21 phitkari care routine' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${ROUTINE_TITLE} | Alumist`,
+    description: ROUTINE_DESC,
+    images: [{ url: ROUTINE_OG, alt: 'Alumist Day 1 to 21 phitkari care routine' }],
+  },
 };
 
 interface RoutineDay {
@@ -232,7 +257,7 @@ const ROUTINE_WEEKS: RoutineWeek[] = [
         title: 'Adjust for the season',
         steps:
           'Match your passes to the weather: lighter passes or fewer mists in cool, dry winter air; clean post-shower application and breathable cotton layers during peak summer heat or coastal humidity.',
-        tip: 'Introduce any new stick variant (Aloe Vera, Turmeric, Rose, Charcoal) with a fresh patch test first.',
+        tip: 'Introduce any new stick variant (across all 12 options) with a fresh patch test first.',
       },
       {
         day: 21,
@@ -251,6 +276,15 @@ export default function RoutinePage() {
       {/* Bold Hero */}
       <section className="bg-[#0B0B0F] py-14 text-white sm:py-20">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="mb-5">
+            <Breadcrumbs
+              tone="light"
+              items={[
+                { name: 'Home', href: '/' },
+                { name: 'Day 1–21 Routine', href: '/routine' },
+              ]}
+            />
+          </div>
           <p className="inline-flex rounded-full bg-[#B6F000] px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
             Day 1–21 Routine
           </p>

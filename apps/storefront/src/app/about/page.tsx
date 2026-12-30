@@ -5,11 +5,36 @@ import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { getStoreSettings } from '@/lib/catalog';
 import { ALL_PRODUCT_PHOTOS, getProductFrameBg } from '@/lib/product-photos';
+import { canonicalUrl, getSiteUrl } from '@/lib/site-url';
+import { Breadcrumbs } from '@/components/Breadcrumbs';
+
+const siteUrl = getSiteUrl();
+const ABOUT_TITLE = 'About Alumist — Honest Mineral Personal Care';
+const ABOUT_DESC =
+  'Discover why Alumist focuses on potassium alum (phitkari), our 12 roll-on variants, body deo bars, and spray deo built with plain, honest labeling.';
+const ABOUT_OG = `${siteUrl}/images/og/og-home.jpg`;
 
 export const metadata: Metadata = {
-          title: 'About Alumist',
-          description:
-            'Why Alumist focuses on potassium alum (phitkari), what each format does, and our plain-language principles for everyday personal care.',
+  title: ABOUT_TITLE,
+  description: ABOUT_DESC,
+  alternates: {
+    canonical: canonicalUrl('/about'),
+  },
+  openGraph: {
+    title: `${ABOUT_TITLE} | Alumist`,
+    description: ABOUT_DESC,
+    url: canonicalUrl('/about'),
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'Alumist',
+    images: [{ url: ABOUT_OG, width: 1200, height: 630, alt: 'About Alumist everyday potassium alum personal care' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${ABOUT_TITLE} | Alumist`,
+    description: ABOUT_DESC,
+    images: [{ url: ABOUT_OG, alt: 'About Alumist everyday potassium alum personal care' }],
+  },
 };
 
 export const revalidate = 300;
@@ -48,7 +73,7 @@ const LINEUP = [
     image: ALL_PRODUCT_PHOTOS.rollOnCrystal,
     alt: 'Alumist Crystal Roll-On Stick with raw alum crystals',
     summary:
-      'Solid potassium alum stone in Crystal, Aloe Vera, Turmeric, Rose, and Charcoal. Dampen lightly, glide gently on clean skin, rinse, and dry.',
+      'Solid potassium alum stone across 12 everyday variants including Crystal, Aloe Vera, Turmeric, Rose, Charcoal, Cool Mint, Lavender, Sandalwood, Coffee, Manjistha, Musk, and Palash.',
   },
   {
     name: 'Alum Body Deo Bar',
@@ -56,7 +81,7 @@ const LINEUP = [
     image: ALL_PRODUCT_PHOTOS.bodyDeoBarPack3,
     alt: 'Alumist Alum Body Deo Bar Pack of 3 and cartons',
     summary:
-      'Solid rinse-off body bar (Single 100g or Pack of 3) formulated for daily showers. Keep on a slotted draining dish away from standing water.',
+      'Solid rinse-off body bar in Natural Crystal and Aloe Vera options (Single 100g or Pack of 3). Keep on a slotted draining dish away from standing water.',
   },
   {
     name: 'Alum Spray Deo',
@@ -93,6 +118,15 @@ export default async function AboutPage() {
       {/* Hero */}
       <section className="bg-[#FF4D5A] py-14 text-[#0B0B0F] sm:py-20">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="mb-5">
+            <Breadcrumbs
+              tone="dark"
+              items={[
+                { name: 'Home', href: '/' },
+                { name: 'About Alumist', href: '/about' },
+              ]}
+            />
+          </div>
           <p className="inline-flex rounded-full bg-[#0B0B0F] px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.16em] text-white">
             About Alumist
           </p>

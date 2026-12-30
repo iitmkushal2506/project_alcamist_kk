@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import {
   getActiveFestivalOffer,
   getActiveProducts,
@@ -7,11 +8,18 @@ import {
   getStoreSettings,
 } from '@/lib/catalog';
 import { getLiveCheckoutMode } from '@/lib/checkout-mode';
+import { canonicalUrl, getSiteUrl } from '@/lib/site-url';
 import { BoldHero } from '@/components/BoldHero';
 import { ProductCard } from '@/components/ProductCard';
 import { TrustEditorialSections } from '@/components/HomeSections';
 
 export const revalidate = 300;
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: canonicalUrl('/'),
+  },
+};
 
 export default async function HomePage() {
   const [settings, products, reviews, articles, socialVideos, checkoutMode, festivalOffer] =
@@ -26,9 +34,47 @@ export default async function HomePage() {
     ]);
 
   const rollOn = products.find((p) => p.category === 'roll-on') ?? products[0];
+  const siteUrl = getSiteUrl();
+  const orgJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Alumist',
+    url: `${siteUrl}/`,
+    logo: `${siteUrl}/images/alumist-logo.png`,
+    ...(settings.support_email
+      ? {
+          contactPoint: {
+            '@type': 'ContactPoint',
+            contactType: 'customer support',
+            email: settings.support_email,
+            areaServed: 'IN',
+          },
+        }
+      : {}),
+  };
+  const webSiteJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'Alumist',
+    url: `${siteUrl}/`,
+    inLanguage: 'en-IN',
+    publisher: {
+      '@type': 'Organization',
+      name: 'Alumist',
+      url: `${siteUrl}/`,
+    },
+  };
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
+      />
       <BoldHero
         rollOnProduct={rollOn}
         freeShippingThresholdPaise={settings.free_shipping_threshold_paise}

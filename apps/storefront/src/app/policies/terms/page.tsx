@@ -2,11 +2,36 @@ import type { Metadata } from 'next';
 import { formatInr } from '@alcamist/shared/money';
 import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { getStoreSettings } from '@/lib/catalog';
+import { canonicalUrl, getSiteUrl } from '@/lib/site-url';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
+const siteUrl = getSiteUrl();
+const TERMS_TITLE = 'Terms of Service for Alumist Orders & Care';
+const TERMS_DESC =
+  'Review Alumist terms governing pricing, pre-bookings, orders, personal care usage guidelines, intellectual property, and applicable Indian law.';
+const TERMS_OG = `${siteUrl}/images/og/og-home.jpg`;
+
 export const metadata: Metadata = {
-  title: 'Terms of Service',
-  description: 'Terms governing orders, pre-bookings, pricing, product use, and liability for Alumist.',
+  title: TERMS_TITLE,
+  description: TERMS_DESC,
+  alternates: {
+    canonical: canonicalUrl('/policies/terms'),
+  },
+  openGraph: {
+    title: `${TERMS_TITLE} | Alumist`,
+    description: TERMS_DESC,
+    url: canonicalUrl('/policies/terms'),
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'Alumist',
+    images: [{ url: TERMS_OG, width: 1200, height: 630, alt: 'Alumist terms of service' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${TERMS_TITLE} | Alumist`,
+    description: TERMS_DESC,
+    images: [{ url: TERMS_OG, alt: 'Alumist terms of service' }],
+  },
 };
 
 export default async function TermsPolicyPage() {
@@ -19,7 +44,14 @@ export default async function TermsPolicyPage() {
   const hasSellerAddress = settings.seller_address.trim().length > 0;
 
   return (
-    <PolicyPageShell title="Terms of Service" lastUpdated="December 2026">
+    <PolicyPageShell
+      title="Terms of Service"
+      lastUpdated="December 2026"
+      breadcrumbs={[
+        { name: 'Home', href: '/' },
+        { name: 'Terms of Service', href: '/policies/terms' },
+      ]}
+    >
       <section>
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
           1. Store &amp; Seller Information

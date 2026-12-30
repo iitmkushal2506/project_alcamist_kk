@@ -7,6 +7,7 @@ import { OrderSuccessActions } from '@/components/OrderSuccessActions';
 import { getActivePaymentGateway, hasActiveGatewayEnv } from '@/lib/payments';
 import { reconcileGatewayOrder } from '@/lib/payments/reconcile';
 import { ALL_PRODUCT_PHOTOS, getProductFrameBg } from '@/lib/product-photos';
+import { getSiteUrl } from '@/lib/site-url';
 import { createServiceSupabaseClient, hasServiceRoleEnv } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,7 @@ export default async function OrderSuccessPage({
   const trackPath = orderNumber
     ? `/track-order?order=${encodeURIComponent(orderNumber)}`
     : '/track-order';
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+  const siteUrl = getSiteUrl();
   const fullTrackUrl = `${siteUrl}${trackPath}`;
 
   let paymentStatus: PaymentStatus | 'unknown' = 'unknown';

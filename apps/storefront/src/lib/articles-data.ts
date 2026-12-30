@@ -50,7 +50,7 @@ Wet alum crystals are slippery, so always keep a firm grip when handling them ov
 
 ## Step 4: Choosing a Variant & Building the Habit
 
-Alumist offers the Crystal Roll-On Stick in five everyday options: Crystal (plain mineral crystal), Aloe Vera, Turmeric, Rose, and Charcoal. Start with one variant at a time for your first two weeks so you know exactly how your skin responds before rotating or pairing with other products.
+Alumist offers the Crystal Roll-On Stick in 12 everyday options: Crystal (plain mineral crystal), Aloe Vera, Turmeric, Rose, Charcoal, Cool Mint, Lavender, Manjistha, Musk, Sandalwood, Coffee, and Palash. Start with one variant at a time for your first two weeks so you know exactly how your skin responds before rotating or pairing with other products.
 
 Keep your expectations grounded and practical: a mineral stick is designed to fit neatly into daily hygiene alongside regular bathing, breathable cotton clothing, and clean towels. If you ever experience persistent irritation, discomfort, or unusual skin changes, discontinue use and consult a qualified dermatologist.
 
@@ -378,7 +378,7 @@ Because potassium alum is a dissolved mineral salt, tiny droplets left on the ti
 
 ## Spray Deo vs. Crystal Roll-On Stick: Side by Side
 
-- **Choose the Crystal Roll-On Stick** if you want a solid, spill-proof stone for hand luggage, prefer zero liquid bottles on your shelf, or want to pick between Crystal, Aloe Vera, Turmeric, Rose, and Charcoal variants.
+- **Choose the Crystal Roll-On Stick** if you want a solid, spill-proof stone for hand luggage, prefer zero liquid bottles on your shelf, or want to pick across 12 variants including Crystal, Aloe Vera, Turmeric, Rose, Charcoal, Cool Mint, Lavender, Sandalwood, Coffee, Manjistha, Musk, and Palash.
 - **Choose the Alum Spray Deo (Pack of 2)** if you want fast, touch-free morning application, prefer keeping one bottle at home and one in a work/gym bag, or dislike wetting a stick under the tap before each use.
 - **Can you keep both?** Yes—many people use the solid stick calmly at home after showering and keep a liquid spray bottle handy as a quick travel or backup option.
 
@@ -432,7 +432,7 @@ If you shave in the evening, give the skin time to settle before applying a crys
 
 ## Switching Variants Without Confusing Your Skin
 
-When you want to try a different stick variant—say moving from Crystal to Aloe Vera, Turmeric, Rose, or Charcoal—avoid swapping your entire shelf on the same day. Patch test the new product on your inner forearm first (twice daily for 7 to 10 days) and rotate one product at a time. That way you immediately know which format feels best for your skin and climate.
+When you want to try a different stick variant across the 12 options—say moving from Crystal to Aloe Vera, Turmeric, Rose, or Sandalwood—avoid swapping your entire shelf on the same day. Patch test the new product on your inner forearm first (twice daily for 7 to 10 days) and rotate one product at a time. That way you immediately know which format feels best for your skin and climate.
 
 ## Travel Kit Checklist
 

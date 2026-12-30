@@ -1,13 +1,39 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getActiveFestivalOffer, getActiveProducts, getStoreSettings } from '@/lib/catalog';
 import { getLiveCheckoutMode } from '@/lib/checkout-mode';
+import { canonicalUrl, getSiteUrl } from '@/lib/site-url';
 import { FestivalOffersClient } from '@/components/FestivalOffersClient';
 
 export const revalidate = 15;
 
-export const metadata = {
-  title: 'Festival Combo Offers',
-  description: 'Build your own Alumist combo at special festival prices.',
+const siteUrl = getSiteUrl();
+const OFFERS_TITLE = 'Festival Combo Offers — Build Your Own Bundle';
+const OFFERS_DESC =
+  'Pick your favourite potassium alum roll-on stick, body deo bar, and spray deo variants in curated Alumist combo bundles at special seasonal prices.';
+const OFFERS_OG = `${siteUrl}/images/og/og-home.jpg`;
+
+export const metadata: Metadata = {
+  title: OFFERS_TITLE,
+  description: OFFERS_DESC,
+  alternates: {
+    canonical: canonicalUrl('/offers'),
+  },
+  openGraph: {
+    title: `${OFFERS_TITLE} | Alumist`,
+    description: OFFERS_DESC,
+    url: canonicalUrl('/offers'),
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'Alumist',
+    images: [{ url: OFFERS_OG, width: 1200, height: 630, alt: 'Alumist festival combo offers' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${OFFERS_TITLE} | Alumist`,
+    description: OFFERS_DESC,
+    images: [{ url: OFFERS_OG, alt: 'Alumist festival combo offers' }],
+  },
 };
 
 export default async function OffersPage() {

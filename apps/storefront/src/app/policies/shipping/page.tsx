@@ -3,11 +3,36 @@ import Link from 'next/link';
 import { formatInr } from '@alcamist/shared';
 import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { getStoreSettings } from '@/lib/catalog';
+import { canonicalUrl, getSiteUrl } from '@/lib/site-url';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
+const siteUrl = getSiteUrl();
+const SHIPPING_TITLE = 'Delivery, Shipping Fees & Order Tracking Policy';
+const SHIPPING_DESC =
+  'Check Alumist delivery charges, free-shipping thresholds, serviceable PIN verification, careful packing steps, and live mobile-number order tracking.';
+const SHIPPING_OG = `${siteUrl}/images/og/og-home.jpg`;
+
 export const metadata: Metadata = {
-  title: 'Delivery & Shipping Policy',
-  description: 'Delivery fees, serviceable PIN codes, order handling, and live tracking for Alumist orders and pre-bookings.',
+  title: SHIPPING_TITLE,
+  description: SHIPPING_DESC,
+  alternates: {
+    canonical: canonicalUrl('/policies/shipping'),
+  },
+  openGraph: {
+    title: `${SHIPPING_TITLE} | Alumist`,
+    description: SHIPPING_DESC,
+    url: canonicalUrl('/policies/shipping'),
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'Alumist',
+    images: [{ url: SHIPPING_OG, width: 1200, height: 630, alt: 'Alumist delivery and shipping policy' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${SHIPPING_TITLE} | Alumist`,
+    description: SHIPPING_DESC,
+    images: [{ url: SHIPPING_OG, alt: 'Alumist delivery and shipping policy' }],
+  },
 };
 
 export default async function ShippingPolicyPage() {
@@ -17,7 +42,14 @@ export default async function ShippingPolicyPage() {
   ]);
   const isPrebooking = checkoutMode === 'prebooking';
   return (
-    <PolicyPageShell title="Delivery & Shipping Policy" lastUpdated="December 2026">
+    <PolicyPageShell
+      title="Delivery & Shipping Policy"
+      lastUpdated="December 2026"
+      breadcrumbs={[
+        { name: 'Home', href: '/' },
+        { name: 'Delivery & Shipping', href: '/policies/shipping' },
+      ]}
+    >
       <section>
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">
           1. Delivery Charges &amp; Payment Mode

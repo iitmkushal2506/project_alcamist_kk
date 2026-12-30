@@ -6,11 +6,36 @@ import { formatInr } from '@alcamist/shared/money';
 import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { getStoreSettings } from '@/lib/catalog';
 import { ALL_PRODUCT_PHOTOS, getProductFrameBg } from '@/lib/product-photos';
+import { canonicalUrl, getSiteUrl } from '@/lib/site-url';
+import { Breadcrumbs } from '@/components/Breadcrumbs';
+
+const siteUrl = getSiteUrl();
+const FAQ_TITLE = 'Frequently Asked Questions About Alumist Care';
+const FAQ_DESC =
+  'Answers about potassium alum (phitkari) roll-on sticks, body deo bars, spray deo, patch testing, order tracking, shipping rules, and return policies.';
+const FAQ_OG = `${siteUrl}/images/og/og-home.jpg`;
 
 export const metadata: Metadata = {
-  title: 'Frequently Asked Questions',
-  description:
-    'Answers to common questions about Alumist potassium alum (phitkari) roll-on sticks, body bars, spray deo packs, patch testing, delivery, and returns.',
+  title: FAQ_TITLE,
+  description: FAQ_DESC,
+  alternates: {
+    canonical: canonicalUrl('/faq'),
+  },
+  openGraph: {
+    title: `${FAQ_TITLE} | Alumist`,
+    description: FAQ_DESC,
+    url: canonicalUrl('/faq'),
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'Alumist',
+    images: [{ url: FAQ_OG, width: 1200, height: 630, alt: 'Alumist frequently asked questions' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${FAQ_TITLE} | Alumist`,
+    description: FAQ_DESC,
+    images: [{ url: FAQ_OG, alt: 'Alumist frequently asked questions' }],
+  },
 };
 
 export const revalidate = 60;
@@ -37,8 +62,8 @@ export default async function FaqPage() {
           a: 'No. A potassium alum stick is a deodorant, not an antiperspirant. Normal perspiration continues while the surface salt film helps limit odour-causing bacteria on clean skin.',
         },
         {
-          q: 'What is the difference between Crystal, Aloe Vera, Turmeric, Rose, and Charcoal?',
-          a: 'All five Crystal Roll-On Sticks share the same solid potassium alum base in a 60g format. Crystal is the plain mineral stick; Aloe Vera, Turmeric, Rose, and Charcoal are variant-specific botanical options. Introduce one variant at a time after patch testing.',
+          q: 'What variants are available in the Crystal Roll-On Stick?',
+          a: 'All 12 Crystal Roll-On Sticks share the same solid potassium alum base in a 60g format: Crystal (plain mineral), Aloe Vera, Turmeric, Rose, Charcoal, Cool Mint, Lavender, Manjistha, Musk, Sandalwood, Coffee, and Palash. Introduce one variant at a time after patch testing.',
         },
         {
           q: 'How is the Alum Spray Deo different from the Crystal Roll-On Stick?',
@@ -92,8 +117,35 @@ export default async function FaqPage() {
     },
   ];
 
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: groups.flatMap((group) =>
+      group.items.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.a,
+        },
+      })),
+    ),
+  };
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
+      <div className="mb-5">
+        <Breadcrumbs
+          items={[
+            { name: 'Home', href: '/' },
+            { name: 'FAQ', href: '/faq' },
+          ]}
+        />
+      </div>
       <p className="inline-flex rounded-full bg-[#B6F000] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
         Help Centre
       </p>

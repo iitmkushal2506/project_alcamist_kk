@@ -1,12 +1,36 @@
 import type { Metadata } from 'next';
 import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { getStoreSettings } from '@/lib/catalog';
+import { canonicalUrl, getSiteUrl } from '@/lib/site-url';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
+const siteUrl = getSiteUrl();
+const PRIVACY_TITLE = 'Privacy Policy & Personal Data Protection';
+const PRIVACY_DESC =
+  'Read how Alumist collects, uses, stores, and safeguards order details for guest checkout and pre-bookings under applicable Indian data protection law.';
+const PRIVACY_OG = `${siteUrl}/images/og/og-home.jpg`;
+
 export const metadata: Metadata = {
-  title: 'Privacy Policy',
-  description:
-    'How Alumist collects, uses, and protects personal data for guest orders and pre-bookings, including rights under applicable data protection law.',
+  title: PRIVACY_TITLE,
+  description: PRIVACY_DESC,
+  alternates: {
+    canonical: canonicalUrl('/policies/privacy'),
+  },
+  openGraph: {
+    title: `${PRIVACY_TITLE} | Alumist`,
+    description: PRIVACY_DESC,
+    url: canonicalUrl('/policies/privacy'),
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'Alumist',
+    images: [{ url: PRIVACY_OG, width: 1200, height: 630, alt: 'Alumist privacy policy' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${PRIVACY_TITLE} | Alumist`,
+    description: PRIVACY_DESC,
+    images: [{ url: PRIVACY_OG, alt: 'Alumist privacy policy' }],
+  },
 };
 
 export default async function PrivacyPolicyPage() {
@@ -20,7 +44,14 @@ export default async function PrivacyPolicyPage() {
   const hasSellerName = settings.seller_legal_name.trim().length > 0;
 
   return (
-    <PolicyPageShell title="Privacy Policy" lastUpdated="December 2026">
+    <PolicyPageShell
+      title="Privacy Policy"
+      lastUpdated="December 2026"
+      breadcrumbs={[
+        { name: 'Home', href: '/' },
+        { name: 'Privacy Policy', href: '/policies/privacy' },
+      ]}
+    >
       <section>
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">1. Overview</h2>
         <p className="mt-2">

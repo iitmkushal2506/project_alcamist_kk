@@ -4,11 +4,36 @@ import Link from 'next/link';
 import { ArrowRight, BookOpen } from 'lucide-react';
 import { getPublishedArticles } from '@/lib/catalog';
 import { getArticleCoverPhoto, getProductFrameBg } from '@/lib/product-photos';
+import { canonicalUrl, getSiteUrl } from '@/lib/site-url';
+import { Breadcrumbs } from '@/components/Breadcrumbs';
+
+const siteUrl = getSiteUrl();
+const GUIDES_TITLE = 'Potassium Alum & Phitkari Care Guides';
+const GUIDES_DESC =
+  'Plain-language guides on potassium alum (phitkari), deodorants vs antiperspirants, spray deo tips, patch testing, and humid-weather storage habits.';
+const GUIDES_OG = `${siteUrl}/images/og/og-guides.jpg`;
 
 export const metadata: Metadata = {
-  title: 'Journal & Care Guides',
-  description:
-    'Practical, plain-language guides on potassium alum (phitkari), deodorants vs antiperspirants, spray deo tips, patch testing, and humid-weather storage.',
+  title: GUIDES_TITLE,
+  description: GUIDES_DESC,
+  alternates: {
+    canonical: canonicalUrl('/guides'),
+  },
+  openGraph: {
+    title: `${GUIDES_TITLE} | Alumist`,
+    description: GUIDES_DESC,
+    url: canonicalUrl('/guides'),
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'Alumist',
+    images: [{ url: GUIDES_OG, width: 1200, height: 630, alt: 'Alumist potassium alum and phitkari care guides' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${GUIDES_TITLE} | Alumist`,
+    description: GUIDES_DESC,
+    images: [{ url: GUIDES_OG, alt: 'Alumist potassium alum and phitkari care guides' }],
+  },
 };
 
 export const revalidate = 300;
@@ -27,6 +52,14 @@ export default async function GuidesPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <div className="mb-5">
+        <Breadcrumbs
+          items={[
+            { name: 'Home', href: '/' },
+            { name: 'Care Guides', href: '/guides' },
+          ]}
+        />
+      </div>
       <p className="inline-flex rounded-full bg-[#B6F000] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
         Care Guides
       </p>

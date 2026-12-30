@@ -1,11 +1,36 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getStoreSettings } from '@/lib/catalog';
+import { canonicalUrl, getSiteUrl } from '@/lib/site-url';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
+const siteUrl = getSiteUrl();
+const CONTACT_TITLE = 'Customer Support & Grievance Officer Details';
+const CONTACT_DESC =
+  'Reach Alumist customer support or our designated Grievance Officer for order updates, damaged-item reports, and consumer protection queries.';
+const CONTACT_OG = `${siteUrl}/images/og/og-home.jpg`;
+
 export const metadata: Metadata = {
-  title: 'Contact & Grievance Details',
-  description: 'Customer support and Grievance Officer information for Alumist orders.',
+  title: CONTACT_TITLE,
+  description: CONTACT_DESC,
+  alternates: {
+    canonical: canonicalUrl('/contact'),
+  },
+  openGraph: {
+    title: `${CONTACT_TITLE} | Alumist`,
+    description: CONTACT_DESC,
+    url: canonicalUrl('/contact'),
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'Alumist',
+    images: [{ url: CONTACT_OG, width: 1200, height: 630, alt: 'Contact Alumist customer support and grievance officer' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${CONTACT_TITLE} | Alumist`,
+    description: CONTACT_DESC,
+    images: [{ url: CONTACT_OG, alt: 'Contact Alumist customer support and grievance officer' }],
+  },
 };
 
 export default async function ContactPage() {
@@ -17,7 +42,14 @@ export default async function ContactPage() {
   const hasSellerAddress = settings.seller_address.trim().length > 0;
 
   return (
-    <PolicyPageShell title="Contact & Grievance Details" lastUpdated="December 2026">
+    <PolicyPageShell
+      title="Contact & Grievance Details"
+      lastUpdated="December 2026"
+      breadcrumbs={[
+        { name: 'Home', href: '/' },
+        { name: 'Contact & Grievance', href: '/contact' },
+      ]}
+    >
       <section className="rounded-2xl border-2 border-[#0B0B0F] bg-white p-6">
         <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">Customer Support</h2>
         <p className="mt-2 text-sm leading-relaxed text-[#0B0B0F]/85">
