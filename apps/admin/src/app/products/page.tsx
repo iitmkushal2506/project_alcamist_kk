@@ -320,8 +320,8 @@ export default async function AdminProductsPage() {
               }`}
             >
               {/* Product header */}
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border-warm pb-4">
-                <div className="flex items-start gap-3.5">
+              <div className="flex flex-col gap-4 border-b border-border-warm pb-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex min-w-0 flex-1 items-start gap-3.5">
                   <div
                     className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-border-warm"
                     style={{ backgroundColor: getAdminProductFrameBg(coverPhotoSrc) }}

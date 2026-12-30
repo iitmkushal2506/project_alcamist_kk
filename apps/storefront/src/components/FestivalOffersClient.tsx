@@ -164,56 +164,56 @@ function ComboBuilderCard({
     >
       {/* Combo header */}
       <div
-        className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 p-5 sm:p-7"
+        className="flex flex-col gap-4 border-b border-black/10 p-4 sm:p-6 md:flex-row md:items-center md:justify-between md:gap-6 md:p-7"
         style={{ backgroundColor: '#F8F9FA' }}
       >
-        <div className="flex min-w-0 max-w-2xl flex-1 items-start gap-4 sm:items-center sm:gap-5">
+        <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center sm:gap-5">
           {comboPoster && (
-            <div className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-2xl border border-black/10 bg-[#ECE5D8] shadow-sm sm:w-28">
+            <div className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-2xl border border-black/10 bg-[#ECE5D8] shadow-sm sm:w-24 md:w-28">
               <Image
                 src={comboPoster.src}
                 alt={comboPoster.alt}
                 fill
-                sizes="(max-width: 640px) 80px, 112px"
+                sizes="(max-width: 640px) 80px, (max-width: 768px) 96px, 112px"
                 className="object-cover object-center"
               />
             </div>
           )}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {combo.badge_text && (
                 <span
-                  className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white"
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-white sm:px-3 sm:text-[11px] sm:tracking-[0.12em]"
                   style={{ backgroundColor: accentColor }}
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <Sparkles className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
                   {combo.badge_text}
                 </span>
               )}
-              <span className="inline-flex rounded-full bg-black/5 px-3 py-1 text-[11px] font-bold text-[#0B0B0F]/75">
+              <span className="inline-flex rounded-xl bg-black/5 px-2.5 py-1 text-[11px] font-bold leading-snug text-[#0B0B0F]/75 sm:rounded-full sm:px-3">
                 {describeComboSlots(combo.slots)}
               </span>
             </div>
-            <h2 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-4xl">
+            <h2 className="mt-2.5 break-words font-display text-2xl font-extrabold leading-tight tracking-[-0.03em] text-[#0B0B0F] sm:mt-3 sm:text-3xl md:text-4xl">
               {combo.title}
             </h2>
             {combo.subtitle && (
-              <p className="mt-1.5 text-sm font-medium text-[#0B0B0F]/70 sm:text-base">
+              <p className="mt-1 text-xs font-medium leading-relaxed text-[#0B0B0F]/70 sm:mt-1.5 sm:text-sm md:text-base">
                 {combo.subtitle}
               </p>
             )}
           </div>
         </div>
 
-        <div className="shrink-0 text-left sm:text-right">
-          <p className="font-display text-4xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-5xl">
+        <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-2 border-t border-black/10 pt-3 md:flex-col md:items-end md:justify-center md:gap-1 md:border-t-0 md:pt-0 md:text-right">
+          <p className="font-display text-3xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-4xl md:text-5xl">
             {formatInr(comboPricing.comboPricePaise)}
           </p>
           {comboPricing.savingsPaise > 0 && (
-            <div className="mt-1 space-y-0.5">
+            <div className="space-y-0.5 text-right">
               <p className="text-xs font-bold text-[#0B0B0F]/60">
                 <span className="line-through">{formatInr(comboPricing.compareAtPaise)}</span>{' '}
-                <span className="ml-1 rounded-full bg-[#B6F000] px-2 py-0.5 text-[#0B0B0F]">
+                <span className="ml-1 inline-flex rounded-full bg-[#B6F000] px-2 py-0.5 text-[#0B0B0F]">
                   Save {formatInr(comboPricing.savingsPaise)}
                 </span>
               </p>

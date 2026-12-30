@@ -251,7 +251,7 @@ export default async function AdminOverviewPage() {
             {alertOrders.map((order) => {
               const latestLog = latestLogByOrderId.get(order.id);
               return (
-                <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <li key={order.id} className="flex flex-col gap-1.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span

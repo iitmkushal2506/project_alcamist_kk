@@ -50,4 +50,21 @@ describe('Responsive & mobile UX invariants across storefront and admin', () => 
     const css = read('apps/storefront/src/app/globals.css');
     expect(css).toContain('orientation: landscape');
   });
+
+  it('stacks combo and admin order card headers vertically on narrow mobile viewports (no flex-wrap + flex-1 overlap)', () => {
+    const offersClient = read('apps/storefront/src/components/FestivalOffersClient.tsx');
+    expect(offersClient).toContain('flex flex-col gap-4 border-b border-black/10 p-4 sm:p-6 md:flex-row');
+
+    const adminOrders = read('apps/admin/src/app/orders/page.tsx');
+    expect(adminOrders).toContain('flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between');
+
+    const adminHome = read('apps/admin/src/app/page.tsx');
+    expect(adminHome).toContain('flex flex-col gap-1.5 py-3 sm:flex-row sm:items-center sm:justify-between');
+
+    const adminOffers = read('apps/admin/src/app/offers/page.tsx');
+    expect(adminOffers).toContain('flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between');
+
+    const adminProducts = read('apps/admin/src/app/products/page.tsx');
+    expect(adminProducts).toContain('flex flex-col gap-4 border-b border-border-warm pb-4 sm:flex-row');
+  });
 });

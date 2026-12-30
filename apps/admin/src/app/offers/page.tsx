@@ -258,8 +258,8 @@ export default async function AdminOffersPage() {
                 key={combo.id}
                 className="rounded-2xl border-2 border-espresso/15 bg-surface p-4 sm:p-5"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-semibold text-espresso">{combo.title}</h3>
                       <span className="rounded-full bg-espresso px-2.5 py-0.5 text-xs font-semibold text-cream">
