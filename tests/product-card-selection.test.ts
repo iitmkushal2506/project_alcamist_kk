@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { computeDiscountPercent } from '@alcamist/shared/money';
 import { DEFAULT_PRODUCTS } from '../apps/storefront/src/lib/store-data';
-import { getVividTheme } from '../apps/storefront/src/lib/brand-theme';
+import { getVividTheme, HERO_ROLL_ON_SWATCHES } from '../apps/storefront/src/lib/brand-theme';
+import { getIngredientPhotoPath } from '../apps/storefront/src/lib/ingredient-photos';
 import { getProductPhotoPath, getProductPhotoPathBySku } from '../apps/storefront/src/lib/product-photos';
 import {
   buildCartItemFromVariant,
@@ -19,18 +22,27 @@ const sprayDeo = DEFAULT_PRODUCTS.find((p) => p.slug === 'alum-spray-deo')!;
 
 describe('ProductCard selectable variant/pack logic', () => {
   it('defaults to the product is_default variant on all three cards', () => {
-    expect(rollOn.variants).toHaveLength(5);
+    expect(rollOn.variants).toHaveLength(12);
+    expect(bodyBar.variants).toHaveLength(4);
+    expect(sprayDeo.variants).toHaveLength(2);
     expect(getInitialVariant(rollOn.variants)?.title).toBe('Crystal');
     expect(getInitialVariant(bodyBar.variants)?.title).toBe('Pack of 3 (3 × 100g)');
     expect(getInitialVariant(sprayDeo.variants)?.title).toBe('Pack of 2 (2 × 100ml)');
   });
 
-  it('maps Roll-On variants to the exact same vivid colours as the hero', () => {
+  it('maps Roll-On variants to distinct vivid colours (including hero colours)', () => {
     expect(getVividTheme('roll-on', 'Crystal').bg).toBe('#1F5BFF');
     expect(getVividTheme('roll-on', 'Aloe Vera').bg).toBe('#00875A');
     expect(getVividTheme('roll-on', 'Turmeric').bg).toBe('#FF8A00');
     expect(getVividTheme('roll-on', 'Rose').bg).toBe('#D61F69');
     expect(getVividTheme('roll-on', 'Charcoal').bg).toBe('#6B2BD9');
+    expect(getVividTheme('roll-on', 'Musk').bg).toBe('#6E4F3A');
+    expect(getVividTheme('roll-on', 'Manjistha').bg).toBe('#A8263A');
+    expect(getVividTheme('roll-on', 'Cool Mint').bg).toBe('#009E87');
+    expect(getVividTheme('roll-on', 'Lavender').bg).toBe('#7B52D1');
+    expect(getVividTheme('roll-on', 'Sandalwood').bg).toBe('#B87333');
+    expect(getVividTheme('roll-on', 'Coffee').bg).toBe('#4A2C20');
+    expect(getVividTheme('roll-on', 'Palash').bg).toBe('#E85D04');
   });
 
   it('switches variants and computes updated discount badge and cart item payload', () => {
@@ -95,7 +107,7 @@ describe('ProductCard selectable variant/pack logic', () => {
     ]);
   });
 
-  it('maps every single variant (all 9) to its own dedicated real product photo', () => {
+  it('maps every variant (18 total) to a unique dedicated product photo', () => {
     const allVariants = DEFAULT_PRODUCTS.flatMap((p) =>
       p.variants.map((v) => ({
         category: p.category,
@@ -103,12 +115,38 @@ describe('ProductCard selectable variant/pack logic', () => {
         sku: v.sku,
       })),
     );
-    expect(allVariants).toHaveLength(9);
+    expect(allVariants).toHaveLength(18);
 
     const byTitle = allVariants.map((v) => getProductPhotoPath(v.category, v.title));
     const bySku = allVariants.map((v) => getProductPhotoPathBySku(v.sku));
 
-    expect(new Set(byTitle).size).toBe(9);
+    expect(byTitle.every(Boolean)).toBe(true);
+    expect(new Set(byTitle).size).toBe(18);
     expect(bySku).toEqual(byTitle);
+    // Dedicated Aloe Vera Body Deo Bar photos
+    expect(getProductPhotoPathBySku('ALC-BAR-ALOE-100')).toBe(
+      '/images/products/body-deo-bar-aloe.webp',
+    );
+    expect(getProductPhotoPathBySku('ALC-BAR-ALOE-PK3')).toBe(
+      '/images/products/body-deo-bar-aloe-pack-3.webp',
+    );
+    // Dedicated new Roll-On photos
+    expect(getProductPhotoPathBySku('ALC-RO-LAV-60')).toBe('/images/products/roll-on-lavender.webp');
+    expect(getProductPhotoPathBySku('ALC-RO-MNT-60')).toBe('/images/products/roll-on-cool-mint.webp');
+    expect(getProductPhotoPathBySku('ALC-RO-MNJ-60')).toBe('/images/products/roll-on-manjistha.webp');
+    expect(getProductPhotoPathBySku('ALC-RO-MSK-60')).toBe('/images/products/roll-on-musk.webp');
+    expect(getProductPhotoPathBySku('ALC-RO-COF-60')).toBe('/images/products/roll-on-coffee.webp');
+    expect(getProductPhotoPathBySku('ALC-RO-SND-60')).toBe('/images/products/roll-on-sandalwood.webp');
+    expect(getProductPhotoPathBySku('ALC-RO-PLS-60')).toBe('/images/products/roll-on-palash.webp');
+  });
+
+  it('wires all 12 roll-on variants into the hero with unique transparent ingredient cutouts', () => {
+    expect(HERO_ROLL_ON_SWATCHES).toHaveLength(12);
+    const paths = HERO_ROLL_ON_SWATCHES.map((swatch) => getIngredientPhotoPath(swatch.key));
+    expect(new Set(paths).size).toBe(12);
+    for (const relPath of paths) {
+      const fullPath = path.resolve(process.cwd(), 'apps/storefront/public', relPath.replace(/^\/+/, ''));
+      expect(existsSync(fullPath)).toBe(true);
+    }
   });
 });

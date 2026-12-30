@@ -1,7 +1,7 @@
 /**
  * Maps storefront product categories, variant titles, SKUs, and guide slugs to
  * the official client product photography saved in `public/images/products/`.
- * All 9 variants have their own dedicated, unaltered photograph.
+ * All 18 variants have dedicated, unaltered photographs (12 roll-ons, 4 body bars, 2 sprays).
  */
 export const ALL_PRODUCT_PHOTOS = {
   rollOnAloe: '/images/products/roll-on-aloe.webp',
@@ -9,8 +9,17 @@ export const ALL_PRODUCT_PHOTOS = {
   rollOnCharcoal: '/images/products/roll-on-charcoal.webp',
   rollOnRose: '/images/products/roll-on-rose.webp',
   rollOnTurmeric: '/images/products/roll-on-turmeric.webp',
+  rollOnLavender: '/images/products/roll-on-lavender.webp',
+  rollOnCoolMint: '/images/products/roll-on-cool-mint.webp',
+  rollOnManjistha: '/images/products/roll-on-manjistha.webp',
+  rollOnMusk: '/images/products/roll-on-musk.webp',
+  rollOnCoffee: '/images/products/roll-on-coffee.webp',
+  rollOnSandalwood: '/images/products/roll-on-sandalwood.webp',
+  rollOnPalash: '/images/products/roll-on-palash.webp',
   bodyDeoBar: '/images/products/body-deo-bar.webp',
   bodyDeoBarPack3: '/images/products/body-deo-bar-pack-3.webp',
+  bodyDeoBarAloe: '/images/products/body-deo-bar-aloe.webp',
+  bodyDeoBarAloePack3: '/images/products/body-deo-bar-aloe-pack-3.webp',
   sprayDeo: '/images/products/spray-deo.webp',
   sprayDeoPack2: '/images/products/spray-deo-pack-2.webp',
 } as const;
@@ -27,8 +36,26 @@ export function getProductFrameBg(photoSrc: string): string {
       return '#FCE6CA';
     case ALL_PRODUCT_PHOTOS.rollOnTurmeric:
       return '#FBE0BE';
+    case ALL_PRODUCT_PHOTOS.rollOnLavender:
+      return '#E7DBCD';
+    case ALL_PRODUCT_PHOTOS.rollOnCoolMint:
+      return '#E2D8C7';
+    case ALL_PRODUCT_PHOTOS.rollOnManjistha:
+      return '#EBDACA';
+    case ALL_PRODUCT_PHOTOS.rollOnMusk:
+      return '#EAD9C6';
+    case ALL_PRODUCT_PHOTOS.rollOnCoffee:
+      return '#E6D6C5';
+    case ALL_PRODUCT_PHOTOS.rollOnSandalwood:
+      return '#ECE0CE';
+    case ALL_PRODUCT_PHOTOS.rollOnPalash:
+      return '#E6DACB';
     case ALL_PRODUCT_PHOTOS.bodyDeoBarPack3:
       return '#696441';
+    case ALL_PRODUCT_PHOTOS.bodyDeoBarAloe:
+      return '#4D5A3E';
+    case ALL_PRODUCT_PHOTOS.bodyDeoBarAloePack3:
+      return '#5A653F';
     case ALL_PRODUCT_PHOTOS.sprayDeoPack2:
       return '#6C683C';
     default:
@@ -44,14 +71,25 @@ export function getProductPhotoPath(category: string, variantTitle = ''): string
     if (key.includes('turmeric')) return ALL_PRODUCT_PHOTOS.rollOnTurmeric;
     if (key.includes('rose')) return ALL_PRODUCT_PHOTOS.rollOnRose;
     if (key.includes('charcoal')) return ALL_PRODUCT_PHOTOS.rollOnCharcoal;
+    if (key.includes('lavender')) return ALL_PRODUCT_PHOTOS.rollOnLavender;
+    if (key.includes('mint')) return ALL_PRODUCT_PHOTOS.rollOnCoolMint;
+    if (key.includes('manjisth') || key.includes('manjith')) return ALL_PRODUCT_PHOTOS.rollOnManjistha;
+    if (key.includes('musk')) return ALL_PRODUCT_PHOTOS.rollOnMusk;
+    if (key.includes('coffee')) return ALL_PRODUCT_PHOTOS.rollOnCoffee;
+    if (key.includes('sandal') || key.includes('sandle')) return ALL_PRODUCT_PHOTOS.rollOnSandalwood;
+    if (key.includes('palash') || key.includes('plash')) return ALL_PRODUCT_PHOTOS.rollOnPalash;
     return ALL_PRODUCT_PHOTOS.rollOnCrystal;
   }
 
   if (category === 'body-bar') {
-    if (key.includes('pack of 3') || key.includes('3 ×') || key.includes('3x')) {
-      return ALL_PRODUCT_PHOTOS.bodyDeoBarPack3;
+    const isAloe = key.includes('aloe');
+    const isPackOf3 = key.includes('pack of 3') || key.includes('3 ×') || key.includes('3x');
+    if (isAloe) {
+      return isPackOf3
+        ? ALL_PRODUCT_PHOTOS.bodyDeoBarAloePack3
+        : ALL_PRODUCT_PHOTOS.bodyDeoBarAloe;
     }
-    return ALL_PRODUCT_PHOTOS.bodyDeoBar;
+    return isPackOf3 ? ALL_PRODUCT_PHOTOS.bodyDeoBarPack3 : ALL_PRODUCT_PHOTOS.bodyDeoBar;
   }
 
   if (category === 'spray-deo') {
@@ -66,15 +104,32 @@ export function getProductPhotoPath(category: string, variantTitle = ''): string
 
 export function getProductPhotoPathBySku(sku = ''): string {
   const normalized = sku.trim().toUpperCase();
+  if (normalized.startsWith('ALC-BAR-')) {
+    const isAloe = normalized.includes('ALOE');
+    const isPackOf3 = normalized.includes('PK3');
+    if (isAloe) {
+      return isPackOf3
+        ? ALL_PRODUCT_PHOTOS.bodyDeoBarAloePack3
+        : ALL_PRODUCT_PHOTOS.bodyDeoBarAloe;
+    }
+    return isPackOf3 ? ALL_PRODUCT_PHOTOS.bodyDeoBarPack3 : ALL_PRODUCT_PHOTOS.bodyDeoBar;
+  }
+  if (normalized.startsWith('ALC-SP-')) {
+    return normalized.includes('PK2')
+      ? ALL_PRODUCT_PHOTOS.sprayDeoPack2
+      : ALL_PRODUCT_PHOTOS.sprayDeo;
+  }
   if (normalized.includes('ALOE')) return ALL_PRODUCT_PHOTOS.rollOnAloe;
   if (normalized.includes('TUR')) return ALL_PRODUCT_PHOTOS.rollOnTurmeric;
   if (normalized.includes('ROS')) return ALL_PRODUCT_PHOTOS.rollOnRose;
   if (normalized.includes('CHA')) return ALL_PRODUCT_PHOTOS.rollOnCharcoal;
-  if (normalized.startsWith('ALC-RO-')) return ALL_PRODUCT_PHOTOS.rollOnCrystal;
-  if (normalized.includes('PK3')) return ALL_PRODUCT_PHOTOS.bodyDeoBarPack3;
-  if (normalized.startsWith('ALC-BAR-')) return ALL_PRODUCT_PHOTOS.bodyDeoBar;
-  if (normalized.includes('PK2')) return ALL_PRODUCT_PHOTOS.sprayDeoPack2;
-  if (normalized.startsWith('ALC-SP-')) return ALL_PRODUCT_PHOTOS.sprayDeo;
+  if (normalized.includes('LAV')) return ALL_PRODUCT_PHOTOS.rollOnLavender;
+  if (normalized.includes('MNT')) return ALL_PRODUCT_PHOTOS.rollOnCoolMint;
+  if (normalized.includes('MNJ')) return ALL_PRODUCT_PHOTOS.rollOnManjistha;
+  if (normalized.includes('MSK')) return ALL_PRODUCT_PHOTOS.rollOnMusk;
+  if (normalized.includes('COF')) return ALL_PRODUCT_PHOTOS.rollOnCoffee;
+  if (normalized.includes('SND')) return ALL_PRODUCT_PHOTOS.rollOnSandalwood;
+  if (normalized.includes('PLS')) return ALL_PRODUCT_PHOTOS.rollOnPalash;
   return ALL_PRODUCT_PHOTOS.rollOnCrystal;
 }
 

@@ -4,7 +4,20 @@ import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { getIngredientPhotoPath } from '@/lib/ingredient-photos';
 
-export type HeroVariantKey = 'aloe' | 'turmeric' | 'crystal' | 'natural' | 'rose' | 'charcoal';
+export type HeroVariantKey =
+  | 'aloe'
+  | 'turmeric'
+  | 'crystal'
+  | 'natural'
+  | 'rose'
+  | 'charcoal'
+  | 'cool-mint'
+  | 'lavender'
+  | 'manjistha'
+  | 'musk'
+  | 'sandalwood'
+  | 'coffee'
+  | 'palash';
 
 interface HeroIngredientPlacement {
   className: string;
@@ -22,6 +35,13 @@ const VARIANT_LABELS: Record<HeroVariantKey, string> = {
   natural: 'Raw potassium alum (phitkari) crystals',
   rose: 'Fresh pink rose bloom and petals',
   charcoal: 'Activated charcoal pieces',
+  'cool-mint': 'Fresh cool mint leaves with water droplets',
+  lavender: 'Fresh purple lavender sprigs and blossoms',
+  manjistha: 'Manjistha root bark sticks and crimson powder',
+  musk: 'Golden amber musk resin crystals and seed pods',
+  sandalwood: 'Sandalwood logs, curled shavings, and powder',
+  coffee: 'Roasted coffee beans, ground coffee, and coffee cherries',
+  palash: 'Fresh orange palash blossoms and green leaves',
 };
 
 /**

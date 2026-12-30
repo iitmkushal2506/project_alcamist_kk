@@ -4,6 +4,7 @@
 export * from './constants';
 export * from './money';
 export * from './order-status';
+export * from './offers';
 export * from './validation';
 export * from './types/database';
 export * from './contracts/payment';

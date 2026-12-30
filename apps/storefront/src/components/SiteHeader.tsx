@@ -7,7 +7,13 @@ import { BRAND_NAME } from '@alcamist/shared/constants';
 import { useCartStore } from '@/lib/cart-store';
 import { useHydrated } from '@/lib/use-hydrated';
 
-export function SiteHeader() {
+export function SiteHeader({
+  showOffersLink = false,
+  offersLinkLabel = 'Offers',
+}: {
+  showOffersLink?: boolean;
+  offersLinkLabel?: string;
+}) {
   const hydrated = useHydrated();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const items = useCartStore((s) => s.items);
@@ -37,10 +43,18 @@ export function SiteHeader() {
           </Link>
         </div>
 
-        <nav className="hidden items-center gap-8 text-sm font-bold text-[#0B0B0F] md:flex" aria-label="Primary navigation">
+        <nav className="hidden items-center gap-7 text-sm font-bold text-[#0B0B0F] md:flex" aria-label="Primary navigation">
           <Link href="/#shop" className="py-2 hover:opacity-65">
             Shop
           </Link>
+          {showOffersLink && (
+            <Link
+              href="/offers"
+              className="inline-flex items-center rounded-full bg-[#FFD166] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.06em] text-[#0B0B0F] transition-transform hover:scale-[1.04]"
+            >
+              {offersLinkLabel}
+            </Link>
+          )}
           <Link href="/guides" className="py-2 hover:opacity-65">
             Guides
           </Link>
@@ -72,6 +86,15 @@ export function SiteHeader() {
             <Link href="/#shop" onClick={() => setMobileMenuOpen(false)} className="flex min-h-[44px] items-center border-b border-black/5">
               Shop All
             </Link>
+            {showOffersLink && (
+              <Link
+                href="/offers"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[44px] items-center border-b border-black/5 text-[#B57B00]"
+              >
+                {offersLinkLabel}
+              </Link>
+            )}
             <Link href="/guides" onClick={() => setMobileMenuOpen(false)} className="flex min-h-[44px] items-center border-b border-black/5">
               Guides
             </Link>

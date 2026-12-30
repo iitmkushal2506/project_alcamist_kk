@@ -868,9 +868,6 @@ To finish it in 2 minutes:
   - `tests/product-card-selection.test.ts`
   - `README.md`
 - **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
-- **Test, lint and build results:** `typecheck` PASS (all 3 workspaces), `lint` PASS (`0 errors`, 1 pre-existing warning on `apps/admin/src/components/LoginForm.tsx:45`), `test` PASS (`58/58` across 8 files), `build:storefront` PASS (34 routes), `build:admin` PASS (12 routes).
-- **What you need to do manually:** Review the single vs. pack chip swapping locally at `http://localhost:3000`, apply the SQL migrations in Supabase if not yet done, and approve commit/push when ready.
-- **What comes next:** Await user review and explicit commit/push instruction.
 
 ### Step 36 — 2026-12-27 — Fix Product Card Navigation Error, Add Prefetch & Skeleton, Fix Tablet Grid & Stale Copy (Uncommitted)
 - **Root cause found:** Rebuilding/restarting the Next.js 16 production server while a browser tab stayed open invalidated hashed JS chunk names; clicking `<Link>` inside the old tab triggered a client-side RSC chunk error (`"This page couldn’t load — Reload to try again, or go back."`) until a manual full reload loaded the fresh bundle. Also caught cramped 3-column tablet layout (`md:grid-cols-3` at `768px`) and stale `"Pan-India Delivery / Live AWB checkpoints"` copy on `ProductDetailClient.tsx`.
@@ -901,9 +898,6 @@ To finish it in 2 minutes:
   5. `apps/storefront/public/images/ingredients/crystal.webp`: upgraded from `410×332` to `640×596` (`97.6 KB`) from the original `1024×1024` transparent PNG for crisp Retina rendering in the Hero.
 - **Confirmed exact 1:1 / 4:3 / 3:4 matches (`0%` crop):** `alumist-lineup-poster.webp` (`900×1200` in `aspect-[3/4]`), `routine/day-{01,07,14,21}.webp` (`960×720` in `aspect-[4/3]`), `body-deo-bar.webp` & `spray-deo.webp` (`900×900` in `aspect-square`).
 - **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
-- **Test, lint and build results:** `typecheck` PASS (all 3 workspaces), `lint` PASS (`0 errors`, 1 pre-existing warning on `apps/admin/src/components/LoginForm.tsx:45`), `test` PASS (`58/58` across 8 files), `build:storefront` PASS (34 routes), `build:admin` PASS (12 routes). **Not visually tested in a real browser** (no Playwright/Chrome DevTools port available).
-- **What you need to do manually:** Hard-refresh (`Ctrl+Shift+R`) `http://localhost:3000` and spot-check phone, tablet, and desktop.
-- **What comes next:** Await user visual review and explicit commit/push instruction.
 
 ### Step 38 — 2026-12-27 — Clean Ingredient Cutout Alpha Noise & Wire Ingredient Thumbnails on Showcase/PDP (Uncommitted)
 - **What was done:**
@@ -1045,10 +1039,6 @@ To finish it in 2 minutes:
   - `apps/storefront/src/app/track-order/page.tsx`
   - `README.md`
 - **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
-- **Test, lint and build results:** `typecheck` PASS (3 workspaces), `lint` PASS (`0` errors, 1 pre-existing warning on `apps/admin/src/components/LoginForm.tsx:45`), `test` **62/62 PASS** (9 files), `build` PASS (storefront 29/29 + admin 4/4).
-- **Benchmark note:** `https://project-alcamist-store-kk.vercel.app/` returned HTTP `404 DEPLOYMENT_NOT_FOUND` (`X-Vercel-Id: bom1::...`), and no live admin URL is configured locally — so live deployed before/after numbers could not be measured here (and changes are uncommitted per instructions). See final reply for local baseline/after measurements against live Tokyo Supabase.
-- **What you need to do manually:** Provide the current live storefront & admin Vercel URLs if you want deployed measurements, and explicitly approve commit/push so Vercel redeploys into `hnd1`.
-- **What comes next:** Await commit/push approval and live deployed URLs for post-deploy verification.
 
 ### Step 44 — 2026-12-27 — Polish Checkout Page Layout & Fix Promo Code Label Overlap (Uncommitted)
 - **What was done:**
@@ -1125,9 +1115,6 @@ To finish it in 2 minutes:
   - `apps/admin/src/lib/auth.ts`, `apps/admin/src/components/AdminShell.tsx`, `apps/admin/src/components/AdminNav.tsx`, `apps/admin/src/app/page.tsx`, `apps/admin/src/app/orders/page.tsx`, `apps/admin/src/app/loading.tsx` (new)
   - `README.md`
 - **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
-- **Test, lint and build results:** Verified clean (see final reply).
-- **What you need to do manually:** Review locally; for the single biggest remaining speedup for Indian users/admins, consider migrating Supabase from Tokyo (`ap-northeast-1`) to Mumbai (`ap-south-1`) and switching both `vercel.json` files back to `bom1`.
-- **What comes next:** Await explicit commit/push approval.
 
 ### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
 - **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
@@ -1201,9 +1188,6 @@ To finish it in 2 minutes:
   - `apps/storefront/src/components/ProductArtwork.tsx`, `apps/storefront/src/components/ProductCardInteractive.tsx`, `apps/storefront/src/components/ProductDetailClient.tsx`
   - `README.md`
 - **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
-- **Test, lint and build results:** Verified clean (see final reply).
-- **What you need to do manually:** Preview locally on `http://localhost:3001/products` and `http://localhost:3000`; note storefront ISR cache refreshes within 5 minutes after live edits. Confirm when ready to commit & push.
-- **What comes next:** Await explicit commit/push approval.
 
 ### Step 52 — 2026-12-27 — Add Chandigarh Delivery Area & 49 Verified PIN Codes (Uncommitted)
 - **What was done:** Added **49 verified Chandigarh UT PIN codes** (`160001`–`160047`, `160101`, `160102`) to live Supabase (`174 → 223` active serviceable PIN codes) and appended them to `supabase/migrations/20261227000004_add_ncr_pincodes.sql`. Updated delivery area copy (`HomeSections.tsx`, `CartDrawer.tsx`, `CheckoutClient.tsx`, `faq/page.tsx`, `policies/shipping/page.tsx`, `CLIENT_GO_LIVE_QUESTIONS.md`) to include **Chandigarh**.
@@ -1297,3 +1281,77 @@ To finish it in 2 minutes:
   - **Storefront wiring:** Added `getActiveSocialVideos()` in `apps/storefront/src/lib/catalog.ts`, passed `socialVideos` into `TrustEditorialSections`, restored `PreviewReelsCarousel` / `PreviewWrittenReviewsCarousel` fallback when empty, and updated `SocialVideoReviews.tsx` to render uploaded videos with click-to-play `<video controls playsInline preload="metadata">` (zero heavy bytes on initial paint).
 - **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0** (`65/65` tests across 10 files). Committed and pushed.
 - **What you need to do manually:** Run `supabase/migrations/20261227000006_social_videos_and_storage.sql` in the Supabase SQL Editor before adding or uploading your first reel.
+
+### Step 58 — 2026-12-30 — Expand Catalogue to 12 Roll-Ons & Normal/Aloe Vera Body Deo Bars (Uncommitted)
+- **What was done:** Added **9 new active variants** (total **18 variants** across 3 products) both in live Supabase (`ON CONFLICT (sku) DO NOTHING`, preserving existing live prices/stock) and via migration `supabase/migrations/20261230000001_add_rollon_and_aloevera_bar_variants.sql`:
+  - **7 new Crystal Roll-On Stick variants** (`₹449 / MRP ₹549`, stock `25` placeholder): `Musk` (`ALC-RO-MSK-60`), `Manjistha` (`ALC-RO-MNJ-60`), `Cool Mint` (`ALC-RO-MNT-60`), `Lavender` (`ALC-RO-LAV-60`), `Sandalwood` (`ALC-RO-SND-60`), `Coffee` (`ALC-RO-COF-60`), `Palash` (`ALC-RO-PLS-60`).
+  - **2 new Aloe Vera Alum Body Deo Bar variants**: `Aloe Vera Single Bar (100g)` (`ALC-BAR-ALOE-100`, `₹199 / MRP ₹249`, stock `30`) and `Aloe Vera Pack of 3 (3 × 100g)` (`ALC-BAR-ALOE-PK3`, `₹549 / MRP ₹747`, stock `25`).
+- Added distinct vivid colour themes for all 7 new roll-ons in `brand-theme.ts` (keeping `HERO_ROLL_ON_SWATCHES` scoped to the 5 variants that have real hero ingredient cutouts), fixed `getProductPhotoPathBySku` ordering so `ALC-BAR-ALOE-*` resolves to bar photos instead of roll-on aloe photo, added colour dots on Body Deo Bar chips in `ProductCardInteractive.tsx`, updated `store-data.ts` & `BoldHero.tsx` copy, and updated `tests/db-schema-rls.test.ts` (`18` variants).
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0**. **Not committed or pushed.**
+- **What you need to do manually:** Confirm/edit final prices, MRPs, stock, and upload real photos for the 9 new variants in Admin → Products & Stock (`selectedVariant.image_path` overrides the fallback photos automatically). Approve commit & push when ready to deploy to Vercel.
+
+### Step 59 — 2026-12-30 — Official Aloe Vera Alum Body Deo Bar Photos & Poster Sitewide (Uncommitted)
+- **What was done:** Optimized all 3 client-supplied **Aloe Vera Alum Body Deo Bar** images to WebP (unaltered packaging, zero cropping) and wired them sitewide across both apps:
+  - `apps/storefront/public/images/posters/body-deo-bar-aloe.webp` (`864×1152`, `117 KB`) — added **`Aloe Deo Bar`** pill to `LineupPosterShowcase`.
+  - `apps/storefront/public/images/products/body-deo-bar-aloe.webp` (`900×900`, `106 KB`) + copied to `apps/admin/public/images/products/` — wired for `ALC-BAR-ALOE-100` (`Aloe Vera Single Bar (100g)`).
+  - `apps/storefront/public/images/products/body-deo-bar-aloe-pack-3.webp` (`900×675`, `114 KB`) + copied to `apps/admin/public/images/products/` — wired for `ALC-BAR-ALOE-PK3` (`Aloe Vera Pack of 3 (3 × 100g)`).
+- Updated `product-photos.ts` (`ALL_PRODUCT_PHOTOS`, `getProductFrameBg`, `getProductPhotoPath`, `getProductPhotoPathBySku`), `ProductArtwork.tsx` alt text, `apps/admin/src/app/products/page.tsx` default thumbnails & frame backgrounds, and `tests/product-card-selection.test.ts` (`11` unique dedicated product photos across `18` variants).
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
+
+### Step 60 — 2026-12-30 — Official Lavender, Cool Mint, Manjistha & Musk Roll-On Photos (Uncommitted)
+- **What was done:** Optimized 4 client-supplied Roll-On product photos to WebP (`864×1152`, unaltered packaging, zero cropping) and copied to both `apps/storefront/public/images/products/` and `apps/admin/public/images/products/`:
+  - `roll-on-lavender.webp` (`89 KB`) → `ALC-RO-LAV-60` (**Lavender**)
+  - `roll-on-cool-mint.webp` (`95 KB`) → `ALC-RO-MNT-60` (**Cool Mint**)
+  - `roll-on-manjistha.webp` (`91 KB`) → `ALC-RO-MNJ-60` (**Manjistha**)
+  - `roll-on-musk.webp` (`91 KB`) → `ALC-RO-MSK-60` (**Musk**)
+- Wired all 4 into `product-photos.ts` (`ALL_PRODUCT_PHOTOS`, `getProductFrameBg`, `getProductPhotoPath`, `getProductPhotoPathBySku`), `apps/admin/src/app/products/page.tsx`, and `tests/product-card-selection.test.ts` (**`15` unique dedicated photos** across `18` variants; remaining 3 roll-ons: `Sandalwood`, `Coffee`, `Palash`).
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
+
+### Step 61 — 2026-12-30 — Official Coffee, Sandalwood & Palash Roll-On Photos (18/18 Complete) (Uncommitted)
+- **What was done:** Optimized the final 3 client-supplied Roll-On product photos to WebP (`864×1152`, unaltered packaging, zero cropping) and copied to both `apps/storefront/public/images/products/` and `apps/admin/public/images/products/`:
+  - `roll-on-coffee.webp` (`79.8 KB`, frame `#E6D6C5`) → `ALC-RO-COF-60` (**Coffee**)
+  - `roll-on-sandalwood.webp` (`84.4 KB`, frame `#ECE0CE`) → `ALC-RO-SND-60` (**Sandalwood**)
+  - `roll-on-palash.webp` (`104.5 KB`, frame `#E6DACB`) → `ALC-RO-PLS-60` (**Palash**)
+- Wired all 3 into `product-photos.ts` (`ALL_PRODUCT_PHOTOS`, `getProductFrameBg`, `getProductPhotoPath`, `getProductPhotoPathBySku`), `apps/admin/src/app/products/page.tsx`, and `tests/product-card-selection.test.ts` (**`18/18` unique dedicated real product photographs** across 12 roll-ons, 4 body bars, and 2 sprays).
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
+
+### Step 62 — 2026-12-30 — Hero Roll-On Expansion to All 12 Variants with Animated Ingredient Cutouts (Uncommitted)
+- **What was done:** Removed white studio backgrounds and converted all 7 client-supplied ingredient photographs into transparent WebP cutouts (`max 520px`, `alphaQuality: 96`, visually verified on each variant's exact vivid hero colour) in `apps/storefront/public/images/ingredients/`:
+  - `cool-mint.webp` (`520×510`, `87.2 KB`), `lavender.webp` (`496×520`, `105.7 KB`), `manjistha.webp` (`520×340`, `60.2 KB`), `musk.webp` (`520×407`, `84.0 KB`), `sandalwood.webp` (`520×382`, `61.0 KB`), `coffee.webp` (`520×390`, `75.8 KB`), `palash.webp` (`520×374`, `58.5 KB`).
+- Extended `HeroVariantKey`, `VARIANT_LABELS`, `INGREDIENT_PHOTO_PATHS`, and `HERO_ROLL_ON_SWATCHES` to **all 12 roll-on variants**, so clicking any pill smoothly animates the hero gradient, floating back/front ingredient cutouts (exit → swap → enter spring + continuous float), matching bottle photo, and `Add to Cart` SKU/price.
+- Updated `BoldHero.tsx` swatch strip to horizontally swipe cleanly on mobile (`overflow-x-auto`) while wrapping cleanly on desktop (`sm:flex-wrap`) with `>= 44px` touch targets on every pill. Added an automated test verifying all 12 hero ingredient cutouts exist uniquely on disk.
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
+
+### Step 63 — 2026-12-30 — Hide Empty Reels & Feedback and Lineup Poster Sections (Uncommitted)
+- **What was done:** Updated `apps/storefront/src/components/HomeSections.tsx`:
+  - Wrapped the **Reels & Feedback** section (`Real feedback lives here.`) in `{hasRealFeedback && (...)}` and removed the neutral preview fallback carousels, so the section stays completely hidden until at least one real reel/video or written review is added in Admin. Inside the section, videos and written reviews each render only when non-empty.
+  - Gated the **Lineup Poster Showcase** section directly below Reels & Feedback behind `const SHOW_LINEUP_POSTER_SECTION = false;` so it stays hidden until explicitly requested to unhide (leaving `LineupPosterShowcase.tsx` intact for instant re-enabling).
+- Updated `tests/e2e-audit-regressions.test.ts` to enforce both rules.
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build --workspace=@alcamist/storefront` → **all exit 0**. **Not committed or pushed.**
+
+### Step 64 — 2026-12-30 — Festival Offers Page, Pop-up, Server-Verified Combos & Admin Manager (Uncommitted)
+- **What was done:** Built a reusable seasonal **Festival Offers & Mix-and-Match Combos** system seeded with the **New Year Sale** and both requested combos:
+  1. **Complete Freshness Combo (`₹599`)**: Any 1 Roll-On (60g) + Any 1 Single Alum Deo Bar (100g, Natural or Aloe Vera) + 1 Alum Spray Deo (100ml).
+  2. **Pick Any 3 Roll-Ons (`₹399`)**: Mix & match any 3 Crystal Roll-On Sticks (60g).
+- **Database migration (`supabase/migrations/20261230000002_festival_offers_and_combos.sql`):** Added `public.festival_offers` (singleton `id = 1`) and `public.combo_offers` with RLS policies (`public` reads active only, `admin` manages all) and `service_role` grants.
+- **Shared helpers (`packages/shared/src/offers.ts`):** Added zero-zod festival themes (`new-year`, `diwali`, `holi`, `fresh`, `festive-red`, `classic`), 11 Indian festival presets, plain-English slot descriptions, slot eligibility validator, and exact integer-paise combo price splitter (`splitPaiseAcrossItems`).
+- **Storefront:** Added `/offers` interactive combo builder (`FestivalOffersClient.tsx`), instant session-dismissible **Festival Offer Pop-up** (`FestivalOfferPopup.tsx`, suppressed on `/offers`, `/checkout`, `/order-success`, `/track-order`), header festival button (`SiteHeader.tsx`), combo support in `cart-store.ts`, `CartDrawer.tsx`, and `CheckoutClient.tsx`, and **100% server-authoritative combo validation, pricing, and aggregated stock checks** in `POST /api/checkout/create-order` (decomposing combos cleanly into `order_items` so existing `process_order_payment` stock deduction, tracking, packing slips, and emails work seamlessly).
+- **Admin (`/offers` → "Festival Offers"):** Built a non-tech-friendly manager with **1-click Festival Presets**, visual colour theme picker, live banner preview, plain ON/OFF toggles (Offer Page, Pop-up, Header Button), dropdown combo slot builder (zero JSON/SKU editing), and `ConfirmActionForm` double confirmation on every change.
+- **Tests:** Added `tests/festival-offers.test.ts` (7 tests covering exact paise splits, seeded ₹599/₹399 combos, slot rules, festival presets, combo-only checkout schema, admin schemas, and RLS migration checks).
+- **What you need to do manually:** Run `supabase/migrations/20261230000002_festival_offers_and_combos.sql` in the Supabase SQL Editor to enable live editing from Admin `/offers`.
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
+
+### Step 65 — 2026-12-30 — Quick-Edit Controls for Current Festival Offer in Admin (Uncommitted)
+- **What was done:** Improved Admin `/offers` so editing the currently active offer or combo takes seconds for a non-tech admin:
+  - Added a top **Current Offer Status** strip showing `LIVE` / `OFF (Hidden)` and `Pop-up: ON / OFF` badges, 1-click **`Hide / Show Pop-up`**, 1-click **`Turn Offer OFF / ON`**, and **`View Live Offers Page ↗`** (`STOREFRONT_PUBLIC_URL/offers`).
+  - Added an inline **Quick Price ₹** update box directly on every combo card (`updateComboPriceQuickAction`) plus **`Duplicate`** (`duplicateComboOfferAction`, starts hidden so the admin can tweak before publishing) and a prominent **`Edit Combo Name, Price, Badge & Included Items`** drawer keyed by `updated_at` so forms stay freshly synced after every save.
+  - Added a **`Clear`** button next to the optional offer end date in `FestivalOfferForm.tsx`.
+  - Lowered storefront `festival-offers-v1` / `/offers` cache revalidation from `60s` → **`15s`** so Admin edits appear on the storefront almost immediately.
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**
+
+### Step 66 — 2026-12-30 — Live Sale Marquee Banner & Free Delivery Changed to ₹499 (Uncommitted)
+- **What was done:**
+  - Updated `AnnouncementBar.tsx` and `apps/storefront/src/app/layout.tsx` so the lime promo marquee automatically announces **`<Festival Name> is LIVE — Build your combo →`** (clickable link to `/offers`, dynamically updating whenever Admin switches festivals!) alongside active announcement bar promotions.
+  - Updated **Free Delivery threshold from `₹699` → `₹499` (`49900` paise)** everywhere in code (`packages/shared/src/money.ts`, `store-data.ts`, `HomeSections.tsx`, `about/page.tsx`, `apps/admin/src/app/actions.ts`, `apps/admin/src/app/page.tsx`, `tests/shared.test.ts`, `tests/db-schema-rls.test.ts`) and added migration `supabase/migrations/20261230000003_free_shipping_499.sql` (updates `store_settings` and any existing `₹699` promotion copy).
+- **What you need to do manually:** Run `supabase/migrations/20261230000003_free_shipping_499.sql` (plus `20261230000002_festival_offers_and_combos.sql` if not yet run) in the Supabase SQL Editor.
+- **Commands run:** `npm run typecheck; npm run lint; npm test; npm run build` → **all exit 0**. **Not committed or pushed.**

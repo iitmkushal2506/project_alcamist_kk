@@ -197,7 +197,7 @@ export default async function AdminOverviewPage() {
             Free Delivery Above
           </p>
           <p className="mt-2 text-3xl font-semibold text-espresso">
-            {formatInr(Number(settings?.free_shipping_threshold_paise ?? 69900))}
+            {formatInr(Number(settings?.free_shipping_threshold_paise ?? 49900))}
           </p>
         </Link>
       </div>

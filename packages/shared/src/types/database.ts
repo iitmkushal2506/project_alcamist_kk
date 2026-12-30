@@ -1,3 +1,5 @@
+import type { ComboSlotDefinition, FestivalThemeKey } from '../offers';
+
 export type AppRole = 'customer' | 'admin';
 
 export type PaymentGatewayName = 'razorpay' | 'cashfree';
@@ -297,6 +299,34 @@ export interface SocialVideoRow {
   creator_handle: string;
   accent_bg: string;
   accent_text: '#FFFFFF' | '#0B0B0F';
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FestivalOfferRow {
+  id: number;
+  festival_name: string;
+  headline: string;
+  subheadline: string;
+  badge_text: string;
+  theme_key: FestivalThemeKey;
+  is_active: boolean;
+  show_popup: boolean;
+  show_header_link: boolean;
+  ends_at: string | null;
+  updated_at: string;
+}
+
+export interface ComboOfferRow {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  badge_text: string | null;
+  combo_price_paise: number;
+  slots: ComboSlotDefinition[];
   sort_order: number;
   is_active: boolean;
   created_at: string;

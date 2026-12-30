@@ -199,7 +199,7 @@ export function ProductCardInteractive({
                   border: `1.5px solid ${isSelected ? theme.buttonBg : theme.chipBorder}`,
                 }}
               >
-                {isRollOn && (
+                {(isRollOn || product.category === 'body-bar') && (
                   <span
                     aria-hidden="true"
                     className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/25"

@@ -47,28 +47,41 @@ export const cartItemInputSchema = z.object({
   quantity: z.number().int().min(1).max(20),
 });
 
+export const cartComboInputSchema = z.object({
+  comboId: z.string().uuid('Invalid combo offer'),
+  selectedVariantIds: z.array(z.string().uuid('Invalid variant selection')).min(1).max(10),
+  quantity: z.number().int().min(1).max(10),
+});
+
 /**
  * Guest checkout schema:
  * - Phone number is required
  * - Email is intentionally NOT collected for now
  * - Client totals are NEVER accepted (recomputed server-side from DB)
+ * - Orders can contain regular items, festival combos, or both.
  */
-export const guestCheckoutSchema = z.object({
-  customerName: z.string().trim().min(2, 'Enter your full name').max(120),
-  customerPhone: indianPhoneSchema,
-  addressLine1: z.string().trim().min(5, 'Enter house/flat and street address').max(200),
-  addressLine2: z.string().trim().max(200).optional().default(''),
-  city: z.string().trim().min(2, 'Enter city').max(80),
-  state: z.string().trim().min(2, 'Select state').max(80),
-  pincode: indianPincodeSchema,
-  promoCode: z
-    .string()
-    .trim()
-    .max(32)
-    .optional()
-    .transform((v) => (v && v.length > 0 ? v.toUpperCase() : undefined)),
-  items: z.array(cartItemInputSchema).min(1, 'Your cart is empty').max(30),
-});
+export const guestCheckoutSchema = z
+  .object({
+    customerName: z.string().trim().min(2, 'Enter your full name').max(120),
+    customerPhone: indianPhoneSchema,
+    addressLine1: z.string().trim().min(5, 'Enter house/flat and street address').max(200),
+    addressLine2: z.string().trim().max(200).optional().default(''),
+    city: z.string().trim().min(2, 'Enter city').max(80),
+    state: z.string().trim().min(2, 'Select state').max(80),
+    pincode: indianPincodeSchema,
+    promoCode: z
+      .string()
+      .trim()
+      .max(32)
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v.toUpperCase() : undefined)),
+    items: z.array(cartItemInputSchema).max(30).default([]),
+    combos: z.array(cartComboInputSchema).max(15).optional().default([]),
+  })
+  .refine((data) => data.items.length > 0 || data.combos.length > 0, {
+    message: 'Your cart is empty',
+    path: ['items'],
+  });
 
 export type GuestCheckoutInput = z.infer<typeof guestCheckoutSchema>;
 
@@ -109,6 +122,40 @@ export const adminStoreSettingsSchema = z.object({
   supportEmail: z.string().trim().email().max(160),
   grievanceOfficerName: z.string().trim().max(120),
   grievanceOfficerContact: z.string().trim().max(200),
+});
+
+export const comboSlotSchema = z.object({
+  id: z.string().trim().min(1).max(60),
+  label: z.string().trim().min(2, 'Enter a slot label').max(80),
+  category: z.enum(['roll-on', 'body-bar', 'spray-deo']),
+  packQuantity: z.union([z.literal(1), z.literal(2), z.literal(3), z.null()]),
+});
+
+export const adminFestivalOfferSchema = z.object({
+  festivalName: z.string().trim().min(2, 'Enter a festival name').max(80),
+  headline: z.string().trim().min(2, 'Enter a main headline').max(120),
+  subheadline: z.string().trim().max(260).default(''),
+  badgeText: z.string().trim().max(60).default(''),
+  themeKey: z.enum(['new-year', 'diwali', 'holi', 'fresh', 'classic', 'festive-red']),
+  isActive: z.boolean(),
+  showPopup: z.boolean(),
+  showHeaderLink: z.boolean(),
+  endsAt: z.string().datetime().nullable(),
+});
+
+export const adminComboOfferSchema = z.object({
+  title: z.string().trim().min(2, 'Enter a combo name').max(100),
+  subtitle: z.string().trim().max(220).default(''),
+  badgeText: z
+    .string()
+    .trim()
+    .max(40)
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  comboPricePaise: z.number().int().min(100, 'Price must be at least ₹1').max(5_000_000),
+  slots: z.array(comboSlotSchema).min(1, 'Add at least 1 item to the combo').max(8),
+  sortOrder: z.number().int().min(0).max(999).default(0),
+  isActive: z.boolean(),
 });
 
 export const adminBenefitPillSchema = z.object({

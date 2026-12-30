@@ -19,16 +19,41 @@ export interface CartItem {
   imageUrl?: string | null;
 }
 
+export interface CartComboSelection {
+  slotId: string;
+  slotLabel: string;
+  variantId: string;
+  productName: string;
+  variantTitle: string;
+  category: string;
+  sku: string;
+  mrpPaise: number;
+  pricePaise: number;
+}
+
+export interface CartComboItem {
+  key: string; // deterministic key from comboId + selected variant IDs
+  comboId: string;
+  comboTitle: string;
+  comboPricePaise: number;
+  selections: CartComboSelection[];
+  quantity: number;
+}
+
 interface CartStoreState {
   items: CartItem[];
+  combos: CartComboItem[];
   isOpen: boolean;
   promoCode: string;
   openCart: () => void;
   closeCart: () => void;
   toggleCart: () => void;
   addItem: (item: Omit<CartItem, 'quantity'>, quantity?: number) => void;
+  addCombo: (combo: Omit<CartComboItem, 'quantity' | 'key'>, quantity?: number) => void;
   setItemQuantity: (variantId: string, quantity: number) => void;
+  setComboQuantity: (key: string, quantity: number) => void;
   removeItem: (variantId: string) => void;
+  removeCombo: (key: string) => void;
   setPromoCode: (code: string) => void;
   clearCart: () => void;
 }
@@ -37,6 +62,7 @@ export const useCartStore = create<CartStoreState>()(
   persist(
     (set) => ({
       items: [],
+      combos: [],
       isOpen: false,
       promoCode: '',
       openCart: () => set({ isOpen: true }),
@@ -60,6 +86,24 @@ export const useCartStore = create<CartStoreState>()(
             items: [...state.items, { ...item, quantity: initialQty }],
           };
         }),
+      addCombo: (combo, quantity = 1) =>
+        set((state) => {
+          const key = `${combo.comboId}:${combo.selections.map((s) => s.variantId).join(',')}`;
+          const existing = state.combos.find((c) => c.key === key);
+          if (existing) {
+            const nextQty = Math.min(existing.quantity + quantity, 10);
+            return {
+              isOpen: true,
+              combos: state.combos.map((c) =>
+                c.key === key ? { ...c, ...combo, key, quantity: nextQty } : c,
+              ),
+            };
+          }
+          return {
+            isOpen: true,
+            combos: [...state.combos, { ...combo, key, quantity: Math.min(Math.max(quantity, 1), 10) }],
+          };
+        }),
       setItemQuantity: (variantId, quantity) =>
         set((state) => {
           if (quantity <= 0) {
@@ -73,17 +117,36 @@ export const useCartStore = create<CartStoreState>()(
             ),
           };
         }),
+      setComboQuantity: (key, quantity) =>
+        set((state) => {
+          if (quantity <= 0) {
+            return { combos: state.combos.filter((c) => c.key !== key) };
+          }
+          return {
+            combos: state.combos.map((c) =>
+              c.key === key ? { ...c, quantity: Math.min(quantity, 10) } : c,
+            ),
+          };
+        }),
       removeItem: (variantId) =>
         set((state) => ({
           items: state.items.filter((i) => i.variantId !== variantId),
         })),
+      removeCombo: (key) =>
+        set((state) => ({
+          combos: state.combos.filter((c) => c.key !== key),
+        })),
       setPromoCode: (promoCode) => set({ promoCode: promoCode.toUpperCase() }),
-      clearCart: () => set({ items: [], promoCode: '' }),
+      clearCart: () => set({ items: [], combos: [], promoCode: '' }),
     }),
     {
       name: 'alcamist-cart-v1',
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ items: state.items, promoCode: state.promoCode }),
+      partialize: (state) => ({
+        items: state.items,
+        combos: state.combos,
+        promoCode: state.promoCode,
+      }),
     },
   ),
 );

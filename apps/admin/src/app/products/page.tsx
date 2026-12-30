@@ -36,10 +36,24 @@ function getDefaultAdminPhoto(category: string, variantTitle = ''): string {
     if (key.includes('turmeric')) return '/images/products/roll-on-turmeric.webp';
     if (key.includes('rose')) return '/images/products/roll-on-rose.webp';
     if (key.includes('charcoal')) return '/images/products/roll-on-charcoal.webp';
+    if (key.includes('lavender')) return '/images/products/roll-on-lavender.webp';
+    if (key.includes('mint')) return '/images/products/roll-on-cool-mint.webp';
+    if (key.includes('manjisth') || key.includes('manjith')) return '/images/products/roll-on-manjistha.webp';
+    if (key.includes('musk')) return '/images/products/roll-on-musk.webp';
+    if (key.includes('coffee')) return '/images/products/roll-on-coffee.webp';
+    if (key.includes('sandal') || key.includes('sandle')) return '/images/products/roll-on-sandalwood.webp';
+    if (key.includes('palash') || key.includes('plash')) return '/images/products/roll-on-palash.webp';
     return '/images/products/roll-on-crystal.webp';
   }
   if (category === 'body-bar') {
-    if (key.includes('single')) return '/images/products/body-deo-bar.webp';
+    const isAloe = key.includes('aloe');
+    const isSingle = key.includes('single');
+    if (isAloe) {
+      return isSingle
+        ? '/images/products/body-deo-bar-aloe.webp'
+        : '/images/products/body-deo-bar-aloe-pack-3.webp';
+    }
+    if (isSingle) return '/images/products/body-deo-bar.webp';
     return '/images/products/body-deo-bar-pack-3.webp';
   }
   if (category === 'spray-deo') {
@@ -61,8 +75,26 @@ function getAdminProductFrameBg(src: string): string {
       return '#FCE6CA';
     case '/images/products/roll-on-turmeric.webp':
       return '#FBE0BE';
+    case '/images/products/roll-on-lavender.webp':
+      return '#E7DBCD';
+    case '/images/products/roll-on-cool-mint.webp':
+      return '#E2D8C7';
+    case '/images/products/roll-on-manjistha.webp':
+      return '#EBDACA';
+    case '/images/products/roll-on-musk.webp':
+      return '#EAD9C6';
+    case '/images/products/roll-on-coffee.webp':
+      return '#E6D6C5';
+    case '/images/products/roll-on-sandalwood.webp':
+      return '#ECE0CE';
+    case '/images/products/roll-on-palash.webp':
+      return '#E6DACB';
     case '/images/products/body-deo-bar-pack-3.webp':
       return '#696441';
+    case '/images/products/body-deo-bar-aloe.webp':
+      return '#4D5A3E';
+    case '/images/products/body-deo-bar-aloe-pack-3.webp':
+      return '#5A653F';
     case '/images/products/spray-deo-pack-2.webp':
       return '#6C683C';
     default:

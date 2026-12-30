@@ -4,6 +4,8 @@ import {
   DEFAULT_CONTACT_EMAIL,
   STORAGE_BUCKET_SOCIAL_VIDEOS,
   type ArticleRow,
+  type ComboOfferRow,
+  type FestivalOfferRow,
   type ProductImageRow,
   type ProductRow,
   type ProductVariantRow,
@@ -16,6 +18,8 @@ import {
 import type { SocialVideoItem } from './social-videos';
 import {
   DEFAULT_ARTICLES,
+  DEFAULT_COMBO_OFFERS,
+  DEFAULT_FESTIVAL_OFFER,
   DEFAULT_PRODUCTS,
   DEFAULT_PROMOTIONS,
   DEFAULT_REVIEWS,
@@ -288,3 +292,58 @@ export const getActiveSocialVideos = cache(async (): Promise<SocialVideoItem[]> 
     return [];
   }
 });
+
+export interface ActiveFestivalOfferBundle {
+  offer: FestivalOfferRow;
+  combos: ComboOfferRow[];
+}
+
+const fetchActiveFestivalOfferCached = unstable_cache(
+  async (): Promise<ActiveFestivalOfferBundle | null> => {
+    const fallback: ActiveFestivalOfferBundle = {
+      offer: DEFAULT_FESTIVAL_OFFER,
+      combos: DEFAULT_COMBO_OFFERS,
+    };
+    if (!hasPublicSupabaseEnv()) return fallback;
+    try {
+      const supabase = createPublicSupabaseClient();
+      const [{ data: offerRow, error: offerErr }, { data: comboRows, error: comboErr }] =
+        await Promise.all([
+          supabase
+            .from('festival_offers')
+            .select(
+              'id, festival_name, headline, subheadline, badge_text, theme_key, is_active, show_popup, show_header_link, ends_at, updated_at',
+            )
+            .eq('id', 1)
+            .maybeSingle(),
+          supabase
+            .from('combo_offers')
+            .select(
+              'id, slug, title, subtitle, badge_text, combo_price_paise, slots, sort_order, is_active, created_at, updated_at',
+            )
+            .eq('is_active', true)
+            .order('sort_order', { ascending: true }),
+        ]);
+
+      // If migration has not been applied yet on Supabase, gracefully show default New Year combos
+      if (offerErr || comboErr) return fallback;
+      if (!offerRow || !offerRow.is_active) return null;
+
+      const offer = offerRow as FestivalOfferRow;
+      if (offer.ends_at && new Date(offer.ends_at).getTime() <= Date.now()) {
+        return null;
+      }
+      const combos = (comboRows ?? []) as ComboOfferRow[];
+      if (combos.length === 0) return null;
+      return { offer, combos };
+    } catch {
+      return fallback;
+    }
+  },
+  ['festival-offers-v1'],
+  { revalidate: 15 },
+);
+
+export const getActiveFestivalOffer = cache(
+  async (): Promise<ActiveFestivalOfferBundle | null> => fetchActiveFestivalOfferCached(),
+);

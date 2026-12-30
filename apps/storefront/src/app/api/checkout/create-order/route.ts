@@ -2,8 +2,12 @@ import { NextResponse } from 'next/server';
 import {
   calculateOrderTotals,
   guestCheckoutSchema,
+  isVariantAllowedForSlot,
+  splitPaiseAcrossItems,
   UNSERVED_PIN_MESSAGE,
   type ApplicablePromotion,
+  type ComboOfferRow,
+  type FestivalOfferRow,
   type ProductVariantRow,
   type PromotionRow,
   type StoreSettingsRow,
@@ -55,20 +59,35 @@ export async function POST(request: Request) {
   const input = parsed.data;
   const supabase = createServiceSupabaseClient();
 
-  // Deduplicate requested quantities per variant
-  const qtyByVariant = new Map<string, number>();
+  // Deduplicate requested quantities across regular items AND combo selections
+  const regularQtyByVariant = new Map<string, number>();
   for (const item of input.items) {
-    qtyByVariant.set(item.variantId, (qtyByVariant.get(item.variantId) ?? 0) + item.quantity);
+    regularQtyByVariant.set(
+      item.variantId,
+      (regularQtyByVariant.get(item.variantId) ?? 0) + item.quantity,
+    );
   }
-  const variantIds = Array.from(qtyByVariant.keys());
 
-  // Batch PIN check, authoritative pricing/stock, store settings, and optional promo
+  const allVariantIdSet = new Set<string>(regularQtyByVariant.keys());
+  const requestedComboIds = new Set<string>();
+  for (const combo of input.combos) {
+    requestedComboIds.add(combo.comboId);
+    for (const variantId of combo.selectedVariantIds) {
+      allVariantIdSet.add(variantId);
+    }
+  }
+  const variantIds = Array.from(allVariantIdSet);
+  const comboIds = Array.from(requestedComboIds);
+
+  // Batch PIN check, authoritative pricing/stock, store settings, optional promo, and festival combos
   // into a single parallel round trip with minimal column projections.
   const [
     { data: serviceablePin },
     { data: settingsRow, error: settingsErr },
     { data: variantRows, error: variantsErr },
     promoQueryResult,
+    festivalOfferResult,
+    comboRowsResult,
   ] = await Promise.all([
     supabase
       .from('serviceable_pincodes')
@@ -83,7 +102,7 @@ export async function POST(request: Request) {
       .single(),
     supabase
       .from('product_variants')
-      .select('id, product_id, sku, title, mrp_paise, price_paise, stock_qty, products!inner(id, name, is_active)')
+      .select('id, product_id, sku, title, pack_quantity, mrp_paise, price_paise, stock_qty, is_active, products!inner(id, name, category, is_active)')
       .in('id', variantIds)
       .eq('is_active', true),
     input.promoCode
@@ -94,6 +113,20 @@ export async function POST(request: Request) {
           .eq('is_active', true)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    comboIds.length > 0
+      ? supabase
+          .from('festival_offers')
+          .select('id, festival_name, is_active, ends_at')
+          .eq('id', 1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    comboIds.length > 0
+      ? supabase
+          .from('combo_offers')
+          .select('id, slug, title, combo_price_paise, slots, is_active')
+          .in('id', comboIds)
+          .eq('is_active', true)
+      : Promise.resolve({ data: [] }),
   ]);
 
   // Enforce serviceable PIN code allowlist strictly server-side before creating any order
@@ -123,11 +156,120 @@ export async function POST(request: Request) {
   >;
   type VariantWithProduct = Pick<
     ProductVariantRow,
-    'id' | 'product_id' | 'sku' | 'title' | 'mrp_paise' | 'price_paise' | 'stock_qty'
+    'id' | 'product_id' | 'sku' | 'title' | 'pack_quantity' | 'mrp_paise' | 'price_paise' | 'stock_qty' | 'is_active'
   > & {
-    products: { id: string; name: string; is_active: boolean };
+    products: { id: string; name: string; category: string; is_active: boolean };
   };
   const variants = variantRows as unknown as VariantWithProduct[];
+  const variantById = new Map(variants.map((v) => [v.id, v]));
+
+  // Validate festival combos strictly server-side (never trusting client combo prices or slots)
+  const resolvedOrderItems: Array<{
+    product_id: string;
+    variant_id: string;
+    product_name_snapshot: string;
+    variant_title_snapshot: string;
+    sku_snapshot: string;
+    quantity: number;
+    mrp_at_purchase_paise: number;
+    price_at_purchase_paise: number;
+    line_total_paise: number;
+  }> = [];
+  const totalDemandByVariant = new Map<string, number>(regularQtyByVariant);
+
+  for (const [variantId, qty] of regularQtyByVariant.entries()) {
+    const variant = variantById.get(variantId)!;
+    resolvedOrderItems.push({
+      product_id: variant.product_id,
+      variant_id: variant.id,
+      product_name_snapshot: variant.products.name,
+      variant_title_snapshot: variant.title,
+      sku_snapshot: variant.sku,
+      quantity: qty,
+      mrp_at_purchase_paise: Number(variant.mrp_paise),
+      price_at_purchase_paise: Number(variant.price_paise),
+      line_total_paise: Number(variant.price_paise) * qty,
+    });
+  }
+
+  if (input.combos.length > 0) {
+    const festivalOffer = festivalOfferResult.data as Pick<
+      FestivalOfferRow,
+      'id' | 'festival_name' | 'is_active' | 'ends_at'
+    > | null;
+    if (
+      !festivalOffer ||
+      !festivalOffer.is_active ||
+      (festivalOffer.ends_at && new Date(festivalOffer.ends_at).getTime() <= Date.now())
+    ) {
+      return NextResponse.json(
+        { error: 'The festival combo offer is no longer active. Please remove combo items and try again.' },
+        { status: 400 },
+      );
+    }
+
+    const comboRows = (comboRowsResult.data ?? []) as Pick<
+      ComboOfferRow,
+      'id' | 'slug' | 'title' | 'combo_price_paise' | 'slots' | 'is_active'
+    >[];
+    const comboById = new Map(comboRows.map((c) => [c.id, c]));
+
+    for (const comboInput of input.combos) {
+      const combo = comboById.get(comboInput.comboId);
+      if (!combo || !combo.is_active) {
+        return NextResponse.json(
+          { error: 'One of the selected combo offers is no longer available.' },
+          { status: 400 },
+        );
+      }
+      if (!Array.isArray(combo.slots) || comboInput.selectedVariantIds.length !== combo.slots.length) {
+        return NextResponse.json(
+          { error: `Invalid item selection for ${combo.title}.` },
+          { status: 400 },
+        );
+      }
+
+      const unitPrices = splitPaiseAcrossItems(Number(combo.combo_price_paise), combo.slots.length);
+      for (let i = 0; i < combo.slots.length; i++) {
+        const slot = combo.slots[i]!;
+        const variantId = comboInput.selectedVariantIds[i]!;
+        const variant = variantById.get(variantId);
+        if (
+          !variant ||
+          !variant.products?.is_active ||
+          !isVariantAllowedForSlot(
+            {
+              category: variant.products.category,
+              pack_quantity: variant.pack_quantity,
+              is_active: variant.is_active,
+            },
+            slot,
+          )
+        ) {
+          return NextResponse.json(
+            { error: `Selected item is not eligible for "${slot.label}" in ${combo.title}.` },
+            { status: 400 },
+          );
+        }
+        totalDemandByVariant.set(
+          variant.id,
+          (totalDemandByVariant.get(variant.id) ?? 0) + comboInput.quantity,
+        );
+        const unitPrice = unitPrices[i]!;
+        resolvedOrderItems.push({
+          product_id: variant.product_id,
+          variant_id: variant.id,
+          product_name_snapshot: `${variant.products.name} (${combo.title})`,
+          variant_title_snapshot: variant.title,
+          sku_snapshot: variant.sku,
+          quantity: comboInput.quantity,
+          mrp_at_purchase_paise: Number(variant.mrp_paise),
+          price_at_purchase_paise: unitPrice,
+          line_total_paise: unitPrice * comboInput.quantity,
+        });
+      }
+    }
+  }
 
   for (const variant of variants) {
     if (!variant.products?.is_active) {
@@ -136,7 +278,7 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    const requested = qtyByVariant.get(variant.id) ?? 0;
+    const requested = totalDemandByVariant.get(variant.id) ?? 0;
     if (requested > variant.stock_qty) {
       return NextResponse.json(
         {
@@ -195,11 +337,11 @@ export async function POST(request: Request) {
     promoCode = promo.code;
   }
 
-  const pricingItems = variants.map((v) => ({
-    variantId: v.id,
-    unitPricePaise: Number(v.price_paise),
-    mrpPaise: Number(v.mrp_paise),
-    quantity: qtyByVariant.get(v.id) ?? 0,
+  const pricingItems = resolvedOrderItems.map((line) => ({
+    variantId: line.variant_id,
+    unitPricePaise: line.price_at_purchase_paise,
+    mrpPaise: line.mrp_at_purchase_paise,
+    quantity: line.quantity,
   }));
 
   const totals = calculateOrderTotals({
@@ -283,22 +425,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Could not save order record.' }, { status: 500 });
   }
 
-  const itemsPayload = variants.map((v) => {
-    const qty = qtyByVariant.get(v.id) ?? 0;
-    const unitPrice = Number(v.price_paise);
-    return {
-      order_id: orderRow.id,
-      product_id: v.product_id,
-      variant_id: v.id,
-      product_name_snapshot: v.products.name,
-      variant_title_snapshot: v.title,
-      sku_snapshot: v.sku,
-      quantity: qty,
-      mrp_at_purchase_paise: Number(v.mrp_paise),
-      price_at_purchase_paise: unitPrice,
-      line_total_paise: unitPrice * qty,
-    };
-  });
+  const itemsPayload = resolvedOrderItems.map((line) => ({
+    order_id: orderRow.id,
+    ...line,
+  }));
 
   // Persist item snapshots and initial order event in parallel
   const [{ error: itemsErr }] = await Promise.all([

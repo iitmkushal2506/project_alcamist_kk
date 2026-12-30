@@ -28,7 +28,7 @@ describe('shared money & pricing logic', () => {
     expect(computeDiscountPercent(50000, 50000)).toBe(0);
   });
 
-  it('charges ₹60 shipping below ₹699 and free shipping at/above ₹699 with tax OFF', () => {
+  it('charges ₹60 shipping below ₹499 and free shipping at/above ₹499 with tax OFF', () => {
     const shipping = {
       freeShippingThresholdPaise: DEFAULT_FREE_SHIPPING_THRESHOLD_PAISE,
       flatShippingFeePaise: DEFAULT_FLAT_SHIPPING_FEE_PAISE,
@@ -44,42 +44,42 @@ describe('shared money & pricing logic', () => {
     expect(belowThreshold.shippingPaise).toBe(6000);
     expect(belowThreshold.taxPaise).toBe(0);
     expect(belowThreshold.totalPaise).toBe(50900);
-    expect(belowThreshold.amountToFreeShippingPaise).toBe(25000);
+    expect(belowThreshold.amountToFreeShippingPaise).toBe(5000);
     expect(belowThreshold.qualifiesForFreeShipping).toBe(false);
 
     const exactThreshold = calculateOrderTotals({
-      items: [{ variantId: 'v2', unitPricePaise: 69900, mrpPaise: 89900, quantity: 1 }],
+      items: [{ variantId: 'v2', unitPricePaise: 49900, mrpPaise: 69900, quantity: 1 }],
       shipping,
       tax: { taxEnabled: false, taxRateBps: 0, taxInclusive: true },
     });
 
     expect(exactThreshold.shippingPaise).toBe(0);
     expect(exactThreshold.taxPaise).toBe(0);
-    expect(exactThreshold.totalPaise).toBe(69900);
+    expect(exactThreshold.totalPaise).toBe(49900);
     expect(exactThreshold.qualifiesForFreeShipping).toBe(true);
   });
 
   it('applies percentage promotion with max cap before checking shipping threshold', () => {
     const totals = calculateOrderTotals({
-      items: [{ variantId: 'v1', unitPricePaise: 70000, mrpPaise: 90000, quantity: 1 }],
+      items: [{ variantId: 'v1', unitPricePaise: 52000, mrpPaise: 70000, quantity: 1 }],
       promotion: {
         id: 'p1',
         code: 'FIRST10',
         discountType: 'percent',
         discountValue: 10,
-        minOrderPaise: 50000,
+        minOrderPaise: 40000,
         maxDiscountPaise: 5000,
       },
       shipping: {
-        freeShippingThresholdPaise: 69900,
+        freeShippingThresholdPaise: 49900,
         flatShippingFeePaise: 6000,
       },
     });
 
     expect(totals.discountPaise).toBe(5000); // capped at ₹50
-    // 700 - 50 = 650 (< 699 threshold, so ₹60 shipping applies)
+    // 520 - 50 = 470 (< 499 threshold, so ₹60 shipping applies)
     expect(totals.shippingPaise).toBe(6000);
-    expect(totals.totalPaise).toBe(71000);
+    expect(totals.totalPaise).toBe(53000);
   });
 });
 

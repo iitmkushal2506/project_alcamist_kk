@@ -148,12 +148,12 @@ export function BoldHero({
             className="mt-2.5 max-w-lg text-sm font-medium leading-snug sm:mt-4 sm:text-lg sm:leading-relaxed"
             style={{ color: theme.mutedText }}
           >
-            Solid potassium alum (phitkari) roll-on sticks in Crystal, Aloe Vera, Turmeric, Rose,
-            and Charcoal. Scroll to morph raw stone into your stick.
+            Solid potassium alum (phitkari) roll-on sticks across 12 everyday variants. Scroll to
+            morph raw stone into your stick.
           </p>
 
           <div
-            className="mt-4 flex flex-wrap gap-2 sm:mt-6"
+            className="mt-4 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:mt-6 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
             role="radiogroup"
             aria-label="Select roll-on variant"
           >
@@ -166,7 +166,7 @@ export function BoldHero({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => setActiveKey(swatch.key)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.06em] transition-transform active:scale-[0.96] sm:gap-2 sm:px-4 sm:text-xs [@media(hover:hover)]:hover:scale-[1.04]"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.05em] transition-transform active:scale-[0.96] sm:gap-1.5 sm:px-3.5 sm:text-xs [@media(hover:hover)]:hover:scale-[1.04]"
                   style={{
                     backgroundColor: selected ? theme.buttonBg : theme.chipBg,
                     color: selected ? theme.buttonText : theme.text,

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   BellOff,
+  Gift,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { href: '/orders', label: 'Orders', icon: ShoppingCart, hasBadge: true },
   { href: '/products', label: 'Products & Stock', icon: Package },
   { href: '/pincodes', label: 'PIN Codes', icon: MapPin },
+  { href: '/offers', label: 'Festival Offers', icon: Gift },
   { href: '/promotions', label: 'Promotions', icon: Tag },
   { href: '/reviews', label: 'Reels & Reviews', icon: MessageSquareCheck },
   { href: '/settings', label: 'Delivery & Settings', icon: Settings },

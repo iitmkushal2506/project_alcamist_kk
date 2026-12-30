@@ -6,7 +6,16 @@ import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 
 interface ShowcaseOption {
-  key: 'all' | 'crystal' | 'aloe' | 'turmeric' | 'rose' | 'charcoal' | 'body-bar' | 'spray-deo';
+  key:
+    | 'all'
+    | 'crystal'
+    | 'aloe'
+    | 'turmeric'
+    | 'rose'
+    | 'charcoal'
+    | 'body-bar'
+    | 'body-bar-aloe'
+    | 'spray-deo';
   name: string;
   bg: string;
   text: string;
@@ -114,6 +123,20 @@ const SHOWCASE_OPTIONS: ShowcaseOption[] = [
     headline: 'Alum Body Deo Bar.',
     caption:
       'Solid rinse-off potassium alum body bar in Single (100g) and Pack of 3 value format.',
+  },
+  {
+    key: 'body-bar-aloe',
+    name: 'Aloe Deo Bar',
+    bg: '#00875A',
+    text: '#FFFFFF',
+    poster: '/images/posters/body-deo-bar-aloe.webp',
+    alt: 'Alumist Aloe Vera Alum Deo Bar poster with solid green bar, carton, aloe slices, and alum crystals',
+    ing: '/images/ingredients/aloe.webp',
+    href: '/products/alum-body-deo-bar?variant=ALC-BAR-ALOE-100',
+    ctaLabel: 'View Aloe Vera Deo Bar',
+    headline: 'Aloe Vera Deo Bar.',
+    caption:
+      'Solid rinse-off potassium alum body bar infused with aloe vera in Single (100g) and Pack of 3.',
   },
   {
     key: 'spray-deo',

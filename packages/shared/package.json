@@ -26,6 +26,11 @@
       "import": "./src/order-status.ts",
       "default": "./src/order-status.ts"
     },
+    "./offers": {
+      "types": "./src/offers.ts",
+      "import": "./src/offers.ts",
+      "default": "./src/offers.ts"
+    },
     "./server": {
       "types": "./src/server/index.ts",
       "import": "./src/server/index.ts",

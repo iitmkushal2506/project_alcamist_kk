@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, DM_Sans } from 'next/font/google';
 import { BRAND_NAME, BRAND_TAGLINE } from '@alcamist/shared/constants';
-import { getAnnouncementPromotions, getStoreSettings } from '@/lib/catalog';
+import { getActiveFestivalOffer, getAnnouncementPromotions, getStoreSettings } from '@/lib/catalog';
 import { AnnouncementBar } from '@/components/AnnouncementBar';
 import { BackToTopButton } from '@/components/BackToTopButton';
 import { CartDrawerLoader } from '@/components/CartDrawerLoader';
+import { FestivalOfferPopup } from '@/components/FestivalOfferPopup';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import './globals.css';
@@ -69,19 +70,31 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [settings, announcements] = await Promise.all([
+  const [settings, announcements, festivalOffer] = await Promise.all([
     getStoreSettings(),
     getAnnouncementPromotions(),
+    getActiveFestivalOffer(),
   ]);
+
+  const showOffersLink = Boolean(
+    festivalOffer?.offer.is_active && festivalOffer.offer.show_header_link,
+  );
+  const offersLinkLabel = festivalOffer?.offer.festival_name?.trim() || 'Offers';
 
   return (
     <html lang="en" className={`${displayHead.variable} ${sansBody.variable} scroll-smooth`}>
       <body className="flex min-h-screen flex-col bg-white font-sans text-[#0B0B0F] antialiased">
-        <AnnouncementBar promotions={announcements} />
-        <SiteHeader />
+        <AnnouncementBar
+          promotions={announcements}
+          liveFestivalOffer={festivalOffer?.offer ?? null}
+        />
+        <SiteHeader showOffersLink={showOffersLink} offersLinkLabel={offersLinkLabel} />
         <main className="flex-1">{children}</main>
         <SiteFooter settings={settings} />
         <BackToTopButton />
+        {festivalOffer && (
+          <FestivalOfferPopup offer={festivalOffer.offer} combos={festivalOffer.combos} />
+        )}
         <CartDrawerLoader
           freeShippingThresholdPaise={settings.free_shipping_threshold_paise}
           flatShippingFeePaise={settings.flat_shipping_fee_paise}

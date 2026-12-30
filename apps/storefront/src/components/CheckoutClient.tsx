@@ -98,7 +98,7 @@ export function CheckoutClient({
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
-  const { items, promoCode, setPromoCode, clearCart } = useCartStore();
+  const { items, combos, promoCode, setPromoCode, clearCart } = useCartStore();
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -159,7 +159,8 @@ export function CheckoutClient({
     );
   }
 
-  if (items.length === 0) {
+  const hasAnyItem = items.length > 0 || combos.length > 0;
+  if (!hasAnyItem) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
         <ShoppingBag className="mx-auto h-10 w-10 text-[#0B0B0F]/35" />
@@ -178,12 +179,20 @@ export function CheckoutClient({
   }
 
   const estimate = calculateOrderTotals({
-    items: items.map((i) => ({
-      variantId: i.variantId,
-      unitPricePaise: i.pricePaise,
-      mrpPaise: i.mrpPaise,
-      quantity: i.quantity,
-    })),
+    items: [
+      ...items.map((i) => ({
+        variantId: i.variantId,
+        unitPricePaise: i.pricePaise,
+        mrpPaise: i.mrpPaise,
+        quantity: i.quantity,
+      })),
+      ...combos.map((c) => ({
+        variantId: c.key,
+        unitPricePaise: c.comboPricePaise,
+        mrpPaise: c.selections.reduce((sum, s) => sum + s.mrpPaise, 0),
+        quantity: c.quantity,
+      })),
+    ],
     shipping: { freeShippingThresholdPaise, flatShippingFeePaise },
   });
 
@@ -262,6 +271,11 @@ export function CheckoutClient({
           pincode,
           promoCode: promoCode.trim() || undefined,
           items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+          combos: combos.map((c) => ({
+            comboId: c.comboId,
+            selectedVariantIds: c.selections.map((s) => s.variantId),
+            quantity: c.quantity,
+          })),
         }),
       });
 
@@ -646,12 +660,41 @@ export function CheckoutClient({
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-2xl font-extrabold text-[#0B0B0F]">Order Summary</h2>
               <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#0B0B0F]/70">
-                {items.reduce((sum, i) => sum + i.quantity, 0)} item
-                {items.reduce((sum, i) => sum + i.quantity, 0) === 1 ? '' : 's'}
+                {items.reduce((sum, i) => sum + i.quantity, 0) +
+                  combos.reduce((sum, c) => sum + c.quantity, 0)}{' '}
+                item
+                {items.reduce((sum, i) => sum + i.quantity, 0) +
+                  combos.reduce((sum, c) => sum + c.quantity, 0) ===
+                1
+                  ? ''
+                  : 's'}
               </span>
             </div>
 
             <ul className="mt-5 divide-y divide-black/10">
+              {combos.map((combo) => (
+                <li
+                  key={combo.key}
+                  className="flex items-start justify-between gap-3 py-3.5 text-sm"
+                >
+                  <div className="min-w-0">
+                    <span className="inline-flex rounded-full bg-[#FFD166] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-[#0B0B0F]">
+                      Combo × {combo.quantity}
+                    </span>
+                    <p className="mt-1 font-bold text-[#0B0B0F]">{combo.comboTitle}</p>
+                    <ul className="mt-1 space-y-0.5 text-xs text-[#0B0B0F]/65">
+                      {combo.selections.map((sel, idx) => (
+                        <li key={`${combo.key}-${idx}`}>
+                          • {sel.productName}: {sel.variantTitle}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <span className="shrink-0 font-bold text-[#0B0B0F]">
+                    {formatInr(combo.comboPricePaise * combo.quantity)}
+                  </span>
+                </li>
+              ))}
               {items.map((item) => {
                 const thumb =
                   getProductPhotoPath(item.category, item.variantTitle) ??

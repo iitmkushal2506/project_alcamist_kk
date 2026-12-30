@@ -4,13 +4,16 @@ import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
+  adminComboOfferSchema,
   adminCreateReviewSchema,
+  adminFestivalOfferSchema,
   adminPromotionSchema,
   adminStoreSettingsSchema,
   deliveryDetailsSchema,
   manualDeliveryStatusSchema,
   mapCourierCheckpointToStatus,
   parsePincodeBulkInput,
+  slugifyComboTitle,
   STORAGE_BUCKET_PRODUCT_IMAGES,
   STORAGE_BUCKET_SOCIAL_VIDEOS,
 } from '@alcamist/shared';
@@ -26,7 +29,7 @@ export async function signOutAction() {
 export async function updateStoreSettingsAction(formData: FormData) {
   await requireAdminOrThrow();
 
-  const thresholdRupees = Number(formData.get('freeShippingThresholdRupees') ?? 699);
+  const thresholdRupees = Number(formData.get('freeShippingThresholdRupees') ?? 499);
   const feeRupees = Number(formData.get('flatShippingFeeRupees') ?? 60);
   const taxRatePercent = Number(formData.get('taxRatePercent') ?? 0);
 
@@ -1061,4 +1064,237 @@ export async function createAdminReviewAction(formData: FormData) {
 
   if (error) throw new Error(error.message);
   revalidatePath('/reviews');
+}
+
+// ---------------------------------------------------------------------------
+// Festival Offers & Mix-and-Match Combos
+// ---------------------------------------------------------------------------
+function parseOptionalDateTimeToIso(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error('Please choose a valid offer end date.');
+  }
+  return parsed.toISOString();
+}
+
+export async function updateFestivalOfferAction(formData: FormData) {
+  await requireAdminOrThrow();
+
+  const parsed = adminFestivalOfferSchema.safeParse({
+    festivalName: String(formData.get('festivalName') ?? ''),
+    headline: String(formData.get('headline') ?? ''),
+    subheadline: String(formData.get('subheadline') ?? ''),
+    badgeText: String(formData.get('badgeText') ?? ''),
+    themeKey: String(formData.get('themeKey') ?? 'new-year'),
+    isActive: formData.get('isActive') === 'on',
+    showPopup: formData.get('showPopup') === 'on',
+    showHeaderLink: formData.get('showHeaderLink') === 'on',
+    endsAt: parseOptionalDateTimeToIso(String(formData.get('endsAt') ?? '')),
+  });
+
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? 'Please check the festival offer details.');
+  }
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase.from('festival_offers').upsert(
+    {
+      id: 1,
+      festival_name: parsed.data.festivalName,
+      headline: parsed.data.headline,
+      subheadline: parsed.data.subheadline,
+      badge_text: parsed.data.badgeText,
+      theme_key: parsed.data.themeKey,
+      is_active: parsed.data.isActive,
+      show_popup: parsed.data.showPopup,
+      show_header_link: parsed.data.showHeaderLink,
+      ends_at: parsed.data.endsAt,
+    },
+    { onConflict: 'id' },
+  );
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/offers');
+}
+
+function parseComboPayload(formData: FormData) {
+  const priceRupees = Number(formData.get('comboPriceRupees') ?? 0);
+  const sortOrder = Number(formData.get('sortOrder') ?? 0);
+  const rawSlots = String(formData.get('slotsJson') ?? '[]');
+  let slots: unknown = [];
+  try {
+    slots = JSON.parse(rawSlots);
+  } catch {
+    throw new Error('Could not read combo items list. Please refresh and try again.');
+  }
+
+  const parsed = adminComboOfferSchema.safeParse({
+    title: String(formData.get('title') ?? ''),
+    subtitle: String(formData.get('subtitle') ?? ''),
+    badgeText: String(formData.get('badgeText') ?? '').trim() || null,
+    comboPricePaise: Math.round(priceRupees * 100),
+    slots,
+    sortOrder: Number.isFinite(sortOrder) ? Math.round(sortOrder) : 0,
+    isActive: formData.get('isActive') === 'on',
+  });
+
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? 'Please review the combo details.');
+  }
+  return parsed.data;
+}
+
+export async function createComboOfferAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const data = parseComboPayload(formData);
+  const slug = `${slugifyComboTitle(data.title)}-${Math.random().toString(36).slice(2, 6)}`;
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase.from('combo_offers').insert({
+    slug,
+    title: data.title,
+    subtitle: data.subtitle,
+    badge_text: data.badgeText,
+    combo_price_paise: data.comboPricePaise,
+    slots: data.slots,
+    sort_order: data.sortOrder,
+    is_active: data.isActive,
+  });
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/offers');
+}
+
+export async function updateComboOfferAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const comboId = String(formData.get('comboId') ?? '').trim();
+  if (!comboId) throw new Error('Invalid combo ID.');
+  const data = parseComboPayload(formData);
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('combo_offers')
+    .update({
+      title: data.title,
+      subtitle: data.subtitle,
+      badge_text: data.badgeText,
+      combo_price_paise: data.comboPricePaise,
+      slots: data.slots,
+      sort_order: data.sortOrder,
+      is_active: data.isActive,
+    })
+    .eq('id', comboId);
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/offers');
+}
+
+export async function toggleComboOfferActiveAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const comboId = String(formData.get('comboId') ?? '').trim();
+  const nextActive = formData.get('nextActive') === 'true';
+  if (!comboId) throw new Error('Invalid combo ID.');
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('combo_offers')
+    .update({ is_active: nextActive })
+    .eq('id', comboId);
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/offers');
+}
+
+export async function deleteComboOfferAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const comboId = String(formData.get('comboId') ?? '').trim();
+  if (!comboId) throw new Error('Invalid combo ID.');
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase.from('combo_offers').delete().eq('id', comboId);
+  if (error) throw new Error(error.message);
+  revalidatePath('/offers');
+}
+
+export async function toggleFestivalOfferLiveAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const nextActive = formData.get('nextActive') === 'true';
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('festival_offers')
+    .update({ is_active: nextActive })
+    .eq('id', 1);
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/offers');
+}
+
+export async function toggleFestivalPopupAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const nextShow = formData.get('nextShow') === 'true';
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('festival_offers')
+    .update({ show_popup: nextShow })
+    .eq('id', 1);
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/offers');
+}
+
+export async function updateComboPriceQuickAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const comboId = String(formData.get('comboId') ?? '').trim();
+  const priceRupees = Number(formData.get('comboPriceRupees') ?? 0);
+  if (!comboId) throw new Error('Invalid combo ID.');
+  if (!Number.isFinite(priceRupees) || priceRupees < 1 || priceRupees > 50000) {
+    throw new Error('Enter a valid price between ₹1 and ₹50,000.');
+  }
+
+  const supabase = createAdminServiceClient();
+  const { error } = await supabase
+    .from('combo_offers')
+    .update({ combo_price_paise: Math.round(priceRupees * 100) })
+    .eq('id', comboId);
+
+  if (error) throw new Error(error.message);
+  revalidatePath('/offers');
+}
+
+export async function duplicateComboOfferAction(formData: FormData) {
+  await requireAdminOrThrow();
+  const comboId = String(formData.get('comboId') ?? '').trim();
+  if (!comboId) throw new Error('Invalid combo ID.');
+
+  const supabase = createAdminServiceClient();
+  const { data: source, error: fetchErr } = await supabase
+    .from('combo_offers')
+    .select('title, subtitle, badge_text, combo_price_paise, slots, sort_order')
+    .eq('id', comboId)
+    .maybeSingle();
+
+  if (fetchErr || !source) {
+    throw new Error('Could not find the combo to duplicate.');
+  }
+
+  const copyTitle = `${source.title} (Copy)`.slice(0, 100);
+  const slug = `${slugifyComboTitle(source.title)}-copy-${Math.random().toString(36).slice(2, 6)}`;
+
+  const { error: insertErr } = await supabase.from('combo_offers').insert({
+    slug,
+    title: copyTitle,
+    subtitle: source.subtitle,
+    badge_text: source.badge_text,
+    combo_price_paise: source.combo_price_paise,
+    slots: source.slots,
+    sort_order: Number(source.sort_order ?? 0) + 1,
+    is_active: false, // Start hidden so admin can tweak price/items before showing live
+  });
+
+  if (insertErr) throw new Error(insertErr.message);
+  revalidatePath('/offers');
 }

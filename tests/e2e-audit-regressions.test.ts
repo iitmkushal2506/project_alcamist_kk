@@ -31,16 +31,18 @@ afterEach(() => {
 });
 
 describe('E2E audit regressions', () => {
-  it('HomeSections always displays Reels & Reviews with neutral preview frames until real data exists', () => {
+  it('HomeSections hides Reels & Feedback when empty and keeps Lineup Poster hidden until unhidden', () => {
     const src = readFileSync(
       path.resolve(process.cwd(), 'apps/storefront/src/components/HomeSections.tsx'),
       'utf8',
     );
     expect(src).toContain('SocialVideoReviews');
     expect(src).toContain('WrittenReviewsCarousel');
-    expect(src).toContain('PreviewReelsCarousel');
-    expect(src).toContain('PreviewWrittenReviewsCarousel');
-    expect(src).not.toMatch(/empty preview frames/i);
+    expect(src).toContain('{hasRealFeedback && (');
+    expect(src).not.toContain('PreviewReelsCarousel');
+    expect(src).not.toContain('PreviewWrittenReviewsCarousel');
+    expect(src).toContain('const SHOW_LINEUP_POSTER_SECTION = false;');
+    expect(src).toContain('{SHOW_LINEUP_POSTER_SECTION && (');
   });
 
   it('POST /api/orders/track excludes unpaid orders and returns generic 404 with no data leaked', async () => {

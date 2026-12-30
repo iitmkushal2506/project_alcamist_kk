@@ -155,6 +155,20 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
       ),
       'utf8',
     );
+    const migration10Sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261230000001_add_rollon_and_aloevera_bar_variants.sql',
+      ),
+      'utf8',
+    );
+    const migration11Sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261230000003_free_shipping_499.sql',
+      ),
+      'utf8',
+    );
     const seedSql = readFileSync(path.resolve(process.cwd(), 'supabase/seed.sql'), 'utf8');
 
     await db.exec(schemaSql);
@@ -168,6 +182,8 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
     await db.exec(migration9Sql);
     await db.exec(seedSql);
     await db.exec(migration6Sql);
+    await db.exec(migration10Sql);
+    await db.exec(migration11Sql);
 
     // Grant admin role manually just as documented in README
     await db.exec(
@@ -249,7 +265,7 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
     await db.close();
   });
 
-  it('seeds store_settings with GST OFF and ₹699/₹60 shipping defaults', async () => {
+  it('seeds store_settings with GST OFF and ₹499/₹60 shipping defaults', async () => {
     const res = await db.query<{
       tax_enabled: boolean;
       free_shipping_threshold_paise: string;
@@ -257,22 +273,44 @@ describe('PostgreSQL schema, RLS, atomic payments, courier events & rate limitin
     }>('SELECT tax_enabled, free_shipping_threshold_paise, flat_shipping_fee_paise FROM public.store_settings WHERE id = 1;');
 
     expect(res.rows[0]?.tax_enabled).toBe(false);
-    expect(Number(res.rows[0]?.free_shipping_threshold_paise)).toBe(69900);
+    expect(Number(res.rows[0]?.free_shipping_threshold_paise)).toBe(49900);
     expect(Number(res.rows[0]?.flat_shipping_fee_paise)).toBe(6000);
   });
 
-  it('seeds 9 active variants including renamed Crystal and new Rose roll-on variant', async () => {
+  it('seeds 18 active variants including 12 roll-ons and 4 body deo bars (Normal + Aloe Vera)', async () => {
     const res = await queryAsRole<{ sku: string; title: string; sort_order: number }>(
       db,
       'anon',
       null,
       `SELECT sku, title, sort_order FROM public.product_variants ORDER BY product_id, sort_order;`,
     );
-    expect(res.rows.length).toBe(9);
+    expect(res.rows.length).toBe(18);
     const rollOnTitles = res.rows
       .filter((r) => r.sku.startsWith('ALC-RO-'))
       .map((r) => r.title);
-    expect(rollOnTitles).toEqual(['Crystal', 'Aloe Vera', 'Turmeric', 'Rose', 'Charcoal']);
+    expect(rollOnTitles).toEqual([
+      'Crystal',
+      'Aloe Vera',
+      'Turmeric',
+      'Rose',
+      'Charcoal',
+      'Musk',
+      'Manjistha',
+      'Cool Mint',
+      'Lavender',
+      'Sandalwood',
+      'Coffee',
+      'Palash',
+    ]);
+    const barTitles = res.rows
+      .filter((r) => r.sku.startsWith('ALC-BAR-'))
+      .map((r) => r.title);
+    expect(barTitles).toEqual([
+      'Single Bar (100g)',
+      'Pack of 3 (3 × 100g)',
+      'Aloe Vera Single Bar (100g)',
+      'Aloe Vera Pack of 3 (3 × 100g)',
+    ]);
   });
 
   it('seeds verified factual product tags with no placeholder or prohibited claims', async () => {

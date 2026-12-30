@@ -1,6 +1,6 @@
 import type { DiscountType } from './types/database';
 
-export const DEFAULT_FREE_SHIPPING_THRESHOLD_PAISE = 69900;
+export const DEFAULT_FREE_SHIPPING_THRESHOLD_PAISE = 49900;
 export const DEFAULT_FLAT_SHIPPING_FEE_PAISE = 6000;
 
 export interface PricingLineItem {

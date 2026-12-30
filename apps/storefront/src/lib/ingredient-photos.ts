@@ -12,6 +12,13 @@ export const INGREDIENT_PHOTO_PATHS: Record<HeroVariantKey, string> = {
   crystal: '/images/ingredients/crystal.webp',
   natural: '/images/ingredients/crystal.webp',
   rose: '/images/ingredients/rose.webp',
+  'cool-mint': '/images/ingredients/cool-mint.webp',
+  lavender: '/images/ingredients/lavender.webp',
+  manjistha: '/images/ingredients/manjistha.webp',
+  musk: '/images/ingredients/musk.webp',
+  sandalwood: '/images/ingredients/sandalwood.webp',
+  coffee: '/images/ingredients/coffee.webp',
+  palash: '/images/ingredients/palash.webp',
 };
 
 export function getIngredientPhotoPath(variantKey: HeroVariantKey): string {

@@ -38,11 +38,12 @@ export function ProductArtwork({
   const isPackOf3 = variantTitle.toLowerCase().includes('pack of 3');
   const isPackOf2 = variantTitle.toLowerCase().includes('pack of 2');
   const packBadge = isPackOf3 ? 'Pack of 3' : isPackOf2 ? 'Pack of 2' : null;
+  const isAloeBar = category === 'body-bar' && variantTitle.toLowerCase().includes('aloe');
   const altText =
     category === 'roll-on'
       ? `Alumist Crystal Roll-On Stick — ${variantTitle || theme.label}`
       : category === 'body-bar'
-        ? `Alumist Alum Body Deo Bar${packBadge ? ` (${packBadge})` : ''}`
+        ? `Alumist ${isAloeBar ? 'Aloe Vera ' : ''}Alum Body Deo Bar${packBadge ? ` (${packBadge})` : ''}`
         : `Alumist Alum Spray Deo${packBadge ? ` (${packBadge})` : ''}`;
 
   return (

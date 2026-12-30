@@ -5,13 +5,12 @@ import type { ArticleRow, ReviewRow } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import { parseSocialVideoUrl, SOCIAL_REVIEW_VIDEOS, type SocialVideoItem } from '@/lib/social-videos';
 import { LineupPosterShowcase } from './LineupPosterShowcase';
-import {
-  PreviewReelsCarousel,
-  PreviewWrittenReviewsCarousel,
-} from './ReviewsPreviewCarousels';
 import { ScrollReveal } from './ScrollReveal';
 import { SocialVideoReviews } from './SocialVideoReviews';
 import { WrittenReviewsCarousel } from './WrittenReviewsCarousel';
+
+/** Set to `true` only when the user asks to unhide the Lineup Poster section below Reels & Feedback. */
+const SHOW_LINEUP_POSTER_SECTION = false;
 
 const JOURNEY_STEPS = [
   {
@@ -63,7 +62,7 @@ const CORE_FAQS = [
   },
   {
     q: 'How much does delivery cost and where do you deliver?',
-    a: 'We currently deliver across Delhi, Gurgaon, Faridabad, Noida, Greater Noida, Ghaziabad, and Chandigarh (verified by PIN code in the bag drawer and at checkout). Orders are prepaid only via secure online payment (UPI, cards, and netbanking—no Cash on Delivery). Delivery is free above ₹699 and ₹60 flat below that.',
+    a: 'We currently deliver across Delhi, Gurgaon, Faridabad, Noida, Greater Noida, Ghaziabad, and Chandigarh (verified by PIN code in the bag drawer and at checkout). Orders are prepaid only via secure online payment (UPI, cards, and netbanking—no Cash on Delivery). Delivery is free above ₹499 and ₹60 flat below that.',
   },
   {
     q: 'How is the Alum Spray Deo different from the Crystal Roll-On Stick?',
@@ -94,7 +93,7 @@ export function TrustEditorialSections({
   reviews,
   articles,
   socialVideos = [],
-  freeShippingThresholdPaise = 69900,
+  freeShippingThresholdPaise = 49900,
   flatShippingFeePaise = 6000,
 }: {
   reviews: ReviewRow[];
@@ -114,40 +113,36 @@ export function TrustEditorialSections({
 
   return (
     <>
-      {/* Reviews & Reels — always visible; shows clean neutral preview frames until real content is added in Admin */}
-      <section className="border-t border-black/10 bg-white py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="inline-flex rounded-full bg-[#00C2B8] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
-                {hasRealFeedback ? 'Verified Feedback' : 'Reels & Reviews'}
-              </p>
-              <h2 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-5xl">
-                Real feedback lives here.
-              </h2>
+      {/* Reviews & Reels — hidden until at least one real reel/video or written review exists */}
+      {hasRealFeedback && (
+        <section className="border-t border-black/10 bg-white py-16 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="inline-flex rounded-full bg-[#00C2B8] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
+                  Verified Feedback
+                </p>
+                <h2 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-5xl">
+                  Real feedback lives here.
+                </h2>
+              </div>
             </div>
+
+            {realVideos.length > 0 && <SocialVideoReviews videos={realVideos} />}
+
+            {realReviews.length > 0 && <WrittenReviewsCarousel reviews={realReviews} />}
           </div>
+        </section>
+      )}
 
-          {realVideos.length > 0 ? (
-            <SocialVideoReviews videos={realVideos} />
-          ) : (
-            <PreviewReelsCarousel />
-          )}
-
-          {realReviews.length > 0 ? (
-            <WrittenReviewsCarousel reviews={realReviews} />
-          ) : (
-            <PreviewWrittenReviewsCarousel />
-          )}
-        </div>
-      </section>
-
-      {/* Interactive official product poster showcase */}
-      <section className="border-t border-black/10 bg-white py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <LineupPosterShowcase />
-        </div>
-      </section>
+      {/* Interactive official product poster showcase — hidden until explicitly unhidden */}
+      {SHOW_LINEUP_POSTER_SECTION && (
+        <section className="border-t border-black/10 bg-white py-16 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <LineupPosterShowcase />
+          </div>
+        </section>
+      )}
 
       {/* Day 1–21 Journey with transformation / daily-ritual photos */}
       <section id="journey" className="bg-[#0B0B0F] py-16 text-white sm:py-24">

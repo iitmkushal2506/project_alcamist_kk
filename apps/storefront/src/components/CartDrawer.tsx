@@ -16,7 +16,16 @@ interface CartDrawerProps {
 
 export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }: CartDrawerProps) {
   const hydrated = useHydrated();
-  const { items, isOpen, closeCart, setItemQuantity, removeItem } = useCartStore();
+  const {
+    items,
+    combos,
+    isOpen,
+    closeCart,
+    setItemQuantity,
+    setComboQuantity,
+    removeItem,
+    removeCombo,
+  } = useCartStore();
   const [pinInput, setPinInput] = useState('');
   const [pinChecking, setPinChecking] = useState(false);
   const [pinResult, setPinResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -58,14 +67,29 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
 
   if (!isOpen) return null;
 
+  const pricingLineItems = [
+    ...items.map((i) => ({
+      variantId: i.variantId,
+      unitPricePaise: i.pricePaise,
+      mrpPaise: i.mrpPaise,
+      quantity: i.quantity,
+    })),
+    ...combos.map((c) => ({
+      variantId: c.key,
+      unitPricePaise: c.comboPricePaise,
+      mrpPaise: c.selections.reduce((sum, s) => sum + s.mrpPaise, 0),
+      quantity: c.quantity,
+    })),
+  ];
+
+  const hasAnyItem = items.length > 0 || combos.length > 0;
+  const totalBadgeCount = hydrated
+    ? items.reduce((s, i) => s + i.quantity, 0) + combos.reduce((s, c) => s + c.quantity, 0)
+    : 0;
+
   const totals = hydrated
     ? calculateOrderTotals({
-        items: items.map((i) => ({
-          variantId: i.variantId,
-          unitPricePaise: i.pricePaise,
-          mrpPaise: i.mrpPaise,
-          quantity: i.quantity,
-        })),
+        items: pricingLineItems,
         shipping: { freeShippingThresholdPaise, flatShippingFeePaise },
       })
     : null;
@@ -94,9 +118,9 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
           <div className="flex items-center gap-2">
             <ShoppingBag className="h-5 w-5" />
             <h2 className="font-display text-xl font-extrabold">Your Bag</h2>
-            {hydrated && items.length > 0 && (
+            {hydrated && hasAnyItem && (
               <span className="rounded-full bg-[#B6F000] px-2 py-0.5 text-[11px] font-extrabold text-[#0B0B0F]">
-                {items.reduce((s, i) => s + i.quantity, 0)}
+                {totalBadgeCount}
               </span>
             )}
           </div>
@@ -110,7 +134,7 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
           </button>
         </div>
 
-        {hydrated && totals && items.length > 0 && (
+        {hydrated && totals && hasAnyItem && (
           <div className="bg-[#0B0B0F] px-5 py-3 text-white">
             <div className="flex items-center gap-2 text-xs font-bold">
               <Truck className="h-4 w-4 shrink-0 text-[#B6F000]" />
@@ -132,7 +156,7 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
         )}
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          {!hydrated || items.length === 0 ? (
+          {!hydrated || !hasAnyItem ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <ShoppingBag className="h-10 w-10 text-[#0B0B0F]/35" />
               <p className="mt-4 font-display text-2xl font-extrabold">Bag is empty</p>
@@ -149,6 +173,76 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
             </div>
           ) : (
             <div className="space-y-3.5">
+              {combos.map((combo) => {
+                const regularTotal = combo.selections.reduce((sum, s) => sum + s.pricePaise, 0);
+                const savings = Math.max(0, regularTotal - combo.comboPricePaise);
+                return (
+                  <div
+                    key={combo.key}
+                    className="rounded-3xl border-2 border-[#0B0B0F] bg-[#F8F9FA] p-3.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="inline-flex rounded-full bg-[#FFD166] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#0B0B0F]">
+                          Festival Combo
+                        </span>
+                        <p className="mt-1 truncate text-sm font-extrabold text-[#0B0B0F]">
+                          {combo.comboTitle}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeCombo(combo.key)}
+                        className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-black/45 hover:text-[#FF4D5A]"
+                        aria-label={`Remove ${combo.comboTitle}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <ul className="mt-2 space-y-1 text-xs font-medium text-black/70">
+                      {combo.selections.map((sel, i) => (
+                        <li key={`${combo.key}-${i}`} className="truncate">
+                          • {sel.productName}: <strong className="text-[#0B0B0F]">{sel.variantTitle}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="inline-flex items-center rounded-full border border-black/15 bg-white">
+                        <button
+                          type="button"
+                          onClick={() => setComboQuantity(combo.key, combo.quantity - 1)}
+                          className="inline-flex h-11 w-11 items-center justify-center"
+                          aria-label="Decrease combo quantity"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="min-w-6 text-center text-xs font-extrabold">
+                          {combo.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setComboQuantity(combo.key, combo.quantity + 1)}
+                          className="inline-flex h-11 w-11 items-center justify-center"
+                          aria-label="Increase combo quantity"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-extrabold">
+                          {formatInr(combo.comboPricePaise * combo.quantity)}
+                        </p>
+                        {savings > 0 && (
+                          <p className="text-[11px] font-bold text-[#00875A]">
+                            Save {formatInr(savings * combo.quantity)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
               {items.map((item) => (
                 <div
                   key={item.variantId}
@@ -255,7 +349,7 @@ export function CartDrawer({ freeShippingThresholdPaise, flatShippingFeePaise }:
           )}
         </div>
 
-        {hydrated && totals && items.length > 0 && (
+        {hydrated && totals && hasAnyItem && (
           <div className="shrink-0 border-t border-black/10 bg-[#F4F5F7] px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5">
             <div className="mb-3 rounded-2xl border border-black/10 bg-white p-3">
               <div className="flex items-center gap-2">
