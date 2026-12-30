@@ -136,4 +136,13 @@ describe('Festival Offers & Mix-and-Match Combos', () => {
     expect(sql).toContain('59900');
     expect(sql).toContain('39900');
   });
+
+  it('includes combos in the SiteHeader bag count badge', () => {
+    const headerSrc = readFileSync(
+      path.resolve(process.cwd(), 'apps/storefront/src/components/SiteHeader.tsx'),
+      'utf8',
+    );
+    expect(headerSrc).toContain('useCartStore((s) => s.combos)');
+    expect(headerSrc).toContain('(combos ?? []).reduce((sum, combo) => sum + combo.quantity, 0)');
+  });
 });

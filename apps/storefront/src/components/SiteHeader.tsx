@@ -17,9 +17,13 @@ export function SiteHeader({
   const hydrated = useHydrated();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const items = useCartStore((s) => s.items);
+  const combos = useCartStore((s) => s.combos);
   const openCart = useCartStore((s) => s.openCart);
 
-  const totalCount = hydrated ? items.reduce((sum, item) => sum + item.quantity, 0) : 0;
+  const totalCount = hydrated
+    ? items.reduce((sum, item) => sum + item.quantity, 0) +
+      (combos ?? []).reduce((sum, combo) => sum + combo.quantity, 0)
+    : 0;
 
   return (
     <header className="sticky top-0 z-40 border-b border-black/10 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
