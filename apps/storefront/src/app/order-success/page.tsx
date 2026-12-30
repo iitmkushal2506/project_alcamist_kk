@@ -35,6 +35,8 @@ export default async function OrderSuccessPage({
   let prebookingSummary: {
     totalPaise: number;
     subtotalPaise: number;
+    discountPaise: number;
+    taxPaise: number;
     shippingPaise: number;
     items: Array<{ id: string; product_name_snapshot: string; variant_title_snapshot: string; quantity: number; line_total_paise: number }>;
   } | null = null;
@@ -46,7 +48,7 @@ export default async function OrderSuccessPage({
       const { data: orderRow } = await supabase
         .from('orders')
         .select(
-          'order_number, is_prebooking, payment_gateway, payment_status, gateway_order_id, subtotal_paise, shipping_paise, total_paise, order_items(id, product_name_snapshot, variant_title_snapshot, quantity, line_total_paise)',
+          'order_number, is_prebooking, payment_gateway, payment_status, gateway_order_id, subtotal_paise, discount_paise, tax_paise, shipping_paise, total_paise, order_items(id, product_name_snapshot, variant_title_snapshot, quantity, line_total_paise)',
         )
         .eq('order_number', orderNumber)
         .maybeSingle();
@@ -57,6 +59,8 @@ export default async function OrderSuccessPage({
         if (isPrebooking) {
           prebookingSummary = {
             subtotalPaise: Number(orderRow.subtotal_paise),
+            discountPaise: Number(orderRow.discount_paise ?? 0),
+            taxPaise: Number(orderRow.tax_paise ?? 0),
             shippingPaise: Number(orderRow.shipping_paise),
             totalPaise: Number(orderRow.total_paise),
             items: (orderRow.order_items ?? []) as Array<{
@@ -182,6 +186,22 @@ export default async function OrderSuccessPage({
             ))}
           </ul>
           <div className="mt-3 space-y-1 border-t border-black/10 pt-3 text-xs">
+            <div className="flex justify-between text-[#0B0B0F]/70">
+              <span>Subtotal</span>
+              <span>{formatInr(prebookingSummary.subtotalPaise)}</span>
+            </div>
+            {prebookingSummary.discountPaise > 0 && (
+              <div className="flex justify-between text-[#00875A]">
+                <span>Discount</span>
+                <span>-{formatInr(prebookingSummary.discountPaise)}</span>
+              </div>
+            )}
+            {prebookingSummary.taxPaise > 0 && (
+              <div className="flex justify-between text-[#0B0B0F]/70">
+                <span>Tax</span>
+                <span>{formatInr(prebookingSummary.taxPaise)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-[#0B0B0F]/70">
               <span>Delivery</span>
               <span>

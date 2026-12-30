@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   adminComboOfferSchema,
   adminFestivalOfferSchema,
+  computeComboPricingBreakdown,
   describeComboSlots,
   FESTIVAL_PRESETS,
   FESTIVAL_THEMES,
@@ -165,5 +166,46 @@ describe('Festival Offers & Mix-and-Match Combos', () => {
       'utf8',
     );
     expect(sql).toContain("interval '48 hours'");
+  });
+
+  it('computes combo strikethrough and savings against the exact same base (no ₹1,097 vs Save ₹128 mismatch)', () => {
+    // Reproduces the exact screenshot case: selling total ₹727, MRP total ₹1,097, combo ₹599
+    const screenshotCase = computeComboPricingBreakdown(
+      [
+        { pricePaise: 24900, mrpPaise: 49900 },
+        { pricePaise: 19900, mrpPaise: 24900 },
+        { pricePaise: 27900, mrpPaise: 34900 },
+      ],
+      59900,
+    );
+    expect(screenshotCase.regularTotalPaise).toBe(72700);
+    expect(screenshotCase.mrpTotalPaise).toBe(109700);
+    expect(screenshotCase.compareAtPaise).toBe(72700);
+    expect(screenshotCase.savingsPaise).toBe(12800);
+    expect(screenshotCase.compareAtPaise - screenshotCase.comboPricePaise).toBe(
+      screenshotCase.savingsPaise,
+    );
+    expect(screenshotCase.savingsFromMrpPaise).toBe(49800);
+    expect(screenshotCase.savingsBase).toBe('regular');
+
+    // When combo matches or exceeds selling total but is below MRP, compare cleanly to MRP
+    const mrpOnlyCase = computeComboPricingBreakdown(
+      [{ pricePaise: 50000, mrpPaise: 70000 }],
+      50000,
+    );
+    expect(mrpOnlyCase.compareAtPaise).toBe(70000);
+    expect(mrpOnlyCase.savingsPaise).toBe(20000);
+    expect(mrpOnlyCase.compareAtPaise - mrpOnlyCase.comboPricePaise).toBe(
+      mrpOnlyCase.savingsPaise,
+    );
+    expect(mrpOnlyCase.savingsBase).toBe('mrp');
+
+    // When combo is >= both selling total and MRP, show zero savings
+    const noSavings = computeComboPricingBreakdown(
+      [{ pricePaise: 40000, mrpPaise: 45000 }],
+      50000,
+    );
+    expect(noSavings.savingsPaise).toBe(0);
+    expect(noSavings.savingsBase).toBe('none');
   });
 });

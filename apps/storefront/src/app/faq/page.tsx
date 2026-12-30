@@ -101,7 +101,7 @@ export default async function FaqPage() {
         },
         {
           q: 'How much does delivery cost and do you deliver to my PIN code?',
-          a: `We currently deliver in Delhi, Gurgaon, Faridabad, Noida, Greater Noida, Ghaziabad, and Chandigarh (verified by 6-digit PIN code in the bag drawer and at checkout). Delivery is free ${isPrebooking ? 'on orders' : 'on prepaid orders'} above ${freeThreshold}, and ${flatFee} flat at or below ${freeThreshold}.`,
+          a: `We currently deliver in Delhi, Gurgaon, Faridabad, Noida, Greater Noida, Ghaziabad, and Chandigarh (verified by 6-digit PIN code in the bag drawer and at checkout). Delivery is free ${isPrebooking ? 'on orders' : 'on prepaid orders'} of ${freeThreshold} or more, and ${flatFee} flat below ${freeThreshold}.`,
         },
         {
           q: 'How do I track my order without an email account?',

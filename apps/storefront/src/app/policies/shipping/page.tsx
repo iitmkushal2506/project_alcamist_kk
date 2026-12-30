@@ -75,11 +75,11 @@ export default async function ShippingPolicyPage() {
         </p>
         <ul className="mt-2 list-disc space-y-1.5 pl-6">
           <li>
-            <strong>Orders above {formatInr(settings.free_shipping_threshold_paise)}:</strong> Free
+            <strong>Orders of {formatInr(settings.free_shipping_threshold_paise)} or more:</strong> Free
             delivery.
           </li>
           <li>
-            <strong>Orders at or below {formatInr(settings.free_shipping_threshold_paise)}:</strong>{' '}
+            <strong>Orders below {formatInr(settings.free_shipping_threshold_paise)}:</strong>{' '}
             Flat delivery fee of {formatInr(settings.flat_shipping_fee_paise)}.
           </li>
         </ul>

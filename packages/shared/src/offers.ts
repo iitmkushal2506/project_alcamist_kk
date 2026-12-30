@@ -305,6 +305,75 @@ export function describeComboSlots(slots: ComboSlotDefinition[]): string {
     .join(' + ');
 }
 
+export interface ComboPricingBreakdown {
+  comboPricePaise: number;
+  regularTotalPaise: number;
+  mrpTotalPaise: number;
+  savingsFromRegularPaise: number;
+  savingsFromMrpPaise: number;
+  /** Strikethrough amount strictly matching `savingsPaise`: `compareAtPaise - comboPricePaise === savingsPaise`. */
+  compareAtPaise: number;
+  savingsPaise: number;
+  savingsBase: 'regular' | 'mrp' | 'none';
+}
+
+/**
+ * Single source of truth for combo savings math.
+ * Always pairs the strikethrough price and the "Save ₹X" badge against the exact
+ * same base so `compareAtPaise - comboPricePaise === savingsPaise` is guaranteed.
+ */
+export function computeComboPricingBreakdown(
+  items: ReadonlyArray<{ pricePaise: number; mrpPaise: number }>,
+  comboPricePaise: number,
+): ComboPricingBreakdown {
+  const safeCombo = Math.max(0, Math.round(Number(comboPricePaise) || 0));
+  const regularTotalPaise = items.reduce(
+    (sum, item) => sum + Math.max(0, Math.round(Number(item.pricePaise) || 0)),
+    0,
+  );
+  const mrpTotalPaise = items.reduce(
+    (sum, item) => sum + Math.max(0, Math.round(Number(item.mrpPaise) || 0)),
+    0,
+  );
+  const savingsFromRegularPaise = Math.max(0, regularTotalPaise - safeCombo);
+  const savingsFromMrpPaise = Math.max(0, mrpTotalPaise - safeCombo);
+
+  if (savingsFromRegularPaise > 0) {
+    return {
+      comboPricePaise: safeCombo,
+      regularTotalPaise,
+      mrpTotalPaise,
+      savingsFromRegularPaise,
+      savingsFromMrpPaise,
+      compareAtPaise: regularTotalPaise,
+      savingsPaise: savingsFromRegularPaise,
+      savingsBase: 'regular',
+    };
+  }
+  if (savingsFromMrpPaise > 0) {
+    return {
+      comboPricePaise: safeCombo,
+      regularTotalPaise,
+      mrpTotalPaise,
+      savingsFromRegularPaise,
+      savingsFromMrpPaise,
+      compareAtPaise: mrpTotalPaise,
+      savingsPaise: savingsFromMrpPaise,
+      savingsBase: 'mrp',
+    };
+  }
+  return {
+    comboPricePaise: safeCombo,
+    regularTotalPaise,
+    mrpTotalPaise,
+    savingsFromRegularPaise: 0,
+    savingsFromMrpPaise: 0,
+    compareAtPaise: safeCombo,
+    savingsPaise: 0,
+    savingsBase: 'none',
+  };
+}
+
 export function slugifyComboTitle(title: string): string {
   const cleaned = title
     .toLowerCase()

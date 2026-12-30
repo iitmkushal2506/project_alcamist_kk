@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import type { CheckoutMode } from '@alcamist/shared';
 import { UNSERVED_PIN_MESSAGE } from '@alcamist/shared/constants';
 import { calculateOrderTotals, formatInr } from '@alcamist/shared/money';
+import { computeComboPricingBreakdown } from '@alcamist/shared/offers';
 import { useCartStore } from '@/lib/cart-store';
 import { useHydrated } from '@/lib/use-hydrated';
 import { ProductArtwork } from './ProductArtwork';
@@ -181,8 +182,11 @@ export function CartDrawer({
           ) : (
             <div className="space-y-3.5">
               {combos.map((combo) => {
-                const regularTotal = combo.selections.reduce((sum, s) => sum + s.pricePaise, 0);
-                const savings = Math.max(0, regularTotal - combo.comboPricePaise);
+                const comboPricing = computeComboPricingBreakdown(
+                  combo.selections,
+                  combo.comboPricePaise,
+                );
+                const savings = comboPricing.savingsFromRegularPaise;
                 return (
                   <div
                     key={combo.key}

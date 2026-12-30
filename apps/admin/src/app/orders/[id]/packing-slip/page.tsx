@@ -25,7 +25,7 @@ export default async function PackingSlipPage({
   const { data: order } = await supabase
     .from('orders')
     .select(
-      'id, order_number, created_at, payment_status, fulfillment_status, customer_name, customer_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, delivery_person_name, delivery_person_phone, expected_delivery_time, subtotal_paise, discount_paise, shipping_paise, total_paise, order_items(id, product_name_snapshot, variant_title_snapshot, sku_snapshot, quantity, line_total_paise)',
+      'id, order_number, is_prebooking, created_at, payment_status, fulfillment_status, customer_name, customer_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, delivery_person_name, delivery_person_phone, expected_delivery_time, subtotal_paise, discount_paise, tax_paise, shipping_paise, total_paise, order_items(id, product_name_snapshot, variant_title_snapshot, sku_snapshot, quantity, line_total_paise)',
     )
     .eq('id', id)
     .maybeSingle();
@@ -40,6 +40,7 @@ export default async function PackingSlipPage({
     OrderRow,
     | 'id'
     | 'order_number'
+    | 'is_prebooking'
     | 'created_at'
     | 'payment_status'
     | 'fulfillment_status'
@@ -55,11 +56,13 @@ export default async function PackingSlipPage({
     | 'expected_delivery_time'
     | 'subtotal_paise'
     | 'discount_paise'
+    | 'tax_paise'
     | 'shipping_paise'
     | 'total_paise'
   > & { order_items?: SlipItem[] };
   const row = order as unknown as SlipOrder;
   const items = row.order_items ?? [];
+  const isPrebooking = Boolean(row.is_prebooking || row.payment_status === 'not_required');
 
   return (
     <div className="min-h-screen bg-white p-6 text-black sm:p-10">
@@ -166,6 +169,12 @@ export default async function PackingSlipPage({
                 <span>-{formatInr(Number(row.discount_paise))}</span>
               </div>
             )}
+            {Number(row.tax_paise ?? 0) > 0 && (
+              <div className="flex justify-between">
+                <span>Tax</span>
+                <span>{formatInr(Number(row.tax_paise))}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span>Delivery</span>
               <span>
@@ -175,13 +184,15 @@ export default async function PackingSlipPage({
               </span>
             </div>
             <div className="flex justify-between border-t border-black pt-2 text-base font-extrabold">
-              <span>Total Paid</span>
+              <span>{isPrebooking ? 'Estimated Total (not collected)' : 'Total Paid'}</span>
               <span>{formatInr(Number(row.total_paise))}</span>
             </div>
           </div>
 
           <p className="mt-8 border-t border-black/20 pt-3 text-center text-[11px] text-black/60">
-            Prepaid order — do not collect cash on delivery.
+            {isPrebooking
+              ? 'Pre-booking — payment not taken online yet.'
+              : 'Prepaid order — do not collect cash on delivery.'}
           </p>
         </article>
       </div>

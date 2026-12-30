@@ -81,8 +81,8 @@ export default async function TermsPolicyPage() {
         </h2>
         <p className="mt-2">
           All product prices and delivery fees are listed in Indian Rupees (INR). Delivery is free
-          on orders above {formatInr(settings.free_shipping_threshold_paise)}, and{' '}
-          {formatInr(settings.flat_shipping_fee_paise)} flat at or below that threshold.
+          on orders of {formatInr(settings.free_shipping_threshold_paise)} or more, and{' '}
+          {formatInr(settings.flat_shipping_fee_paise)} flat below that threshold.
         </p>
         <p className="mt-2">
           {isPrebooking ? (

@@ -6,6 +6,7 @@ import { Check, Gift, ShoppingBag, Sparkles } from 'lucide-react';
 import type { CheckoutMode, ComboOfferRow, FestivalOfferRow, ProductWithVariants } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import {
+  computeComboPricingBreakdown,
   describeComboSlots,
   getFestivalTheme,
   isVariantAllowedForSlot,
@@ -113,12 +114,13 @@ function ComboBuilderCard({
     return opt ? opt.stockQty >= needed : false;
   });
 
-  const totalRegularPricePaise = chosenOptions.reduce(
-    (sum, opt) => sum + (opt?.pricePaise ?? 0),
-    0,
+  const comboPricing = computeComboPricingBreakdown(
+    chosenOptions.map((opt) => ({
+      pricePaise: opt?.pricePaise ?? 0,
+      mrpPaise: opt?.mrpPaise ?? 0,
+    })),
+    Number(combo.combo_price_paise),
   );
-  const totalMrpPaise = chosenOptions.reduce((sum, opt) => sum + (opt?.mrpPaise ?? 0), 0);
-  const savingsPaise = Math.max(0, totalRegularPricePaise - Number(combo.combo_price_paise));
 
   const handleSelect = (slotIdx: number, variantId: string) => {
     setSelectedIds((prev) => prev.map((id, i) => (i === slotIdx ? variantId : id)));
@@ -186,15 +188,24 @@ function ComboBuilderCard({
 
         <div className="shrink-0 text-left sm:text-right">
           <p className="font-display text-4xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-5xl">
-            {formatInr(Number(combo.combo_price_paise))}
+            {formatInr(comboPricing.comboPricePaise)}
           </p>
-          {totalRegularPricePaise > Number(combo.combo_price_paise) && (
-            <p className="mt-1 text-xs font-bold text-[#0B0B0F]/55">
-              <span className="line-through">{formatInr(totalMrpPaise > totalRegularPricePaise ? totalMrpPaise : totalRegularPricePaise)}</span>{' '}
-              <span className="ml-1 rounded-full bg-[#B6F000] px-2 py-0.5 text-[#0B0B0F]">
-                Save {formatInr(savingsPaise)}
-              </span>
-            </p>
+          {comboPricing.savingsPaise > 0 && (
+            <div className="mt-1 space-y-0.5">
+              <p className="text-xs font-bold text-[#0B0B0F]/60">
+                <span className="line-through">{formatInr(comboPricing.compareAtPaise)}</span>{' '}
+                <span className="ml-1 rounded-full bg-[#B6F000] px-2 py-0.5 text-[#0B0B0F]">
+                  Save {formatInr(comboPricing.savingsPaise)}
+                </span>
+              </p>
+              {comboPricing.savingsBase === 'regular' &&
+                comboPricing.mrpTotalPaise > comboPricing.regularTotalPaise && (
+                  <p className="text-[11px] font-medium text-[#0B0B0F]/50">
+                    MRP {formatInr(comboPricing.mrpTotalPaise)} · Save{' '}
+                    {formatInr(comboPricing.savingsFromMrpPaise)} off MRP
+                  </p>
+                )}
+            </div>
           )}
         </div>
       </div>

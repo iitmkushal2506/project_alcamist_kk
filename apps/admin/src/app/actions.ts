@@ -32,6 +32,16 @@ export async function updateStoreSettingsAction(formData: FormData) {
   const thresholdRupees = Number(formData.get('freeShippingThresholdRupees') ?? 499);
   const feeRupees = Number(formData.get('flatShippingFeeRupees') ?? 60);
   const taxRatePercent = Number(formData.get('taxRatePercent') ?? 0);
+  if (
+    !Number.isFinite(thresholdRupees) ||
+    !Number.isFinite(feeRupees) ||
+    !Number.isFinite(taxRatePercent) ||
+    thresholdRupees < 0 ||
+    feeRupees < 0 ||
+    taxRatePercent < 0
+  ) {
+    throw new Error('Invalid store settings values.');
+  }
 
   const parsed = adminStoreSettingsSchema.safeParse({
     checkoutMode: String(formData.get('checkoutMode') ?? 'prebooking') === 'paid' ? 'paid' : 'prebooking',
@@ -85,7 +95,15 @@ export async function updateVariantInventoryAction(formData: FormData) {
   const priceRupees = Number(formData.get('priceRupees') ?? 0);
   const mrpRupees = Number(formData.get('mrpRupees') ?? 0);
 
-  if (!variantId || !Number.isInteger(stockQty) || stockQty < 0 || priceRupees <= 0 || mrpRupees < priceRupees) {
+  if (
+    !variantId ||
+    !Number.isInteger(stockQty) ||
+    stockQty < 0 ||
+    !Number.isFinite(priceRupees) ||
+    !Number.isFinite(mrpRupees) ||
+    priceRupees <= 0 ||
+    mrpRupees < priceRupees
+  ) {
     throw new Error('Invalid inventory or pricing values.');
   }
 
@@ -548,16 +566,27 @@ export async function createPromotionAction(formData: FormData) {
 
   const rawType = String(formData.get('discountType') ?? 'info_only');
   const rawValue = Number(formData.get('discountValue') ?? 0);
+  const rawMaxDiscount = String(formData.get('maxDiscountRupees') ?? '').trim();
+  const maxDiscountRupees = rawMaxDiscount === '' ? null : Number(rawMaxDiscount);
+  const minOrderRupees = Number(formData.get('minOrderRupees') ?? 0);
+  if (
+    !Number.isFinite(rawValue) ||
+    !Number.isFinite(minOrderRupees) ||
+    (maxDiscountRupees !== null && (!Number.isFinite(maxDiscountRupees) || maxDiscountRupees < 0))
+  ) {
+    throw new Error('Invalid promotion fields.');
+  }
   const parsed = adminPromotionSchema.safeParse({
     code: String(formData.get('code') ?? '').trim() || null,
     title: String(formData.get('title') ?? ''),
     announcementText: String(formData.get('announcementText') ?? '').trim() || null,
     discountType: rawType,
     discountValue: rawType === 'fixed_paise' ? Math.round(rawValue * 100) : Math.round(rawValue),
-    minOrderPaise: Math.round(Number(formData.get('minOrderRupees') ?? 0) * 100),
-    maxDiscountPaise: formData.get('maxDiscountRupees')
-      ? Math.round(Number(formData.get('maxDiscountRupees')) * 100)
-      : null,
+    minOrderPaise: Math.round(minOrderRupees * 100),
+    maxDiscountPaise:
+      maxDiscountRupees !== null && maxDiscountRupees > 0
+        ? Math.round(maxDiscountRupees * 100)
+        : null,
     usageLimit: null,
     showInAnnouncementBar: formData.get('showInAnnouncementBar') === 'on',
     isActive: formData.get('isActive') === 'on',

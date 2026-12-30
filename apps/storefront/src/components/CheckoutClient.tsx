@@ -431,10 +431,7 @@ export function CheckoutClient({
     'mt-1.5 block h-12 min-h-[48px] w-full rounded-xl border border-black/15 bg-white px-3.5 text-base text-[#0B0B0F] placeholder:text-black/40 transition-colors focus:border-[#0B0B0F] focus:outline-none focus:ring-2 focus:ring-[#0B0B0F]/10';
   const labelTextClass = 'block text-xs font-extrabold uppercase tracking-[0.06em] text-[#0B0B0F]/80';
 
-  const remainingForFreeShipping = Math.max(
-    0,
-    freeShippingThresholdPaise - estimate.subtotalPaise,
-  );
+  const remainingForFreeShipping = estimate.amountToFreeShippingPaise;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
