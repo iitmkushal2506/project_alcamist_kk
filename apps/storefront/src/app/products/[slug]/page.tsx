@@ -7,6 +7,7 @@ import {
   getProductBySlug,
   getStoreSettings,
 } from '@/lib/catalog';
+import { getLiveCheckoutMode } from '@/lib/checkout-mode';
 import { ProductDetailClient } from '@/components/ProductDetailClient';
 import { ProductDetailQueryWrapper } from '@/components/ProductDetailQueryWrapper';
 import { getProductPhotoPath } from '@/lib/product-photos';
@@ -90,7 +91,11 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [product, settings] = await Promise.all([getProductBySlug(slug), getStoreSettings()]);
+  const [product, settings, checkoutMode] = await Promise.all([
+    getProductBySlug(slug),
+    getStoreSettings(),
+    getLiveCheckoutMode(),
+  ]);
   if (!product) notFound();
 
   const reviews = await getApprovedReviews(product.id);
@@ -165,9 +170,21 @@ export default async function ProductPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <Suspense
-        fallback={<ProductDetailClient product={product} reviews={reviews} settings={settings} />}
+        fallback={
+          <ProductDetailClient
+            product={product}
+            reviews={reviews}
+            settings={settings}
+            checkoutMode={checkoutMode}
+          />
+        }
       >
-        <ProductDetailQueryWrapper product={product} reviews={reviews} settings={settings} />
+        <ProductDetailQueryWrapper
+          product={product}
+          reviews={reviews}
+          settings={settings}
+          checkoutMode={checkoutMode}
+        />
       </Suspense>
     </>
   );

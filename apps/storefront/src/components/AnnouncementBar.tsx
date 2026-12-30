@@ -1,20 +1,29 @@
 import Link from 'next/link';
-import type { FestivalOfferRow, PromotionRow } from '@alcamist/shared';
+import type { CheckoutMode, FestivalOfferRow, PromotionRow } from '@alcamist/shared';
 import { SaleCountdown } from './SaleCountdown';
 
 /**
- * Lime #B6F000 promo marquee driven strictly by active database promotions
- * and the currently live festival offer.
+ * Lime #B6F000 promo marquee driven strictly by active database promotions,
+ * live checkout mode, and the currently live festival offer.
  * Renders nothing when no promotion or festival offer is active.
  */
 export function AnnouncementBar({
   promotions,
   liveFestivalOffer,
+  checkoutMode = 'prebooking',
 }: {
   promotions: PromotionRow[];
   liveFestivalOffer?: FestivalOfferRow | null;
+  checkoutMode?: CheckoutMode;
 }) {
   const entries: Array<{ text: string; href?: string; showCountdown?: boolean }> = [];
+
+  if (checkoutMode === 'prebooking') {
+    entries.push({
+      text: 'Pre-book now · Pay later — ₹0 due today',
+      href: '/#shop',
+    });
+  }
 
   if (liveFestivalOffer?.is_active) {
     const label = liveFestivalOffer.festival_name.trim() || 'Festival Sale';

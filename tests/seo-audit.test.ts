@@ -250,12 +250,13 @@ describe('Storefront & Admin metadata, schema, and assets audit', () => {
 
   it('ships all required OG images, icons, and logo PNG', () => {
     const assets = [
-      'apps/storefront/src/app/icon.svg',
       'apps/storefront/src/app/icon.png',
       'apps/storefront/src/app/apple-icon.png',
+      'apps/admin/src/app/icon.png',
       'apps/storefront/public/icons/icon-192.png',
       'apps/storefront/public/icons/icon-512.png',
       'apps/storefront/public/images/alumist-logo.png',
+      'apps/storefront/public/images/alumist-logo-white.png',
       'apps/storefront/public/images/og/og-home.jpg',
       'apps/storefront/public/images/og/og-roll-on.jpg',
       'apps/storefront/public/images/og/og-body-bar.jpg',

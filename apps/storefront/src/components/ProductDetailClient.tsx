@@ -15,7 +15,7 @@ import {
   Star,
   Truck,
 } from 'lucide-react';
-import type { ProductWithVariants, ReviewRow, StoreSettingsRow } from '@alcamist/shared';
+import type { CheckoutMode, ProductWithVariants, ReviewRow, StoreSettingsRow } from '@alcamist/shared';
 import { CLAIM_VERIFICATION_LABEL } from '@alcamist/shared/constants';
 import { computeDiscountPercent, formatInr } from '@alcamist/shared/money';
 import { getVividTheme } from '@/lib/brand-theme';
@@ -51,12 +51,15 @@ export function ProductDetailClient({
   reviews,
   settings,
   initialVariantId,
+  checkoutMode = 'prebooking',
 }: {
   product: ProductWithVariants;
   reviews: ReviewRow[];
   settings: StoreSettingsRow;
   initialVariantId?: string;
+  checkoutMode?: CheckoutMode;
 }) {
+  const isPrebooking = checkoutMode === 'prebooking';
   const addItem = useCartStore((s) => s.addItem);
   const defaultVariant =
     product.variants.find((v) => v.is_default) ?? product.variants[0]!;
@@ -178,10 +181,21 @@ export function ProductDetailClient({
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs font-semibold" style={{ color: theme.mutedText }}>
-              Free delivery above {formatInr(settings.free_shipping_threshold_paise)} ·{' '}
-              {formatInr(settings.flat_shipping_fee_paise)} otherwise · No COD
-            </p>
+            {isPrebooking ? (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex rounded-full bg-[#B6F000] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#0B0B0F]">
+                  Pre-book now · Pay later · ₹0 due today
+                </span>
+                <span className="text-xs font-semibold" style={{ color: theme.mutedText }}>
+                  Free delivery above {formatInr(settings.free_shipping_threshold_paise)}
+                </span>
+              </div>
+            ) : (
+              <p className="mt-1 text-xs font-semibold" style={{ color: theme.mutedText }}>
+                Free delivery above {formatInr(settings.free_shipping_threshold_paise)} ·{' '}
+                {formatInr(settings.flat_shipping_fee_paise)} otherwise · No COD
+              </p>
+            )}
 
             {/* Variant switcher pills */}
             <div className="mt-7">
@@ -370,8 +384,14 @@ export function ProductDetailClient({
               <div className="flex items-start gap-3">
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#B6F000]" />
                 <div>
-                  <p className="font-bold">Secure Online Payment</p>
-                  <p className="text-xs text-white/75">UPI, Cards &amp; Netbanking. No COD.</p>
+                  <p className="font-bold">
+                    {isPrebooking ? 'Pre-book now · Pay later' : 'Secure Online Payment'}
+                  </p>
+                  <p className="text-xs text-white/75">
+                    {isPrebooking
+                      ? "₹0 due today — we'll contact you by call/WhatsApp to confirm your order."
+                      : 'UPI, Cards & Netbanking. No COD.'}
+                  </p>
                 </div>
               </div>
             </div>

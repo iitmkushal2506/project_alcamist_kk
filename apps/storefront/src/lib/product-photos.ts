@@ -173,3 +173,44 @@ export function getArticleCoverPhoto(slug: string): { src: string; alt: string }
       };
   }
 }
+
+export const COMBO_POSTER_PHOTOS = {
+  complete3In1: '/images/offers/combo-3-in-1.webp',
+  trioRollOn: '/images/offers/combo-trio-roll-on.webp',
+} as const;
+
+/** Maps festival combo offers to the official 3:4 combo posters when applicable. */
+export function getComboPosterPhoto(
+  titleOrSlug = '',
+  slotCategories?: ReadonlyArray<string>,
+): { src: string; alt: string } | null {
+  const key = titleOrSlug.trim().toLowerCase();
+  if (key.includes('trio') || key.includes('pick any 3') || key.includes('3 roll-on')) {
+    return {
+      src: COMBO_POSTER_PHOTOS.trioRollOn,
+      alt: 'Alumist Pick Any 3 Roll-Ons — Mix and match Crystal, Aloe Vera, Turmeric, and more',
+    };
+  }
+  if (key.includes('complete') || key.includes('3-in-1') || key.includes('3 in 1')) {
+    return {
+      src: COMBO_POSTER_PHOTOS.complete3In1,
+      alt: 'Alumist Build Your 3-in-1 Combo — Any Roll-On, Any Deo Bar, and Alum Spray Deo',
+    };
+  }
+  if (slotCategories && slotCategories.length === 3) {
+    const uniq = new Set(slotCategories);
+    if (uniq.size === 1 && uniq.has('roll-on')) {
+      return {
+        src: COMBO_POSTER_PHOTOS.trioRollOn,
+        alt: 'Alumist Pick Any 3 Roll-Ons — Mix and match your favourite variants',
+      };
+    }
+    if (uniq.has('roll-on') && uniq.has('body-bar') && uniq.has('spray-deo')) {
+      return {
+        src: COMBO_POSTER_PHOTOS.complete3In1,
+        alt: 'Alumist Build Your 3-in-1 Combo — Roll-On, Deo Bar, and Alum Spray Deo',
+      };
+    }
+  }
+  return null;
+}

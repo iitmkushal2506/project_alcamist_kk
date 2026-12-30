@@ -1,12 +1,14 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Gift, X } from 'lucide-react';
-import type { ComboOfferRow, FestivalOfferRow } from '@alcamist/shared';
+import type { CheckoutMode, ComboOfferRow, FestivalOfferRow } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import { describeComboSlots, getFestivalTheme } from '@alcamist/shared/offers';
+import { getComboPosterPhoto } from '@/lib/product-photos';
 import { SaleCountdown } from './SaleCountdown';
 
 const SUPPRESSED_PATHS = ['/offers', '/checkout', '/order-success', '/track-order'];
@@ -14,10 +16,13 @@ const SUPPRESSED_PATHS = ['/offers', '/checkout', '/order-success', '/track-orde
 export function FestivalOfferPopup({
   offer,
   combos,
+  checkoutMode = 'prebooking',
 }: {
   offer: FestivalOfferRow;
   combos: ComboOfferRow[];
+  checkoutMode?: CheckoutMode;
 }) {
+  const isPrebooking = checkoutMode === 'prebooking';
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -103,6 +108,12 @@ export function FestivalOfferPopup({
             badgeText={theme.badgeText}
           />
 
+          {isPrebooking && (
+            <div className="mt-3 rounded-2xl border border-[#B6F000]/50 bg-[#B6F000] px-3.5 py-2 text-center text-xs font-extrabold uppercase tracking-[0.06em] text-[#0B0B0F]">
+              Pre-book now · Pay later · ₹0 due today
+            </div>
+          )}
+
           {offer.subheadline && (
             <p className="mt-2 text-xs font-medium leading-relaxed sm:text-sm" style={{ color: theme.mutedText }}>
               {offer.subheadline}
@@ -110,27 +121,46 @@ export function FestivalOfferPopup({
           )}
 
           <div className="mt-5 space-y-2.5">
-            {combos.slice(0, 3).map((combo) => (
-              <Link
-                key={combo.id}
-                href={`/offers#${combo.slug}`}
-                onClick={dismiss}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-white/12 px-4 py-3 text-left transition-colors hover:bg-white/20"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-extrabold">{combo.title}</p>
-                  <p className="truncate text-[11px]" style={{ color: theme.mutedText }}>
-                    {describeComboSlots(combo.slots)}
-                  </p>
-                </div>
-                <span
-                  className="shrink-0 rounded-full px-3 py-1 font-display text-base font-extrabold"
-                  style={{ backgroundColor: theme.badgeBg, color: theme.badgeText }}
+            {combos.slice(0, 3).map((combo) => {
+              const poster = getComboPosterPhoto(
+                `${combo.slug} ${combo.title}`,
+                combo.slots.map((s) => s.category),
+              );
+              return (
+                <Link
+                  key={combo.id}
+                  href={`/offers#${combo.slug}`}
+                  onClick={dismiss}
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-white/12 p-2.5 pr-3.5 text-left transition-colors hover:bg-white/20"
                 >
-                  {formatInr(Number(combo.combo_price_paise))}
-                </span>
-              </Link>
-            ))}
+                  <div className="flex min-w-0 items-center gap-3">
+                    {poster && (
+                      <div className="relative aspect-[3/4] w-11 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-[#ECE5D8]">
+                        <Image
+                          src={poster.src}
+                          alt={poster.alt}
+                          fill
+                          sizes="44px"
+                          className="object-cover object-center"
+                        />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-extrabold">{combo.title}</p>
+                      <p className="truncate text-[11px]" style={{ color: theme.mutedText }}>
+                        {describeComboSlots(combo.slots)}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className="shrink-0 rounded-full px-3 py-1 font-display text-base font-extrabold"
+                    style={{ backgroundColor: theme.badgeBg, color: theme.badgeText }}
+                  >
+                    {formatInr(Number(combo.combo_price_paise))}
+                  </span>
+                </Link>
+              );
+            })}
           </div>
 
           <div className="mt-5 flex flex-col gap-2">

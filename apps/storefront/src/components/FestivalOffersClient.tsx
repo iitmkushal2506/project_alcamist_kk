@@ -12,7 +12,7 @@ import {
   isVariantAllowedForSlot,
 } from '@alcamist/shared/offers';
 import { useCartStore } from '@/lib/cart-store';
-import { getProductFrameBg, getProductPhotoPath } from '@/lib/product-photos';
+import { getComboPosterPhoto, getProductFrameBg, getProductPhotoPath } from '@/lib/product-photos';
 import { SaleCountdown } from './SaleCountdown';
 
 interface VariantOption {
@@ -59,10 +59,12 @@ function ComboBuilderCard({
   combo,
   allOptions,
   accentColor,
+  isPrebooking,
 }: {
   combo: ComboOfferRow;
   allOptions: VariantOption[];
   accentColor: string;
+  isPrebooking: boolean;
 }) {
   const addCombo = useCartStore((s) => s.addCombo);
 
@@ -121,6 +123,10 @@ function ComboBuilderCard({
     })),
     Number(combo.combo_price_paise),
   );
+  const comboPoster = getComboPosterPhoto(
+    `${combo.slug} ${combo.title}`,
+    combo.slots.map((s) => s.category),
+  );
 
   const handleSelect = (slotIdx: number, variantId: string) => {
     setSelectedIds((prev) => prev.map((id, i) => (i === slotIdx ? variantId : id)));
@@ -158,32 +164,45 @@ function ComboBuilderCard({
     >
       {/* Combo header */}
       <div
-        className="flex flex-wrap items-end justify-between gap-4 border-b border-black/10 p-5 sm:p-7"
+        className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 p-5 sm:p-7"
         style={{ backgroundColor: '#F8F9FA' }}
       >
-        <div className="min-w-0 max-w-2xl">
-          <div className="flex flex-wrap items-center gap-2">
-            {combo.badge_text && (
-              <span
-                className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white"
-                style={{ backgroundColor: accentColor }}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {combo.badge_text}
-              </span>
-            )}
-            <span className="inline-flex rounded-full bg-black/5 px-3 py-1 text-[11px] font-bold text-[#0B0B0F]/75">
-              {describeComboSlots(combo.slots)}
-            </span>
-          </div>
-          <h2 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-4xl">
-            {combo.title}
-          </h2>
-          {combo.subtitle && (
-            <p className="mt-1.5 text-sm font-medium text-[#0B0B0F]/70 sm:text-base">
-              {combo.subtitle}
-            </p>
+        <div className="flex min-w-0 max-w-2xl flex-1 items-start gap-4 sm:items-center sm:gap-5">
+          {comboPoster && (
+            <div className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-2xl border border-black/10 bg-[#ECE5D8] shadow-sm sm:w-28">
+              <Image
+                src={comboPoster.src}
+                alt={comboPoster.alt}
+                fill
+                sizes="(max-width: 640px) 80px, 112px"
+                className="object-cover object-center"
+              />
+            </div>
           )}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              {combo.badge_text && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white"
+                  style={{ backgroundColor: accentColor }}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {combo.badge_text}
+                </span>
+              )}
+              <span className="inline-flex rounded-full bg-black/5 px-3 py-1 text-[11px] font-bold text-[#0B0B0F]/75">
+                {describeComboSlots(combo.slots)}
+              </span>
+            </div>
+            <h2 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.03em] text-[#0B0B0F] sm:text-4xl">
+              {combo.title}
+            </h2>
+            {combo.subtitle && (
+              <p className="mt-1.5 text-sm font-medium text-[#0B0B0F]/70 sm:text-base">
+                {combo.subtitle}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="shrink-0 text-left sm:text-right">
@@ -300,6 +319,11 @@ function ComboBuilderCard({
             <p className="mt-0.5 truncate font-medium text-[#0B0B0F]/75">
               {chosenOptions.map((o) => o?.variantTitle ?? 'Not selected').join(' · ')}
             </p>
+            {isPrebooking && (
+              <p className="mt-1 inline-flex rounded-full bg-[#B6F000] px-2.5 py-0.5 text-[11px] font-extrabold text-[#0B0B0F]">
+                Pre-book now · Pay later (₹0 due today)
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -353,11 +377,11 @@ export function FestivalOffersClient({
     <div>
       {/* Dynamic festival hero banner */}
       <section
-        className="relative overflow-x-clip py-12 sm:py-20"
+        className="relative overflow-x-clip py-12 sm:py-16 lg:py-20"
         style={{ background: theme.gradient, color: theme.text }}
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="max-w-3xl">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
               {offer.badge_text && (
                 <span
@@ -366,6 +390,11 @@ export function FestivalOffersClient({
                 >
                   <Gift className="h-3.5 w-3.5" />
                   {offer.badge_text}
+                </span>
+              )}
+              {isPrebooking && (
+                <span className="inline-flex rounded-full bg-[#B6F000] px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#0B0B0F]">
+                  Pre-book now · Pay later · ₹0 due today
                 </span>
               )}
               {endDateLabel && (
@@ -404,12 +433,53 @@ export function FestivalOffersClient({
             </div>
 
             <p className="mt-4 text-xs font-semibold" style={{ color: theme.mutedText }}>
-              Free delivery above {formatInr(freeShippingThresholdPaise)} ·{' '}
-              {isPrebooking
-                ? "No payment is taken now — we'll contact you to confirm"
-                : 'Prepaid only (no COD)'}
+              {isPrebooking ? (
+                <>
+                  Pre-book now &amp; pay later — no payment is taken today. We&apos;ll contact you
+                  to confirm · Free delivery above {formatInr(freeShippingThresholdPaise)}
+                </>
+              ) : (
+                <>Free delivery above {formatInr(freeShippingThresholdPaise)} · Prepaid only (no COD)</>
+              )}
             </p>
           </div>
+
+          {combos.some((c) =>
+            Boolean(
+              getComboPosterPhoto(
+                `${c.slug} ${c.title}`,
+                c.slots.map((s) => s.category),
+              ),
+            ),
+          ) && (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-5">
+              {combos.slice(0, 2).map((c, idx) => {
+                const poster = getComboPosterPhoto(
+                  `${c.slug} ${c.title}`,
+                  c.slots.map((s) => s.category),
+                );
+                if (!poster) return null;
+                return (
+                  <a
+                    key={c.id}
+                    href={`#${c.slug}`}
+                    className="group overflow-hidden rounded-3xl border-2 border-white/25 bg-[#ECE5D8] shadow-xl transition-transform duration-300 hover:-translate-y-1"
+                  >
+                    <div className="relative aspect-[3/4] w-full overflow-hidden">
+                      <Image
+                        src={poster.src}
+                        alt={poster.alt}
+                        fill
+                        priority={idx === 0}
+                        sizes="(max-width: 640px) 44vw, (max-width: 1024px) 220px, 240px"
+                        className="object-cover object-center transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-[1.03]"
+                      />
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
@@ -421,6 +491,7 @@ export function FestivalOffersClient({
             combo={combo}
             allOptions={allOptions}
             accentColor={theme.cardAccent}
+            isPrebooking={isPrebooking}
           />
         ))}
       </section>

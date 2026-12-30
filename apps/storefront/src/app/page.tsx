@@ -79,6 +79,7 @@ export default async function HomePage() {
         rollOnProduct={rollOn}
         freeShippingThresholdPaise={settings.free_shipping_threshold_paise}
         liveFestivalOffer={festivalOffer?.offer ?? null}
+        checkoutMode={checkoutMode}
       />
 
       {/* Big Colour-Blocked Product Cards */}

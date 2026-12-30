@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { Menu, ShoppingBag, X } from 'lucide-react';
 import { useState } from 'react';
@@ -41,9 +42,17 @@ export function SiteHeader({
 
           <Link
             href="/"
-            className="truncate font-display text-xl font-extrabold uppercase tracking-[-0.03em] text-[#0B0B0F] sm:text-2xl"
+            aria-label={`${BRAND_NAME} home`}
+            className="inline-flex shrink-0 items-center py-1 transition-opacity hover:opacity-80"
           >
-            {BRAND_NAME}
+            <Image
+              src="/images/alumist-logo.png"
+              alt={BRAND_NAME}
+              width={900}
+              height={267}
+              priority
+              className="h-8 w-auto sm:h-9"
+            />
           </Link>
         </div>
 

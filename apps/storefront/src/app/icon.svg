@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0B0B0F"/>
-  <path d="M256 92 C298 152, 336 206, 336 274 A80 80 0 1 1 176 274 C176 206, 214 152, 256 92 Z" fill="#B6F000"/>
-  <text x="256" y="428" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="88" letter-spacing="4" fill="#FFFFFF">ALUMIST</text>
-</svg>

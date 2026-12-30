@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import type { ProductWithVariants, ReviewRow, StoreSettingsRow } from '@alcamist/shared';
+import type { CheckoutMode, ProductWithVariants, ReviewRow, StoreSettingsRow } from '@alcamist/shared';
 import { ProductDetailClient } from './ProductDetailClient';
 
 /**
@@ -12,10 +12,12 @@ export function ProductDetailQueryWrapper({
   product,
   reviews,
   settings,
+  checkoutMode = 'prebooking',
 }: {
   product: ProductWithVariants;
   reviews: ReviewRow[];
   settings: StoreSettingsRow;
+  checkoutMode?: CheckoutMode;
 }) {
   const searchParams = useSearchParams();
   const variantParam = (searchParams.get('variant') ?? '').trim().toLowerCase();
@@ -33,6 +35,7 @@ export function ProductDetailQueryWrapper({
       reviews={reviews}
       settings={settings}
       initialVariantId={matchedVariant?.id}
+      checkoutMode={checkoutMode}
     />
   );
 }

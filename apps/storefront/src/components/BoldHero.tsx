@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ShoppingBag } from 'lucide-react';
-import type { FestivalOfferRow, ProductWithVariants } from '@alcamist/shared';
+import type { CheckoutMode, FestivalOfferRow, ProductWithVariants } from '@alcamist/shared';
 import { formatInr } from '@alcamist/shared/money';
 import { HERO_ROLL_ON_SWATCHES } from '@/lib/brand-theme';
 import { useCartStore } from '@/lib/cart-store';
@@ -23,11 +23,14 @@ export function BoldHero({
   rollOnProduct,
   freeShippingThresholdPaise,
   liveFestivalOffer,
+  checkoutMode = 'prebooking',
 }: {
   rollOnProduct: ProductWithVariants | undefined;
   freeShippingThresholdPaise: number;
   liveFestivalOffer?: FestivalOfferRow | null;
+  checkoutMode?: CheckoutMode;
 }) {
+  const isPrebooking = checkoutMode === 'prebooking';
   const addItem = useCartStore((s) => s.addItem);
   const heroRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -135,12 +138,19 @@ export function BoldHero({
       >
         {/* Left copy + variant switcher — visible immediately at LCP */}
         <div className="relative z-20 min-w-0 lg:col-span-6">
-          <p
-            className="inline-flex rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] sm:px-3.5 sm:text-[11px]"
-            style={{ backgroundColor: theme.chipBg, border: `1px solid ${theme.chipBorder}` }}
-          >
-            Mineral Alum · Scroll to Morph ↓
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p
+              className="inline-flex rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] sm:px-3.5 sm:text-[11px]"
+              style={{ backgroundColor: theme.chipBg, border: `1px solid ${theme.chipBorder}` }}
+            >
+              Mineral Alum · Scroll to Morph ↓
+            </p>
+            {isPrebooking && (
+              <p className="inline-flex rounded-full bg-[#B6F000] px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#0B0B0F] shadow-sm sm:text-[11px]">
+                Pre-book now · Pay later
+              </p>
+            )}
+          </div>
 
           {liveFestivalOffer?.is_active && liveFestivalOffer.ends_at && (
             <div className="mt-2.5">
@@ -228,7 +238,17 @@ export function BoldHero({
           )}
 
           <p className="mt-2.5 text-[11px] font-semibold sm:mt-4 sm:text-xs" style={{ color: theme.mutedText }}>
-            Free delivery above {formatInr(freeShippingThresholdPaise)} · No COD
+            {isPrebooking ? (
+              <>
+                <strong className="rounded bg-[#B6F000] px-1.5 py-0.5 text-[#0B0B0F]">
+                  ₹0 due today
+                </strong>{' '}
+                Pre-book now &amp; pay later — we&apos;ll call/WhatsApp to confirm · Free delivery
+                above {formatInr(freeShippingThresholdPaise)}
+              </>
+            ) : (
+              <>Free delivery above {formatInr(freeShippingThresholdPaise)} · No COD</>
+            )}
           </p>
         </div>
 

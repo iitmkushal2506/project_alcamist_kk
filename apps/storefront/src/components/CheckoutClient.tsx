@@ -14,7 +14,7 @@ import {
   type CheckoutMode,
 } from '@alcamist/shared';
 import { useCartStore } from '@/lib/cart-store';
-import { getProductFrameBg, getProductPhotoPath } from '@/lib/product-photos';
+import { getComboPosterPhoto, getProductFrameBg, getProductPhotoPath } from '@/lib/product-photos';
 import { useHydrated } from '@/lib/use-hydrated';
 
 interface CashfreeCheckoutResult {
@@ -436,8 +436,8 @@ export function CheckoutClient({
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="mb-8">
-        <p className="inline-flex rounded-full bg-[#B6F000] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B0B0F]">
-          {isPrebooking ? 'Pre-booking · No Payment Taken' : 'Guest Checkout · Prepaid Only'}
+        <p className="inline-flex rounded-full bg-[#B6F000] px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#0B0B0F]">
+          {isPrebooking ? 'Pre-book now · Pay later · ₹0 due today' : 'Guest Checkout · Prepaid Only'}
         </p>
         <h1 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.02em] text-[#0B0B0F] sm:text-5xl">
           Delivery Details
@@ -697,9 +697,9 @@ export function CheckoutClient({
                       : `Pay Prepaid · Est. ${formatInr(estimate.totalPaise)}`}
               </button>
 
-              <p className="mt-3 text-center text-[11px] leading-relaxed font-medium text-[#0B0B0F]/65">
+              <p className="mt-3 text-center text-xs leading-relaxed font-semibold text-[#0B0B0F]/75">
                 {isPrebooking
-                  ? "No payment is taken now. We'll contact you to confirm your order. Prices, stock, and delivery fees are re-verified on our server."
+                  ? "Pre-book now & pay later — ₹0 due today. We'll contact you to confirm your order before payment."
                   : 'Final prices, stock, promo discounts, and delivery fees are re-verified on our server before secure online payment. No Cash on Delivery.'}
               </p>
             </div>
@@ -723,29 +723,48 @@ export function CheckoutClient({
             </div>
 
             <ul className="mt-5 divide-y divide-black/10">
-              {combos.map((combo) => (
-                <li
-                  key={combo.key}
-                  className="flex items-start justify-between gap-3 py-3.5 text-sm"
-                >
-                  <div className="min-w-0">
-                    <span className="inline-flex rounded-full bg-[#FFD166] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-[#0B0B0F]">
-                      Combo × {combo.quantity}
+              {combos.map((combo) => {
+                const comboPoster = getComboPosterPhoto(
+                  combo.comboTitle,
+                  combo.selections.map((s) => s.category),
+                );
+                return (
+                  <li
+                    key={combo.key}
+                    className="flex items-start justify-between gap-3 py-3.5 text-sm"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      {comboPoster && (
+                        <div className="relative aspect-[3/4] w-12 shrink-0 overflow-hidden rounded-xl border border-black/10 bg-[#ECE5D8]">
+                          <Image
+                            src={comboPoster.src}
+                            alt={comboPoster.alt}
+                            fill
+                            sizes="48px"
+                            className="object-cover object-center"
+                          />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <span className="inline-flex rounded-full bg-[#FFD166] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-[#0B0B0F]">
+                          Combo × {combo.quantity}
+                        </span>
+                        <p className="mt-1 font-bold text-[#0B0B0F]">{combo.comboTitle}</p>
+                        <ul className="mt-1 space-y-0.5 text-xs text-[#0B0B0F]/65">
+                          {combo.selections.map((sel, idx) => (
+                            <li key={`${combo.key}-${idx}`}>
+                              • {sel.productName}: {sel.variantTitle}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-bold text-[#0B0B0F]">
+                      {formatInr(combo.comboPricePaise * combo.quantity)}
                     </span>
-                    <p className="mt-1 font-bold text-[#0B0B0F]">{combo.comboTitle}</p>
-                    <ul className="mt-1 space-y-0.5 text-xs text-[#0B0B0F]/65">
-                      {combo.selections.map((sel, idx) => (
-                        <li key={`${combo.key}-${idx}`}>
-                          • {sel.productName}: {sel.variantTitle}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <span className="shrink-0 font-bold text-[#0B0B0F]">
-                    {formatInr(combo.comboPricePaise * combo.quantity)}
-                  </span>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
               {items.map((item) => {
                 const thumb =
                   getProductPhotoPath(item.category, item.variantTitle) ??

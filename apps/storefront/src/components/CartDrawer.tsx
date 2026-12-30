@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { MapPin, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -8,6 +9,7 @@ import { UNSERVED_PIN_MESSAGE } from '@alcamist/shared/constants';
 import { calculateOrderTotals, formatInr } from '@alcamist/shared/money';
 import { computeComboPricingBreakdown } from '@alcamist/shared/offers';
 import { useCartStore } from '@/lib/cart-store';
+import { getComboPosterPhoto } from '@/lib/product-photos';
 import { useHydrated } from '@/lib/use-hydrated';
 import { ProductArtwork } from './ProductArtwork';
 
@@ -187,19 +189,36 @@ export function CartDrawer({
                   combo.comboPricePaise,
                 );
                 const savings = comboPricing.savingsFromRegularPaise;
+                const comboPoster = getComboPosterPhoto(
+                  combo.comboTitle,
+                  combo.selections.map((s) => s.category),
+                );
                 return (
                   <div
                     key={combo.key}
                     className="rounded-3xl border-2 border-[#0B0B0F] bg-[#F8F9FA] p-3.5"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="inline-flex rounded-full bg-[#FFD166] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#0B0B0F]">
-                          Festival Combo
-                        </span>
-                        <p className="mt-1 truncate text-sm font-extrabold text-[#0B0B0F]">
-                          {combo.comboTitle}
-                        </p>
+                      <div className="flex min-w-0 items-center gap-3">
+                        {comboPoster && (
+                          <div className="relative aspect-[3/4] w-12 shrink-0 overflow-hidden rounded-xl border border-black/10 bg-[#ECE5D8]">
+                            <Image
+                              src={comboPoster.src}
+                              alt={comboPoster.alt}
+                              fill
+                              sizes="48px"
+                              className="object-cover object-center"
+                            />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <span className="inline-flex rounded-full bg-[#FFD166] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#0B0B0F]">
+                            Festival Combo
+                          </span>
+                          <p className="mt-1 truncate text-sm font-extrabold text-[#0B0B0F]">
+                            {combo.comboTitle}
+                          </p>
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -424,11 +443,21 @@ export function CartDrawer({
               </div>
             </div>
 
-            <p className="mt-2 text-[11px] font-medium text-black/65">
-              {isPrebooking
-                ? `No payment is taken now. We'll contact you to confirm your order. Free delivery above ${formatInr(freeShippingThresholdPaise)}.`
-                : `Prepaid orders via secure online payment. No COD. Free delivery above ${formatInr(freeShippingThresholdPaise)}.`}
-            </p>
+            {isPrebooking ? (
+              <div className="mt-2.5 rounded-xl border border-[#0B0B0F]/15 bg-[#B6F000] px-3 py-2 text-[11px] font-bold leading-snug text-[#0B0B0F]">
+                <p className="uppercase tracking-[0.08em] font-extrabold">
+                  Pre-book now · Pay later
+                </p>
+                <p className="mt-0.5 font-semibold">
+                  ₹0 due today. No payment is taken now — we&apos;ll contact you to confirm.
+                </p>
+              </div>
+            ) : (
+              <p className="mt-2 text-[11px] font-medium text-black/65">
+                Prepaid orders via secure online payment. No COD. Free delivery above{' '}
+                {formatInr(freeShippingThresholdPaise)}.
+              </p>
+            )}
 
             <Link
               href="/checkout"

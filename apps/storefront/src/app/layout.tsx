@@ -51,10 +51,7 @@ export const metadata: Metadata = {
   applicationName: BRAND_NAME,
   manifest: '/manifest.webmanifest',
   icons: {
-    icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/icon.png', type: 'image/png', sizes: '512x512' },
-    ],
+    icon: [{ url: '/icon.png', type: 'image/png', sizes: '512x512' }],
     apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
@@ -109,13 +106,18 @@ export default async function RootLayout({
         <AnnouncementBar
           promotions={announcements}
           liveFestivalOffer={festivalOffer?.offer ?? null}
+          checkoutMode={checkoutMode}
         />
         <SiteHeader showOffersLink={showOffersLink} offersLinkLabel={offersLinkLabel} />
         <main className="flex-1">{children}</main>
         <SiteFooter settings={settings} checkoutMode={checkoutMode} />
         <BackToTopButton />
         {festivalOffer && (
-          <FestivalOfferPopup offer={festivalOffer.offer} combos={festivalOffer.combos} />
+          <FestivalOfferPopup
+            offer={festivalOffer.offer}
+            combos={festivalOffer.combos}
+            checkoutMode={checkoutMode}
+          />
         )}
         <CartDrawerLoader
           freeShippingThresholdPaise={settings.free_shipping_threshold_paise}
