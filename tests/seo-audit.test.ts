@@ -250,6 +250,7 @@ describe('Storefront & Admin metadata, schema, and assets audit', () => {
 
   it('ships all required OG images, icons, and logo PNG', () => {
     const assets = [
+      'apps/storefront/src/app/favicon.ico',
       'apps/storefront/src/app/icon.png',
       'apps/storefront/src/app/apple-icon.png',
       'apps/admin/src/app/icon.png',
