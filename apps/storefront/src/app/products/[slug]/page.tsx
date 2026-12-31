@@ -112,6 +112,13 @@ export default async function ProductPage({
     ),
   );
   const priceValidUntil = computePriceValidUntil(product.updated_at);
+  const validFrom = (product.created_at || '2026-12-23').slice(0, 10);
+  const returnPolicy = {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'IN',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+    merchantReturnLink: canonicalUrl('/policies/refunds'),
+  };
 
   const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -125,17 +132,52 @@ export default async function ProductPage({
       name: 'Alumist',
     },
     countryOfOrigin: product.country_of_origin,
-    offers: product.variants.map((variant) => ({
-      '@type': 'Offer',
-      url: pageUrl,
-      sku: variant.sku,
-      priceCurrency: 'INR',
-      price: (variant.price_paise / 100).toFixed(2),
-      priceValidUntil,
-      itemCondition: 'https://schema.org/NewCondition',
-      availability:
-        variant.stock_qty > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-    })),
+    offers: product.variants.map((variant) => {
+      const shippingPaise =
+        variant.price_paise >= settings.free_shipping_threshold_paise
+          ? 0
+          : settings.flat_shipping_fee_paise;
+      return {
+        '@type': 'Offer',
+        url: pageUrl,
+        sku: variant.sku,
+        priceCurrency: 'INR',
+        price: (variant.price_paise / 100).toFixed(2),
+        validFrom,
+        priceValidUntil,
+        itemCondition: 'https://schema.org/NewCondition',
+        availability:
+          variant.stock_qty > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        hasMerchantReturnPolicy: returnPolicy,
+        shippingDetails: {
+          '@type': 'OfferShippingDetails',
+          shippingRate: {
+            '@type': 'MonetaryAmount',
+            value: (shippingPaise / 100).toFixed(2),
+            currency: 'INR',
+          },
+          shippingDestination: {
+            '@type': 'DefinedRegion',
+            addressCountry: 'IN',
+          },
+          deliveryTime: {
+            '@type': 'ShippingDeliveryTime',
+            handlingTime: {
+              '@type': 'QuantitativeValue',
+              minValue: 1,
+              maxValue: 2,
+              unitCode: 'DAY',
+            },
+            transitTime: {
+              '@type': 'QuantitativeValue',
+              minValue: 2,
+              maxValue: 5,
+              unitCode: 'DAY',
+            },
+          },
+        },
+      };
+    }),
   };
 
   if (realReviews.length > 0) {

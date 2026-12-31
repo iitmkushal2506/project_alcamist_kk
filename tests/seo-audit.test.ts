@@ -220,7 +220,11 @@ describe('Storefront & Admin metadata, schema, and assets audit', () => {
     const productSrc = readFileSync(path.join(SF_APP, 'products/[slug]/page.tsx'), 'utf8');
     expect(productSrc).toContain('stripBrandSuffix(');
     expect(productSrc).toContain("canonicalUrl(`/products/${product.slug}`)");
+    expect(productSrc).toContain('validFrom');
     expect(productSrc).toContain('priceValidUntil');
+    expect(productSrc).toContain('hasMerchantReturnPolicy');
+    expect(productSrc).toContain('shippingDetails');
+    expect(productSrc).toContain('https://schema.org/MerchantReturnNotPermitted');
     expect(productSrc).toContain('https://schema.org/NewCondition');
     expect(productSrc).toContain('if (realReviews.length > 0)');
 
